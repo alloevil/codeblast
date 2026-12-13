@@ -5,6 +5,8 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
+When verifying several candidates with `doctor --verify --max-replays N`, opt into `--reuse-changed` only for stable Vitest selection. A reused `results[].runs.selected` carries `reused_from`, the first target test path for that base and head in this project. Match it to the earlier result and its candidate evidence. Count shared selections once. Targeted runs are independent. Omit this flag when investigating flaky selection.
+
 For a trusted non-watch Vitest job, the experimental `codeblast/dist/vitest.js` reporter can write the same reads snapshot without the capture CLI. Set `CODEBLAST_READS` to a new path outside the checkout. Keep configured reporters and filters. Only use the artifact after a successful run and verify its source, base and project. Absence does not imply coverage.
 
 Use `codeblast capture . --project DIR --json` to inspect `candidates` at HEAD. Each preview hint names a test, method and line. On explicit permission to run trusted tests in a clean disposable checkout, use `--run --out NEW_FILE` for one instrumented Vitest run. Without `--filter` this runs the configured suite. Repeated filters pass positional arguments to Vitest. Check `exit`, `status`, `saved`, `reported_files`, `eligible_files`, `inactive`, `readers` and `recorded_edges`. No snapshot means no evidence. Never treat a partial capture as full coverage. Preserve existing reporter requirements.

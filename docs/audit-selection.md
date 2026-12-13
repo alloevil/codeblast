@@ -384,6 +384,10 @@ codeblast doctor . --project frontend --head HEAD --verify --json
 
 Use `--max-replays N` to increase the target budget and `--timeout SECONDS` to set the per-process limit. Use `--budget SECONDS` to share a time limit across all replay attempts after scanning. Each Vitest process receives the smaller of its own timeout and the remaining budget. Synchronous Git setup and cleanup can exceed the deadline. If time runs out before the requested work finishes, inspect `budget_exhausted` and the partial results. Each target can require multiple processes. Read the attempted and unverified counts. A requested replay with no eligible target, shallow truncation or an inconclusive run returns exit code two. Otherwise a reproduced miss returns one and a plan or no reproduced miss returns zero.
 
+With `--verify --reuse-changed`, doctor can share the native changed result across readers with the same base and head in one invocation. The repository and project stay fixed. Only successful nonempty runs with active files and no skipped assertions qualify. Failed or empty runs are retried for the next candidate. Nothing persists to disk between invocations. The shared budget still applies.
+
+Inspect `results[].runs.selected.reused_from` for the first target path and match it to the earlier result with the same commit pair. The native run is a single observation. Baseline, direct, repeat and restored checks are never shared. Leave reuse off when selection is nondeterministic or tests mutate shared dependencies. Existing CI checks stay enabled.
+
 - `missed` requires a passing baseline, a successful Vitest changed run omitting the file, matching failures on repeated targeted runs, and a matching restored baseline. Suite loading errors alone do not qualify.
 - `listed` means the native report contained the file. Skipped assertions are possible.
 - `passed` means the omitted target passed when run separately.

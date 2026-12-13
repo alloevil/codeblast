@@ -1,3 +1,4 @@
+import { selectionMemo } from "./doctor-selection";
 import { historicalCI } from "./doctor-ci";
 import { priority, byPriority, replayBudget } from "./doctor-priority";
 import fs from "node:fs";
@@ -15,16 +16,25 @@ const usage = `codeblast doctor [repo] [--head REF] [--project DIR] [--limit N] 
   Scan recent first-parent changes without running tests. --reads applies to HEAD's parent only.
   --verify [--max-replays N] [--timeout SECONDS] [--budget SECONDS] executes historical code with installed
   dependencies. Only use trusted history in a disposable environment without secrets.
+  --reuse-changed shares a fully passing nonempty changed run across targets of the same commit pair.
   Default: 10 changes, 1 replay when requested, 120 seconds per Vitest process, 300 seconds across replays.
   Exit: 0 plan or no confirmed miss, 1 reproduced miss, 2 incomplete or invalid.`;
 
 type Target = { base: string; head: string; test: string };
-async function replay(repo: string, project: string, t: Target, timeout: number, budget: ReturnType<typeof replayBudget>) {
+async function replay(repo: string, project: string, t: Target, timeout: number, budget: ReturnType<typeof replayBudget>,
+  memo?: ReturnType<typeof selectionMemo>) {
   const runs: Record<string, unknown> = {};
+  let reusedFrom: string | undefined;
   let stage = "";
   async function step(name: string, sha: string, native = false) {
     stage = name;
     if (budget.exhausted()) throw Error("Replay budget exhausted");
+    const cached = native ? memo?.lookup(t) : undefined;
+    if (cached) {
+      reusedFrom = cached.reused_from;
+      runs[name] = cached;
+      return cached;
+    }
     const r = await execute(repo, sha, project, native ? [] : [t.test], timeout, {
       changedBase: native ? t.base : undefined,
       requireAssertions: !native,
@@ -33,11 +43,14 @@ async function replay(repo: string, project: string, t: Target, timeout: number,
     const { exit, files, failed, passed, skipped, failures, version } = r;
     const summary = { exit, files, failed, passed, skipped, failures, version };
     runs[name] = summary;
+    if (native) memo?.remember(t, summary, r.active);
     if (!native && (r.missing_or_inactive.length || r.additional.length || files.length !== 1))
       throw Error("Target was inactive or the filter matched other files");
     return summary;
   }
-  const result = (verdict: string, reason: string) => ({ ...t, verdict, reason, runs });
+  const result = (verdict: string, reason: string) => ({
+    ...t, verdict, reason: reusedFrom ? reason + " (changed run shared with " + JSON.stringify(reusedFrom) + ")" : reason, runs,
+  });
   try {
     const before = await step("baseline", t.base);
     if (before.exit || !before.passed) throw Error("Target did not pass at base");
@@ -65,11 +78,11 @@ function count(value: string, max: number) {
 async function main() {
   const { values: v, positionals } = parseArgs({ allowPositionals: true, options: {
     head: { type: "string" }, project: { type: "string" }, limit: { type: "string" },
-    ci: { type: "boolean" }, reads: { type: "string" }, verify: { type: "boolean" }, timeout: { type: "string" },
+    "reuse-changed": { type: "boolean" }, ci: { type: "boolean" }, reads: { type: "string" }, verify: { type: "boolean" }, timeout: { type: "string" },
     budget: { type: "string" }, "max-replays": { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
   }});
   if (v.help) return console.log(usage);
-  if (positionals.length > 1 || (!v.verify && (v.budget !== undefined || v.timeout !== undefined || v["max-replays"] !== undefined)))
+  if (positionals.length > 1 || (!v.verify && (v["reuse-changed"] || v.budget !== undefined || v.timeout !== undefined || v["max-replays"] !== undefined)))
     throw Error(usage);
   const limit = count(v.limit ?? "10", 100), max = count(v["max-replays"] ?? "1", 20);
   const timeout = count(v.timeout ?? "120", 1800);
@@ -115,13 +128,14 @@ async function main() {
   }
   candidates.sort(byPriority);
   const targets = candidates.filter(c => c.eligible);
+  const memo = v["reuse-changed"] ? selectionMemo() : undefined;
   const results = [];
   const budget = replayBudget(seconds);
   let exhausted = false;
   if (v.verify) {
     for (const { base, head, test } of targets.slice(0, max)) {
       if (budget.exhausted()) { exhausted = true; break; }
-      const result = await replay(repo, project, { base, head, test }, timeout, budget);
+      const result = await replay(repo, project, { base, head, test }, timeout, budget, memo);
       results.push(result);
       if (result.verdict === "inconclusive" && (budget.exhausted() || budget.remainingMs(timeout) < 1)) {
         exhausted = true;

@@ -10,6 +10,8 @@ codeblast doctor . --json
 codeblast doctor . --verify
 ```
 
+For multiple readers of the same change, try `codeblast doctor . --verify --max-replays 3 --reuse-changed --json`. A shared Vitest run points to its first target in `runs.selected.reused_from`. Each reader still gets its own baseline and targeted checks. Use this only for deterministic selection in a disposable checkout.
+
 Use `codeblast doctor . --ci` to see whether each change’s GitHub Actions workflows contain push-only selection hints or PR triggers. The hints never remove candidates.
 
 [How replay works](docs/audit-selection.md#doctor) · Keep your normal checks enabled.

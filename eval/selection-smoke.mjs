@@ -394,6 +394,39 @@ try {
   assert.equal(routes.run.passed, 1);
   assert.equal(routes.run.skipped, 0);
   assert.deepEqual(routes.inferred.evidence.find(e => e.test === "routes.test.ts").files, ["routes/new.txt"]);
+  // The native test records actual launches outside the disposable checkout.
+  const launches = path.join(tmp, "native-launches");
+  save("shared.data", "old");
+  for (const name of ["alpha", "beta"]) {
+    save(name + ".test.ts", `
+      import { test, expect } from "vitest";
+      import { readFileSync } from "node:fs";
+      test("reader", () => expect(readFileSync("shared.data", "utf8")).toBe("old"));`);
+  }
+  git("add", "shared.data", "alpha.test.ts", "beta.test.ts");
+  commit();
+  save("shared.data", "new");
+  save("native.test.ts", `
+    import { test } from "vitest";
+    import { appendFileSync } from "node:fs";
+    test("native", () => appendFileSync(${JSON.stringify(launches)}, "x"));`);
+  git("add", "native.test.ts");
+  commit();
+  assert.equal(doctor(2, "--reuse-changed").exit, 2);
+  const options = ["--verify", "--max-replays", "2"];
+  const plain = doctor(1, ...options);
+  assert.equal(fs.readFileSync(launches, "utf8"), "xx");
+  const sharedRun = doctor(1, ...options, "--reuse-changed");
+  assert.equal(fs.readFileSync(launches, "utf8"), "xxx");
+  assert.equal(sharedRun.attempted, 2);
+  for (const [i, result] of sharedRun.results.entries()) {
+    assert.equal(result.verdict, "missed");
+    const { reused_from, ...selection } = result.runs.selected;
+    assert.equal(reused_from, i ? sharedRun.results[0].test : undefined);
+    assert.deepEqual({ ...result.runs, selected: selection }, plain.results[i].runs);
+    assert.deepEqual(result.runs.direct, result.runs.repeat);
+    assert.deepEqual(result.runs.baseline, result.runs.restored);
+  }
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
