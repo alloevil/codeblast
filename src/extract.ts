@@ -567,17 +567,25 @@ export class Extractor {
 
   private expandGlob(pattern: string, fromFile: string): string[] {
     if (!pattern.startsWith(".")) return [];
-    const base = path.resolve(path.dirname(fromFile), pattern.split("*")[0]);
-    if (!fs.existsSync(base)) return [];
-    const rawSuffix = pattern.slice(pattern.indexOf("*"));
+    const star = pattern.indexOf("*");
+    // A Vite pattern can name a single file, including in a negation
+    // like "!./posts/README.md". Only walk the directory part of a glob.
+    const end = star < 0 ? pattern.length : pattern.lastIndexOf("/", star) + 1;
+    const base = path.resolve(path.dirname(fromFile), pattern.slice(0, end));
+    const stat = fs.statSync(base, { throwIfNoEntry: false });
+    if (star < 0) return stat?.isFile() ? [base] : [];
+    if (!stat?.isDirectory()) return [];
+    const rawSuffix = pattern.slice(end);
     const suffix = rawSuffix.split("**").map((part) => part.split("*").map((piece) => piece.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")).join(".*");
     const re = new RegExp(`^${suffix}$`);
+    const recursive = rawSuffix.includes("/") || rawSuffix.includes("**");
     const out: string[] = [];
     const walk = (dir: string) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const file = path.join(dir, entry.name);
-        if (entry.isDirectory()) walk(file);
-        else if (re.test(path.relative(base, file).replaceAll(path.sep, "/"))) out.push(file);
+        if (entry.isDirectory()) {
+          if (recursive) walk(file);
+        } else if (re.test(path.relative(base, file).replaceAll(path.sep, "/"))) out.push(file);
       }
     };
     walk(base);
