@@ -4,7 +4,7 @@ tool=$PWD
 d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 export RUNNER_TEMP="$d" GITHUB_OUTPUT="$d/out" GITHUB_STEP_SUMMARY="$d/summary" GITHUB_ENV="$d/env"
-export GITHUB_REPOSITORY=fixture/repo GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=1
+export GITHUB_JOB=tests GITHUB_REPOSITORY=fixture/repo GITHUB_RUN_ID=123 GITHUB_RUN_ATTEMPT=1
 export CB_BASE=HEAD^ CB_SUITE=web CB_PROJECT=web CB_SHARDS=2 CB_AUTO_DIRS=false CB_READS="" CB_OUTCOME=success
 for name in producer consumer; do
   export GITHUB_WORKSPACE="$d/$name"
@@ -84,6 +84,27 @@ node -e 'const d = require(process.argv[1]); if(d.run.files.join()!=="extra.test
 if grep -q -F -e 'private-title' -e 'data.txt' "$GITHUB_STEP_SUMMARY"; then exit 1; fi
 # With one artifact the downloader can place the files directly in the destination.
 export CB_SHARDS=1 CB_SHARD=1
+# A single producer can compare the original bytes in place without transfers.
+start
+(cd "$GITHUB_WORKSPACE/web" && node node_modules/vitest/vitest.mjs run --reporter=json --outputFile="$CODEBLAST_REPORT")
+(
+  export CB_SOURCE=local CB_MODE=plan
+  CB_OUTCOME=failure reject bridge stage
+  CB_MODE=publish reject bridge stage
+  CB_SHARDS=2 reject bridge stage
+  CB_SOURCE=typo reject bridge stage
+  bridge stage
+  test "$(value compare)" = true
+  test -z "$(value upload)$(value download)$(value pattern)"
+  GITHUB_JOB=other reject bridge compare
+  CB_SUITE=other reject bridge compare
+  GITHUB_WORKSPACE="$d/consumer" reject bridge compare
+  CB_OUTCOME=skipped reject bridge compare
+  CB_MODE=run bridge compare
+  test "$(value status)" = covered
+  test "$(value overlap)" = 3
+  node -e 'const d = require(process.argv[1]); if(d.executed || d.producer.source!=="local" || d.producer.sources[0]!==d.report.sha256)process.exit(1)' "$(value report)"
+)
 produce left
 single=$(value upload)
 consume
@@ -116,4 +137,8 @@ CB_MODE=run bridge compare || code=$?
 test "$code" = 1
 test "$(value status)" = failed
 grep -q 'extra.test.ts' "$(value report)"
+code=0
+GITHUB_WORKSPACE="$d/producer" CB_SOURCE=local CB_MODE=run bridge compare || code=$?
+test "$code" = 1
+test "$(value status)" = failed
 echo "Vitest action smoke passed"
