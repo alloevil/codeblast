@@ -293,8 +293,8 @@ async function main() {
         m.test +
           ":" +
           m.line +
-          " roots " +
-          ((m.patterns?.include ?? m.roots).join(", ") || "unresolved") +
+          (m.snapshot ? " snapshots from " + m.snapshot.pattern :
+            " roots " + ((m.patterns?.include ?? m.roots).join(", ") || "unresolved")) +
           " matches " +
           m.files.length,
       );
