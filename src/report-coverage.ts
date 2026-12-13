@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
 import path from "node:path";
 import { parseReport } from "./audit-result";
 
@@ -34,4 +36,57 @@ export function reportCoverage(
     else paths.add(rel);
   }
   return { paths, inactive: inactive.sort(), siblings: siblings.sort(), passed: report.passed, skipped: report.skipped };
+}
+
+// A shard can only remove work if the whole set is unambiguous. A retry or a
+// second configuration for the same file cannot stand in for file sharding.
+export function readReports(
+  files: string[],
+  head: string,
+  root: string,
+  project: string,
+  tracked: Map<string, string>,
+) {
+  if (!path.isAbsolute(root)) throw Error("Expected an absolute report checkout root");
+  if (!files.length || files.length > 64) throw Error("Expected 1 to 64 Vitest reports");
+  let budget = 64 * 1024 * 1024;
+  const seen = new Set<string>();
+  const paths = new Set<string>();
+  const inactive: string[] = [];
+  const siblings: string[] = [];
+  const digests = new Set<string>();
+  let passed = 0, skipped = 0;
+  for (const file of files) {
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || stat.size > budget) throw Error("Invalid Vitest report size");
+    const raw = fs.readFileSync(file);
+    budget -= raw.length;
+    if (budget < 0) throw Error("Invalid Vitest report size");
+    const digest = createHash("sha256").update(raw).digest("hex");
+    if (digests.has(digest)) throw Error("Duplicate Vitest report");
+    digests.add(digest);
+    const shard = reportCoverage(JSON.parse(raw.toString("utf8")), root, project, tracked);
+    function register(name: string) {
+      if (seen.has(name)) throw Error("Overlapping Vitest shards: " + name);
+      seen.add(name);
+    }
+    for (const name of shard.paths) {
+      register(path.posix.join(project, name));
+      paths.add(name);
+    }
+    for (const name of shard.inactive) {
+      register(name);
+      inactive.push(name);
+    }
+    for (const name of shard.siblings) {
+      register(name);
+      siblings.push(name);
+    }
+    passed += shard.passed;
+    skipped += shard.skipped;
+  }
+  const artifacts = [...digests];
+  const sha256 = artifacts.length === 1 ? artifacts[0] :
+    createHash("sha256").update(JSON.stringify(artifacts)).digest("hex");
+  return { paths, receipt: { head, sha256, artifacts, passed, skipped, inactive: inactive.sort(), siblings: siblings.sort() } };
 }
