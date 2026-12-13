@@ -5,6 +5,8 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
+Use `codeblast inspect-ci <repo> --json` before evaluating a CI claim. Review `entries` (workflow file, job, step, line, directory and flags), `check_scripts` (script name and exit handling hints), `candidates`, `cross_directory`, `base`, `workflow_files`, `unreadable` and `truncated`. The static result always has `executed: false` and `ci_verdict: "unknown"`. A script name is no evidence of coverage. Reproduce the same change in the relevant job before claiming a gap.
+
 Start with `codeblast audit-selection <repo> --discover --plan --json` for static triage. Inspect `base`, `candidates` and `executed: false`. Never count a candidate as a miss. A selected run with `evidence: "vitest-empty-notice"` used the supported legacy runner’s exact empty-selection notice.
 
 Three deterministic queries over a graph built by `tsc` (TypeScript, function-level) and the

@@ -1,5 +1,7 @@
 **codeblast** 是面向 TypeScript monorepo 和 AI coding agent 的合并前变更安全检查器：告诉你该看哪里、该跑哪些测试，以及图谱是否完整。
 
+**检查 GitHub Actions 选测规则** · 在 Git 仓库中运行 `codeblast inspect-ci . --html selection.html`，查看跨目录测试依赖、分片和可能的补充检查。仅分析已提交内容，不运行项目代码。
+
 先运行 `codeblast audit-selection --discover --plan`。只读扫描已提交的文件，无需安装目标仓库依赖。候选路径仅供验证。
 
 **当前分支预览** · [检查 Vitest 增量测试有没有漏跑](docs/audit-selection.md)。在已安装 Vitest 的可信仓库中执行 `codeblast audit-selection --demo --case runtime-file` 体验反例，或用 `codeblast audit-selection --discover --json` 自动寻找测试读取的文件并逐个模拟删除。测试会以当前权限执行，共享依赖。请保留全量测试。

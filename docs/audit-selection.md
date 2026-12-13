@@ -104,3 +104,15 @@ codeblast audit-selection . --discover --plan --limit 3 --json
 The plan reads committed Git blobs. It never invokes Vitest. The CLI itself must be installed. Inspect the returned base revision, candidate source paths and lines. A successful plan with no candidates only means discovery had no matches. Direct file reads using literal paths with `new URL(..., import.meta.url)`, `join(__dirname, ...)` and `resolve(__dirname, ...)` are also considered. Confirm paths against the job's working directory, filters, shard settings and fallback rules. Some CI jobs explicitly run extra checks that already cover these files.
 
 For Vitest `2.1.9`, an empty changed run can exit successfully without writing a JSON report. Only for that exact version and the selected phase, Codeblast recognizes the exact standalone stdout notice `No test files found, exiting with code 0` with successful exit. The run carries `evidence: "vitest-empty-notice"`. Missing reports otherwise remain inconclusive. Verify the runner output independently before reporting an upstream issue.
+
+## Inspect GitHub Actions
+
+```sh
+codeblast inspect-ci . --base HEAD --limit 30 --html review.html --json > review.json
+```
+
+This command reads committed GitHub Actions YAML and test source blobs. It never executes workflow commands. Install Codeblast itself first. No target dependencies are needed. The HTML report is offline and refuses to replace an existing file. Keep internal paths and job names private when sharing. A parse failure sets a nonzero exit and lists unreadable workflows when a partial report is available. Check the candidate limit before drawing conclusions.
+
+Follow the step line and inspect the branch conditions. A second Vitest run in the same step might be a fallback only on failure. A clean empty selection may skip that fallback. For a test reading a file outside its step directory, reproduce the change in a disposable checkout. Compare the selected tests with an explicit run of the affected file. Then check every relevant required job on the same change, including checks with separate scripts. A failing independent job can prevent the regression even if the selector omitted the test.
+
+Scope is GitHub Actions steps containing recognizable Vitest commands, selected-list invocations and a TEST_AFFECTED_ARGS environment hint. Check scripts are inferred from common package-manager run commands. Job and step conditions, path filtering, error handling and sharding are hints. Shell expansions, reusable workflows, composite actions, test inclusion rules, dynamic directories and branch protection are not fully resolved. File discovery uses repository-relative literal paths unless the syntax explicitly makes them test-relative. Results are always unverified. Inspect the actual project before recommending a policy change.

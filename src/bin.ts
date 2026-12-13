@@ -24,6 +24,7 @@ const ROUTES: Record<string, () => Promise<unknown>> = {
   cochange: () => import("./cochange"),
   "pr-comment": () => import("./pr-comment"),
   "check-change": () => import("./check-change"),
+  "inspect-ci": () => import("./ci-cli"),
   "audit-selection": () => import("./audit-selection"),
   demo: () => import("./demo"),
   "name-modules": () => import("./name-modules"),
@@ -43,6 +44,7 @@ usage: codeblast <command> [args]
             [--repo-url <url>]                    names the page and its JSON-LD (already used above)
   pr-comment <repo> <base-sha> <head-sha>       PR review comment (silent if no change)
   check-change <repo> <base-sha> <head-sha>     machine-readable merge safety decision
+  inspect-ci [repo] [--json] [--html new.html] inspect GitHub Actions selection hints without executing tests
   audit-selection [repo] --base <ref>           compare Vitest --changed against repeated full runs
   audit-selection [repo] --demo                 replay controlled regressions (--help for options)
   demo      [repo]                              build + query + map in one shot
