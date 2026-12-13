@@ -62,7 +62,35 @@ export function inferDirectories(file: string, code: string, project: string) {
       active.delete(n);
     }
   }
+  // Follow literal arrays only. A string or an arbitrary object with a method
+  // called map cannot establish which directory the callback receives.
+  function arrayLiteral(n: ts.Expression, depth = 0): ts.ArrayLiteralExpression | undefined {
+    if (depth > 16 || ++budget > 2000) return;
+    if (ts.isArrayLiteralExpression(n)) return n;
+    if (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n))
+      return arrayLiteral(n.expression, depth + 1);
+    if (!ts.isIdentifier(n)) return;
+    const d = decl(n);
+    if (d && ts.isVariableDeclaration(d) &&
+        ts.isIdentifier(d.name) && d.initializer && ts.isVariableDeclarationList(d.parent) &&
+        d.parent.flags & ts.NodeFlags.Const)
+      return arrayLiteral(d.initializer, depth + 1);
+  }
+  let expandRoots = false;
   function evaluate(n: ts.Expression): string[] {
+    if (expandRoots) {
+      if (ts.isNonNullExpression(n)) return values(n.expression);
+      if (ts.isSpreadElement(n) && ts.isArrayLiteralExpression(n.parent))
+        return values(arrayLiteral(n.expression));
+      if (ts.isElementAccessExpression(n) && ts.isNumericLiteral(n.argumentExpression)) {
+        const array = arrayLiteral(n.expression);
+        const index = Number(n.argumentExpression.text);
+        // A preceding spread changes positions. Never index the deduplicated values.
+        if (!array || !Number.isInteger(index) || index >= array.elements.length ||
+            array.elements.slice(0, index + 1).some(ts.isSpreadElement)) return [];
+        return values(array.elements[index]);
+      }
+    }
     if (ts.isStringLiteralLike(n)) return /[\\\0]/.test(n.text) || n.text.startsWith("/") ? [] : [n.text];
     if (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n))
       return values(n.expression);
@@ -81,6 +109,13 @@ export function inferDirectories(file: string, code: string, project: string) {
       }
       if (d && ts.isParameter(d)) {
         const fn = d.parent;
+        if (expandRoots && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) &&
+            fn.parameters[0] === d && ts.isIdentifier(d.name) && !d.dotDotDotToken &&
+            ts.isCallExpression(fn.parent) && fn.parent.arguments[0] === fn) {
+          const method = fn.parent.expression;
+          if (ts.isPropertyAccessExpression(method) && ["flatMap", "map", "forEach"].includes(method.name.text))
+            return values(arrayLiteral(method.expression));
+        }
         const name = ts.isFunctionDeclaration(fn)
           ? fn.name
           : (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) && ts.isVariableDeclaration(fn.parent)
@@ -90,7 +125,7 @@ export function inferDirectories(file: string, code: string, project: string) {
         const index = fn.parameters.indexOf(d);
         return calls
           .filter((c) => ts.isIdentifier(c.expression) && sym(c.expression) === sym(name))
-          .flatMap((c) => values(c.arguments[index]));
+          .flatMap((c) => values(c.arguments[index] ?? (expandRoots ? d.initializer : undefined)));
       }
     }
     if (
@@ -170,7 +205,14 @@ export function inferDirectories(file: string, code: string, project: string) {
     }
     if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(builtin(call.expression))) continue;
     budget = 0;
-    const roots = values(call.arguments[0])
+    const direct = values(call.arguments[0]);
+    // Give array expansion a separate budget so it cannot displace existing
+    // roots at a fan-out or traversal limit.
+    expandRoots = true;
+    budget = 0;
+    const expanded = values(call.arguments[0]);
+    expandRoots = false;
+    const roots = [...direct, ...expanded]
       .map((s) => path.resolve(cwd, s))
       .filter((s) => s.startsWith("/repo/") && s !== path.resolve(cwd))
       .map((s) => s.slice(6));

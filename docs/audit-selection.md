@@ -200,7 +200,14 @@ codeblast supplement . --base origin/main --project frontend --auto-dirs --json
 Use this opt-in flag on a single diff. No directory rule file is required.
 The planner uses the TypeScript parser and lexical bindings on committed test files.
 It follows selected Node filesystem imports, literal paths, local constants,
-loop values and calls to local walkers. It does not execute project code during planning.
+loop values and calls to local walkers. For Node directory reads it can also
+follow the first parameter of inline `flatMap`, `map` and `forEach` callbacks on
+literal arrays and their local const aliases. For example, a test that invokes
+`roots.flatMap(dir => walk(dir))` can pick up new files under those roots.
+Literal array spreads, fixed numeric positions and omitted arguments with
+local defaults are supported in simple cases. Dynamic arrays, unknown indexes,
+mutations and positions after spreads may remain unresolved or incomplete.
+The planner does not execute project code.
 
 Read inferred.evidence for test, revision, scan line, possible roots,
 changed paths under those roots and runner eligibility. An unchanged blob

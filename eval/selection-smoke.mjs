@@ -370,6 +370,26 @@ try {
   commit();
   assert.deepEqual(extra(0, "--base", goldBase, "--auto-dirs").inferred.evidence.find(e => e.snapshot).pairs,
     [{ input: "input/a.md", file: "output/a.html" }]);
+  // A new file has no base read edge. Match the parent walker and reproduce its failure.
+  fs.mkdirSync(path.join(repo, "routes"));
+  save("routes/home.txt", "home");
+  save("routes.test.ts", `
+    import { it, expect } from "vitest";
+    import { readdirSync } from "node:fs";
+    const dirs = ["routes"] as const;
+    const list = (dir: string) => readdirSync(dir);
+    it("checks all routes", () => expect(dirs.flatMap(d => list(d))).toEqual(["home.txt"]));
+  `);
+  git("add", "routes", "routes.test.ts");
+  const routesBase = commit();
+  save("routes/new.txt", "new");
+  git("add", "routes/new.txt");
+  commit();
+  assert.deepEqual(extra(0, "--base", routesBase).remaining, []);
+  const routes = extra(1, "--base", routesBase, "--auto-dirs", "--run");
+  assert.deepEqual(routes.remaining, ["routes.test.ts"]);
+  assert.deepEqual(routes.run.failed, routes.remaining);
+  assert.deepEqual(routes.inferred.evidence.find(e => e.test === "routes.test.ts").files, ["routes/new.txt"]);
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
