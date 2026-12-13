@@ -84,3 +84,30 @@ test("do not fold a prefix when any path component is unsupported", () => {
   );
   expect(refs).toEqual([]);
 });
+
+test("project cwd, local constants and chained roots use the reader line", () => {
+  const refs = references("web/test/a.test.ts", [
+    'const root = path.resolve(__dirname, "..");',
+    'const dir = join(root, "data");',
+    'function f() {',
+    '  const css = join(process.cwd(), "styles.css");',
+    '  readFileSync(css);',
+    '  readFileSync(join(dir, "a.json"));',
+    '  readFile(resolve(process.cwd(), "src", "b.py"));',
+    '}',
+  ].join("\n"), "web");
+  expect(refs.map(r => [r.file, r.line])).toEqual([
+    ["web/styles.css", 5], ["web/data/a.json", 6], ["web/src/b.py", 7],
+  ]);
+});
+test("dynamic, shadowed, mutable and out-of-repo paths stay unresolved", () => {
+  expect(references("a.test.ts", [
+    'const root = join(process.cwd(), "src");',
+    'function f(root) { readFile(join(root, "bad")); }',
+    '{ const root = unknown(); readFile(join(root, "bad")); }',
+    'let mutable = join(process.cwd(), "bad"); readFile(mutable);',
+    'readFile(join(process.cwd(), "..", "outside"));',
+    'readFile(join(root, name));',
+    'readFile(join(process.cwd(), "/absolute"));',
+  ].join("\n"))).toEqual([]);
+});

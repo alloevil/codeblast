@@ -12,6 +12,43 @@ export interface Candidate {
   kind: "snapshot" | "file-read";
 }
 
+// Resolve only complete literal paths. Keep constants in their lexical block,
+// and hide outer bindings when a nested declaration or parameter shadows them.
+function staticPath(input: ts.Expression, source: string, cwd: string, depth = 0): string | undefined {
+  if (depth > 6) return;
+  if (ts.isIdentifier(input)) {
+    let child: ts.Node = input;
+    for (let scope = child.parent; scope; child = scope, scope = scope.parent) {
+      if (ts.isFunctionLike(scope) && scope.parameters.some(p => !ts.isIdentifier(p.name) || p.name.text === input.text))
+        return;
+      if (ts.isCatchClause(scope) || ts.isForStatement(scope) || ts.isForOfStatement(scope) || ts.isForInStatement(scope))
+        return;
+      if (!ts.isBlock(scope) && !ts.isSourceFile(scope)) continue;
+      for (const stmt of scope.statements) {
+        if (!ts.isVariableStatement(stmt)) continue;
+        for (const d of stmt.declarationList.declarations) {
+          if (!ts.isIdentifier(d.name)) {
+            if (d.name.getText().includes(input.text)) return;
+            continue;
+          }
+          if (d.name.text !== input.text) continue;
+          if (!(stmt.declarationList.flags & ts.NodeFlags.Const) || !d.initializer || d.end > child.pos) return;
+          return staticPath(d.initializer, source, cwd, depth + 1);
+        }
+      }
+    }
+    return;
+  }
+  if (!ts.isCallExpression(input) || !/^(path\.)?(join|resolve)$/.test(input.expression.getText())
+      || input.arguments.length < 2) return;
+  const [root, ...parts] = input.arguments;
+  const base = root.getText() === "__dirname" ? path.posix.dirname(source)
+    : root.getText() === "process.cwd()" ? cwd : staticPath(root, source, cwd, depth + 1);
+  if (!base || !parts.every((p): p is ts.StringLiteralLike =>
+    ts.isStringLiteralLike(p) && !!p.text && !/^(?:[/]|[a-z]:)|[\\\0]/i.test(p.text))) return;
+  return path.posix.join(base, ...parts.map(p => p.text));
+}
+
 /** Recognize hints, not proven dependencies. A miss still needs the full experiment. */
 export function references(source: string, code: string, cwd = "."): Candidate[] {
   const tree = ts.createSourceFile(source, code, ts.ScriptTarget.Latest, true);
@@ -28,7 +65,6 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
       const snapshot = name === "toMatchFileSnapshot";
       let local = snapshot;
       let arg = input;
-      let relative: string | undefined;
       if (
         !snapshot &&
         input &&
@@ -41,26 +77,11 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
         if (!ts.isStringLiteralLike(arg) || /[:?#%]/.test(arg.text)) return;
         local = true;
       }
-      if (
-        !snapshot &&
-        input &&
-        ts.isCallExpression(input) &&
-        /^(path\.)?(join|resolve)$/.test(input.expression.getText(tree)) &&
-        input.arguments.length >= 2 &&
-        input.arguments[0].getText(tree) === "__dirname"
-      ) {
-        // Only fold complete literal paths. A partial prefix can point at
-        // an unrelated tracked file, especially for resolve() with an absolute tail.
-        const parts = input.arguments.slice(1);
-        if (
-          parts.every(
-            (p): p is ts.StringLiteralLike =>
-              ts.isStringLiteralLike(p) && !!p.text && !/^(?:[/]|[a-z]:)|[\\\0]/i.test(p.text),
-          )
-        ) {
-          arg = parts[0];
-          relative = parts.map((part) => part.text).join("/");
-          local = true;
+      if (input && (name === "readFileSync" || name === "readFile") && !ts.isStringLiteralLike(input)) {
+        const file = staticPath(input, source, cwd);
+        if (file && file !== source && file !== ".." && !file.startsWith("../")) {
+          const line = tree.getLineAndCharacterOfPosition(input.getStart(tree)).line + 1;
+          found.push({ file, source, line, kind: "file-read" });
         }
       }
       if (
@@ -71,7 +92,7 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
         !arg.text.includes("\\")
       ) {
         if (snapshot || name === "readFileSync" || name === "readFile") {
-          const file = path.posix.normalize(path.posix.join(local ? path.posix.dirname(source) : cwd, relative ?? arg.text));
+          const file = path.posix.normalize(path.posix.join(local ? path.posix.dirname(source) : cwd, arg.text));
           if (!file.startsWith("../") && file !== ".." && file !== source) {
             const line = tree.getLineAndCharacterOfPosition(arg.getStart(tree)).line + 1;
             found.push({ file, source, line, kind: snapshot ? "snapshot" : "file-read" });

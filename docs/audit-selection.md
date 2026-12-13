@@ -101,7 +101,7 @@ If there are no discoverable assets, replace discovery with a tracked `--probe` 
 codeblast audit-selection . --discover --plan --limit 3 --json
 ```
 
-The plan reads committed Git blobs. It never invokes Vitest. The CLI itself must be installed. Inspect the returned base revision, candidate source paths and lines. A successful plan with no candidates only means discovery had no matches. Direct file reads using literal paths with `new URL(..., import.meta.url)`, `join(__dirname, ...)` and `resolve(__dirname, ...)` are also considered. Both dirname forms accept multiple literal path segments. Dynamic segments, recursive directory traversal and runtime aliases require independent verification. Confirm paths against the job's working directory, filters, shard settings and fallback rules. Some CI jobs explicitly run extra checks that already cover these files.
+The plan reads committed Git blobs. It never invokes Vitest. The CLI itself must be installed. Inspect the returned base revision, candidate source paths and lines. A successful plan with no candidates only means discovery had no matches. Direct file reads using literal paths with `new URL(..., import.meta.url)`, `join(__dirname, ...)` and `resolve(__dirname, ...)` are also considered. Both dirname forms accept multiple literal path segments. The scanner also follows simple local const chains built with join or resolve, including process.cwd() rooted at the selected project. Confirm that the suite uses the expected working directory. Dynamic segments, recursive directory traversal and runtime aliases require independent verification. Confirm paths against the job's working directory, filters, shard settings and fallback rules. Some CI jobs explicitly run extra checks that already cover these files.
 
 For Vitest `2.1.9`, an empty changed run can exit successfully without writing a JSON report. Only for that exact version and the selected phase, Codeblast recognizes the exact standalone stdout notice `No test files found, exiting with code 0` with successful exit. The run carries `evidence: "vitest-empty-notice"`. Missing reports otherwise remain inconclusive. Verify the runner output independently before reporting an upstream issue.
 
@@ -130,7 +130,7 @@ codeblast supplement . --base "$base" --project frontend --run --with-changed --
 codeblast supplement . --history 90 --project frontend --json
 ```
 
-The default plan reads committed Git blobs only. Every surviving reader of a changed tracked regular file can appear in the result. The scanner checks both revisions to cover deletions and path moves. Head locations take priority over identical old references. Test-relative file snapshots, supported literal filesystem paths and simple test-relative URL and dirname forms are recognized. Computed reads, helper functions outside tests, aliases, globs and generated inputs are outside this scope. A direct read can be unrelated to the particular part of a file that changed.
+The default plan reads committed Git blobs only. Every surviving reader of a changed tracked regular file can appear in the result. The scanner checks both revisions to cover deletions and path moves. Head locations take priority over identical old references. Test-relative file snapshots, supported literal filesystem paths and simple test-relative URL and dirname forms are recognized. Literal join and resolve paths rooted at process.cwd() use the project directory. Simple local const chains are supported. Dynamic segments, external helpers, import aliases, globs and generated inputs are outside this scope. A direct read can be unrelated to the particular part of a file that changed.
 
 * `paths` lists repository-relative readers, `evidence` records asset, source, line, kind and revision. The union also feeds `check-change` via `file_read_evidence` with root working directory. Graph warnings are retained.
 * `eligible` requires a supported test or spec filename with a Vitest import and no recognized competing runner in the current reader. Review `manual` paths independently.
@@ -302,3 +302,24 @@ Use a fresh artifact from the same project and checkout. The JSON cannot authent
 `comparison: reported` means only tracked, fully passing in-project files with assertions count toward `overlap`. `report.inactive` lists empty, skipped and partially skipped files excluded from coverage. `report.siblings` lists tracked files outside the project. Both use repository-relative paths. `report.passed` and `report.skipped` count assertions across the supplied report. Duplicate module paths, untracked paths, inconsistent counts and failures invalidate the comparison. A name filter can hide tests entirely, so only supply jobs without test-name filtering.
 
 This is a plan with `executed: false`. Review `remaining` and `manual`. It accepts `--reads` and directory inference. It cannot be combined with `--compare-list`, `--run`, `--history` or `--narrow`. Keep independent checks enabled.
+
+## Doctor
+
+Run `codeblast doctor .` in a Git root. Supply `--head REF` to start at a historical commit and `--limit N` to bound the first-parent walk. The preview reads committed files without loading Vitest or executing the project. It ignores uncommitted edits. A single detected Vitest config directory becomes the default project. For multiple directories, preview scans from the root and verification requires an explicit `--project DIR` (use `.` for root). Config paths are hints. Check that the chosen directory runs the intended suite.
+
+Each candidate pairs a change with an unchanged reader. Results prioritize observed file reads, then direct references, then inferred directories, newest first within a group. Within a change and evidence class, prioritize matches containing files outside JS and TS, then a larger share of the test’s statically recognized read paths, then more distinct changed files. Directory filter mismatches reduce the count without removing the candidate. The JSON priority fields report the source of evidence, distinct matches outside JS and TS, matched paths and total paths used in this comparison. This heuristic estimates review order, not failure probability. Use `--json` for full paths, revision IDs and evidence lines. Directory matches can include unrelated files. Dynamic reads can be missed without a snapshot. An optional `--reads FILE` must match the immediate parent of the requested head and the same project. It is never reused for older comparisons.
+
+For trusted history only, use a disposable environment without secrets. Replay executes historical code in fresh checkouts sharing installed dependencies. It does not install dependencies or sandbox the tests. Dependency drift may affect the result.
+
+```sh
+codeblast doctor . --project frontend --head HEAD --verify --json
+```
+
+Use `--max-replays N` to increase the target budget and `--timeout SECONDS` to set the per-process limit. Use `--budget SECONDS` to share a time limit across all replay attempts after scanning. Each Vitest process receives the smaller of its own timeout and the remaining budget. Synchronous Git setup and cleanup can exceed the deadline. If time runs out before the requested work finishes, inspect `budget_exhausted` and the partial results. Each target can require multiple processes. Read the attempted and unverified counts. A requested replay with no eligible target, shallow truncation or an inconclusive run returns exit code two. Otherwise a reproduced miss returns one and a plan or no reproduced miss returns zero.
+
+- `missed` requires a passing baseline, a successful Vitest changed run omitting the file, matching failures on repeated targeted runs, and a matching restored baseline. Suite loading errors alone do not qualify.
+- `listed` means the native report contained the file. Skipped assertions are possible.
+- `passed` means the omitted target passed when run separately.
+- `inconclusive` includes timeouts, ambiguous test filters, missing evidence, unstable failures and failed native runs without the target.
+
+A replay describes local Vitest behavior. It cannot establish what a hosted CI job ran or whether a failing assertion indicates a product defect. Keep existing CI enabled.

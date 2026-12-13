@@ -1,7 +1,7 @@
 import { trackedFiles } from "./git-tree";
 import { gitBlobs } from "./proc";
 
-// Scoped to a single comparison of two resolved commits. Never cache mutable
+// Keep at most two resolved trees, including during a first-parent walk. Never cache mutable
 // refs across commands or retain the trees of an entire history walk.
 export function selectionIndex(repo: string, maxBytes = 32 * 1024 * 1024) {
   const trees = new Map<string, Map<string, string>>();
@@ -11,6 +11,7 @@ export function selectionIndex(repo: string, maxBytes = 32 * 1024 * 1024) {
     let files = trees.get(sha);
     if (!files) {
       files = trackedFiles(repo, sha);
+      if (trees.size === 2) trees.delete(trees.keys().next().value!);
       trees.set(sha, files);
     }
     return files;

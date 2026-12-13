@@ -1,5 +1,17 @@
 **codeblast** 是面向 TypeScript monorepo 和 AI coding agent 的合并前变更安全检查器：告诉你该看哪里、该跑哪些测试，以及图谱是否完整。
 
+## 检查历史提交中的漏测
+
+使用源码构建的 CLI，在 Git 根目录执行 `codeblast doctor .`。默认只读已提交的历史，查找测试本身未变、读取的文件或目录发生变化的情况。结果是待验证的候选。
+
+```sh
+codeblast doctor . --json
+# 仅在已安装依赖、无密钥的临时环境中回放可信历史
+codeblast doctor . --verify
+```
+
+[回放机制](docs/audit-selection.md#doctor) · 请保留原有 CI。
+
 ## 增量测试有没有漏跑？
 
 前端测试可能直接读取 Python 枚举或 Markdown 文档。Codeblast 从变更前后两个版本查找这些依赖。使用预览分支构建的 CLI，在 Git 根目录先生成只读计划。

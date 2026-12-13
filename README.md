@@ -1,5 +1,17 @@
 **codeblast** is the pre-merge blast-radius check for TypeScript monorepos and AI coding agents. It tells you what to review, which tests to run, and when the graph is incomplete — with a source line for every reported edge.
 
+## Check recent commits for tests Vitest may have missed
+
+From a source build, run `codeblast doctor .` at the Git root. It scans committed first-parent changes for unchanged tests reading changed files or directories. It can also use an existing read snapshot. A candidate is a lead, not a confirmed failure.
+
+```sh
+codeblast doctor . --json
+# Only in a disposable environment with trusted history, installed dependencies and no secrets
+codeblast doctor . --verify
+```
+
+[How replay works](docs/audit-selection.md#doctor) · Keep your normal checks enabled.
+
 ## Did the changed run miss a test?
 
 A TypeScript test can read a Python enum or a Markdown contract without importing it. Codeblast finds these readers in both Git revisions. Start with a read-only plan from this preview branch.
