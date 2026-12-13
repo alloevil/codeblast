@@ -205,7 +205,12 @@ loop values and calls to local walkers. It does not execute project code during 
 Read inferred.evidence for test, revision, scan line, possible roots,
 changed paths under those roots and runner eligibility. An unchanged blob
 appears only once. For directory calls, empty roots indicate an unresolved scan. Glob entries use patterns instead of roots.
-inferred.forced lists matching test paths before subtracting native coverage.
+`inferred.forced` lists matching test paths before subtracting native coverage.
+
+To audit extra work, start with `inferred.only_remaining`. It lists remaining test files matched solely by inferred scans, including glob and snapshot matches. It excludes direct readers, explicit rules and all matched runtime reads, even if the scan found a test first. It also excludes manual, deferred and already covered files.
+
+In `inferred.by_file`, `tests` counts distinct tests from that list per changed path. `exclusive` counts the subset whose only matching changed path is this file. Rows are sorted by exclusive count, then test count, then path. A test may appear under multiple inputs, so do not sum the test counts. Join the test and file paths to `inferred.evidence` for revisions and lines. The Vitest action summary shows just the size of the list. Check `run.files` for actual execution. Overlap and fan-out alone cannot establish redundancy or elapsed time.
+
 The tool retains directory matches unless an experimental walker filter explicitly excludes them. You can combine this
 with --compare-list, or use --run --with-changed on trusted code.
 Review manual entries separately. Use the correct working directory for each

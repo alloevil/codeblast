@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { inferDirectories } from "../src/auto-directories";
+import { directoryContribution, inferDirectories } from "../src/auto-directories";
 
 const scan = (source: string) => inferDirectories("web/tests/case.test.ts", source, "web");
 const imports = `import { readdirSync as list } from "node:fs";
@@ -40,4 +40,21 @@ test("namespace imports, promises and test-local URLs", () => {
     fs.readdir(new URL("../../shared/", import.meta.url))`);
   expect(result.scans[0].roots).toEqual(["shared"]);
   expect(result.vitest).toBe(false);
+});
+
+test("counts only remaining directory readers, once per test and input", () => {
+  const result = directoryContribution([
+    { test: "shared", files: ["b", "b"] },
+    { test: "shared", files: ["a", "b"] },
+    { test: "solo", files: ["b"] },
+    { test: "solo", files: ["b"] },
+    { test: "other", files: ["a"] },
+    { test: "covered", files: ["c"] },
+    { test: "manual", files: ["c"] },
+    { test: "empty", files: [] },
+  ], ["solo", "shared", "other", "empty"], new Set(["other"]));
+  expect(result).toEqual({
+    only_remaining: ["shared", "solo"],
+    by_file: [{ file: "b", tests: 2, exclusive: 1 }, { file: "a", tests: 1, exclusive: 0 }],
+  });
 });

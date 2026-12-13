@@ -3,7 +3,7 @@ import { selectionIndex } from "./selection-index";
 import { readReports } from "./report-coverage";
 import { checkTests, applyReads, saveSnapshot } from "./runtime-reads";
 import { trackedFiles } from "./audit-discover";
-import { addAuto } from "./auto-directories";
+import { addAuto, directoryContribution } from "./auto-directories";
 import { addRules } from "./directory-rules";
 import fs from "node:fs";
 import path from "node:path";
@@ -196,7 +196,9 @@ async function main() {
   const directory = v.rules
     ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan, index)
     : undefined;
-  const inferred = v["auto-dirs"] ? addAuto(repo, project, base, head, changes, plan, !!v.narrow, index) : undefined;
+  // Snapshot direct readers and explicit rules before addAuto mutates the plan.
+  const otherReaders = v["auto-dirs"] ? new Set(plan.paths) : undefined;
+  const scans = otherReaders ? addAuto(repo, project, base, head, changes, plan, !!v.narrow, index) : undefined;
   const observed = v.reads ? applyReads(repo, base, head, project, v.reads, changes, plan, index) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
@@ -208,11 +210,16 @@ async function main() {
   const overlap = plan.eligible.filter((f) => done.has(path.posix.relative(project, f)));
   const unchanged = new Set(projections.filter((p) => p.unchanged).map((p) => p.source));
   for (const match of directory?.matches ?? []) unchanged.delete(match.test);
-  for (const test of inferred?.forced ?? []) unchanged.delete(test);
+  for (const test of scans?.forced ?? []) unchanged.delete(test);
   for (const t of observed?.matched ?? []) unchanged.delete(t);
   const extra = plan.eligible.filter((f) => !done.has(path.posix.relative(project, f)));
   const deferred = v.narrow ? extra.filter((f) => unchanged.has(f)) : [];
   const remaining = extra.filter((f) => !v.narrow || !unchanged.has(f));
+  // A recorded read can corroborate a scan without adding a new path.
+  if (otherReaders) for (const test of observed?.matched ?? []) otherReaders.add(test);
+  const inferred = scans && otherReaders
+    ? { ...scans, ...directoryContribution(scans.evidence, remaining, otherReaders) }
+    : undefined;
   const run = v.run && remaining.length ? await execute(repo, head, project, remaining, timeout) : undefined;
   const incomplete = Boolean(v.run && (plan.manual.length || run?.missing_or_inactive.length));
   const code = incomplete ? 2 : selected?.exit || run?.exit || 0;
@@ -288,6 +295,11 @@ async function main() {
       console.log(list.siblings.length + " listed files outside this project are reported separately.");
     if (deferred.length && !run && !selected) console.log("No tests executed.");
     for (const file of deferred) console.log("Deferred by --narrow: " + file);
+    if (inferred) {
+      console.log("Remaining tests matched only by inferred directories: " + inferred.only_remaining.length);
+      for (const row of inferred.by_file.slice(0, 5))
+        console.log(row.file + " matches " + row.tests + " of these tests (" + row.exclusive + " exclusive)");
+    }
     for (const m of inferred?.evidence ?? [])
       console.log(
         m.test +

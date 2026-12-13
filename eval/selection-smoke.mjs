@@ -205,9 +205,28 @@ try {
   assert.deepEqual(doctor(0).candidates[0].directories[0].files, ["content/info.txt"]);
   const moved=extra(0, "--base", globBase, "--auto-dirs");
   assert.deepEqual(moved.remaining, ["catalog.test.ts"]);
+  assert.deepEqual(moved.inferred.only_remaining, moved.remaining);
+  assert.deepEqual(moved.inferred.by_file, [{file:"content/info.txt", tests:1, exclusive:1}]);
+  fs.writeFileSync(rules, JSON.stringify([{test:"catalog.test.ts",roots:["content"]}]));
+  const shared = extra(0,"--base",globBase,"--auto-dirs","--rules",rules);
+  assert.deepEqual(shared.remaining, moved.remaining);
+  assert.deepEqual(shared.inferred.only_remaining, []);
+  const catalogReads = path.join(tmp, "catalog-reads.json");
+  fs.writeFileSync(catalogReads, JSON.stringify({
+    format: "codeblast-reads-v1", base: globBase, project: ".", vitest: "fixture",
+    tests: ["catalog.test.ts"],
+    edges: [{test:"catalog.test.ts", file:"content/info.txt", method:"sync", line:1}],
+  }));
+  const corroborated = extra(0,"--base",globBase,"--auto-dirs","--reads",catalogReads);
+  assert.deepEqual(corroborated.observed.matched, moved.remaining);
+  assert.deepEqual(corroborated.observed.added, []);
+  assert.deepEqual(corroborated.inferred.only_remaining, []);
   assert.deepEqual(moved.inferred.evidence.find(m=>m.patterns).files, ["content/info.txt"]);
   fs.writeFileSync(file, JSON.stringify([{file:"catalog.test.ts"}]));
-  assert.deepEqual(extra(0,"--base",globBase,"--auto-dirs","--compare-list",file).remaining,[]);
+  const coveredGlob = extra(0,"--base",globBase,"--auto-dirs","--compare-list",file);
+  assert.deepEqual(coveredGlob.remaining,[]);
+  assert.deepEqual(coveredGlob.inferred.only_remaining,[]);
+  assert.deepEqual(coveredGlob.inferred.by_file,[]);
   fs.writeFileSync(file,JSON.stringify([{file:"../a.test.ts"},{file:"../a.test.ts"}]));
   const sibling = extra(0,"--base",globBase,"--project","content","--compare-list",file);
   assert.deepEqual(sibling.listed_outside_project,["a.test.ts"]);

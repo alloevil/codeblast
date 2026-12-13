@@ -78,6 +78,11 @@ CB_MODE=plan bridge compare
 test "$(value status)" = planned
 test "$(value overlap)" = 2
 test "$(value remaining)" = 1
+CB_MODE=plan CB_AUTO_DIRS=true bridge compare
+grep -Fq 'Remaining files matched only by inferred directories: **0**.' "$GITHUB_STEP_SUMMARY"
+test "$(value status)" = planned
+test "$(value overlap)" = 2
+test "$(value remaining)" = 1
 bridge compare
 test "$(value status)" = passed
 node -e 'const d = require(process.argv[1]); if(d.run.files.join()!=="extra.test.ts" || d.producer.sources.length!==2 || d.producer.head!==d.head)process.exit(1)' "$(value report)"

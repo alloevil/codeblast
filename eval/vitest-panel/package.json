@@ -4,6 +4,8 @@
   "dependencies": {
     "@mdit-vue/plugin-component": "3.0.2",
     "@mdit-vue/plugin-frontmatter": "3.0.2",
+    "esbuild": "0.28.2",
+    "expect-type": "1.4.0",
     "js-yaml": "4.1.1",
     "markdown-it": "14.1.1",
     "markdown-it-task-checkbox": "1.0.6",

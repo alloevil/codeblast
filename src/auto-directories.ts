@@ -264,3 +264,34 @@ export function addAuto(
   plan.manual.sort();
   return { evidence, forced: [...forced].sort() };
 }
+
+// Explain the actual remaining plan without changing selection. One test can
+// match multiple revisions, scan sites, and changed files.
+export function directoryContribution(
+  evidence: readonly { test: string; files: readonly string[] }[],
+  remaining: readonly string[],
+  otherReaders: ReadonlySet<string>,
+) {
+  const candidates = new Set(remaining.filter(test => !otherReaders.has(test)));
+  const inputs = new Map<string, Set<string>>();
+  for (const { test, files } of evidence) {
+    if (!candidates.has(test) || !files.length) continue;
+    const unique = inputs.get(test) ?? new Set<string>();
+    for (const file of files) unique.add(file);
+    inputs.set(test, unique);
+  }
+  const counts = new Map<string, { file: string; tests: number; exclusive: number }>();
+  for (const files of inputs.values()) {
+    for (const file of files) {
+      const row = counts.get(file) ?? { file, tests: 0, exclusive: 0 };
+      row.tests++;
+      if (files.size === 1) row.exclusive++;
+      counts.set(file, row);
+    }
+  }
+  return {
+    only_remaining: [...inputs.keys()].sort(),
+    by_file: [...counts.values()].sort((a, b) =>
+      b.exclusive - a.exclusive || b.tests - a.tests || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)),
+  };
+}

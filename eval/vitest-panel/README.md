@@ -27,7 +27,7 @@ An exit of 1 is expected for the controlled rollback. Restore the base and repea
 
 ## Wall time
 
-[Vitest comparison](../../.github/workflows/vitest-panel.yml) runs pinned historical versions of both Markdown projects on GitHub-hosted Linux runners. Each arm uses a separate clean job. The shared test harness, checkouts and installation count towards total job time. Only Codeblast arms install Bun and build the CLI.
+[Vitest comparison](../../.github/workflows/vitest-panel.yml) runs pinned historical versions of both Markdown projects and [Hookable](https://github.com/unjs/hookable/commit/20fc8cd9f9f479693a76bf71b708005941b7e865) on GitHub-hosted Linux runners. Hookable is a natural change to a hook dispatcher and its tests. Use the same locked harness as for Markdown, including esbuild for the bundle-size checks. This timing sample is separate from the rollback panel. `directory_only` counts planned files matched only by inferred scans after comparison and is null for the full arm. Each arm uses a separate clean job. The shared test harness, checkouts and installation count towards total job time. Only Codeblast arms install Bun and build the CLI.
 
 - `full` runs all Vitest tests directly.
 - `repeat` runs the existing changed command and then Codeblast with `--run --with-changed`, paying for a second changed run.
