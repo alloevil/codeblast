@@ -1,14 +1,24 @@
 **codeblast** is the pre-merge blast-radius check for TypeScript monorepos and AI coding agents. It tells you what to review, which tests to run, and when the graph is incomplete — with a source line for every reported edge.
 
-**When a test reads a changed file directly** · Run `codeblast supplement . --base origin/main --project frontend` to see the source line. In trusted checkouts add `--run --with-changed` to run Vitest’s changed suite and then run missing direct readers. [Scope and safety](docs/audit-selection.md#supplement-a-changed-run).
+## Did the changed run miss a test?
 
-**Inspect test selection in GitHub Actions** · Run `codeblast inspect-ci . --html selection.html` in a Git checkout. Review test files reading across job directories and follow the workflow lines to check fallback behavior. [Scope and examples](docs/audit-selection.md#inspect-github-actions).
+A TypeScript test can read a Python enum or a Markdown contract without importing it. Codeblast finds these readers in both Git revisions. Start with a read-only plan from this preview branch.
 
-Try a read-only preview with `codeblast audit-selection --discover --plan`. It reads committed Git blobs without installing target dependencies or running tests. A candidate is only a hypothesis.
+```sh
+codeblast supplement . --base origin/main --project frontend
+```
 
-**Preview in this branch** · [Audit Vitest test selection](docs/audit-selection.md). Try `codeblast audit-selection --demo --case runtime-file` in a trusted project with Vitest installed. Run `codeblast audit-selection --discover --json` to search for file dependencies and probe them in temporary clones. Tests execute with local permissions. Keep full checks enabled.
+Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. Keep normal CI enabled.
 
-`check-change --json` now lists `affected_test_file_paths` across both revisions, including consumers of deleted sources and body-only edits. Treat `unindexed_paths` as a reason to widen verification.
+[Selection guide](docs/audit-selection.md) · [Report-only GitHub Action](actions/selection/README.md) · [Experimental narrowing](docs/audit-selection.md#review-scope-and-cost)
+
+<details><summary>Inspect selection without running tests</summary>
+
+* `codeblast inspect-ci . --html selection.html` shows workflow steps, static directory boundaries and other checks.
+* `codeblast audit-selection --discover --plan` finds candidate assets. Remove `--plan` only on trusted, disposable checkouts. Use `--demo --case runtime-file` for a self-contained example with a local Vitest.
+* `check-change --json` lists `affected_test_file_paths` and `file_read_evidence`. Widen verification for `unindexed_paths`.
+
+</details>
 
 <p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="codeblast — deterministic code graph: know what breaks before you merge"/>

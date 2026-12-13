@@ -139,3 +139,21 @@ The default plan reads committed Git blobs only. Every surviving reader of a cha
 * History reads successive first-parent pairs and compares snapshots at the time of each change. Results show potential workload. They do not establish actual misses or developer adoption.
 
 Only execute trusted revisions on disposable Linux runners with no credentials. Fresh local clones share installed root and project dependencies and inherit the environment. No custom CI wrapper, sharding, workspace setup or builds are reproduced. Timeouts apply to each Vitest invocation. The selector does not change the original working tree, but tests run with local permissions and can affect external state.
+
+## Review scope and cost
+
+If CI already calls Vitest list, reuse the output from the same checkout. In a trusted project you can capture it as follows.
+
+```sh
+base=$(git merge-base origin/main HEAD)
+node node_modules/vitest/vitest.mjs list --changed "$base" --filesOnly --json > /tmp/selected.json
+codeblast supplement . --base "$base" --compare-list /tmp/selected.json --json
+```
+
+The list must be a JSON array of objects with a file property. Relative paths are project-relative. The caller is responsible for the revision, directory, shard coverage and project configuration. A list shows scheduling intent. It cannot confirm execution. Codeblast rejects this option with execution and history flags. Vitest list itself loads the project's configuration. Never run it on untrusted inputs with secrets.
+
+The report distinguishes `listed`, `executed` and `none` in `comparison`. Check `compared_files` and `overlap` before sizing the additional work. `timing_ms` measures analysis, selected run, supplemental run and total inside the command. The run phases include checkout setup and report processing. Timing omits process startup and can vary with host load.
+
+By default, the entire file counts as a dependency. `projections` adds advisory comparisons with source lines, blob IDs and an unchanged flag. The opt-in `--narrow` experiment defers only extra files with a recognized unchanged slice. It never changes the native selection. Inspect `deferred`, `remaining`, `executed` and each run independently. If everything was deferred without execution, status is `deferred`. Exit success for this state does not mean tests passed.
+
+The matcher handles specific syntax only. It recognizes a synchronous Node filesystem UTF-8 read with an immediate scalar JSON property chain, a fixed pair of literal split delimiters selecting a text section, or a restricted class-block regular expression applied to Python source. The class matcher is textual. No repository expressions are evaluated to compute a slice. Changed test sources, ambiguous boundaries, unsupported values, multiple recognized reads and missing blobs keep the file-level candidate. Indirect reads, mocks, lexical shadowing and side effects may escape the analysis. Always validate the broad run first and keep full-suite controls. Narrowing remains experimental and should stay off for required jobs.

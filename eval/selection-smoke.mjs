@@ -117,6 +117,35 @@ try {
   );
   commit();
   assert.equal(extra(2, "--base", base, "--run").status, "incomplete");
+  save("options.json", JSON.stringify({ ui: { enabled: true }, other: 1 }));
+  save(
+    "options.test.ts",
+    "import {test,expect} from 'vitest';import {readFileSync} from 'node:fs';test('option',()=>expect(JSON.parse(readFileSync('options.json','utf8')).ui.enabled).toBe(true))",
+  );
+  git("add", "options.json", "options.test.ts");
+  const configBase = commit();
+  save("options.json", JSON.stringify({ ui: { enabled: true }, other: 2 }));
+  commit();
+  const scopeArgs = ["--base", configBase, "--narrow"];
+  assert.deepEqual(extra(0, "--base", configBase).remaining, ["options.test.ts"]);
+  const deferred = extra(0, ...scopeArgs, "--run");
+  assert.equal(deferred.executed, false);
+  assert.equal(deferred.status, "deferred");
+  assert.deepEqual(deferred.deferred, ["options.test.ts"]);
+  fs.writeFileSync(file, JSON.stringify([{ file: "options.test.ts" }]));
+  assert.deepEqual(extra(0, ...scopeArgs, "--compare-list", file).overlap, ["options.test.ts"]);
+  assert.equal(extra(2, ...scopeArgs, "--run", "--compare-list", file).status, "error");
+  fs.writeFileSync(file, JSON.stringify([{ file: "../escape" }]));
+  assert.equal(extra(2, ...scopeArgs, "--compare-list", file).status, "error");
+  save("options.json", JSON.stringify({ ui: { enabled: false }, other: 2 }));
+  commit();
+  const broken = extra(1, ...scopeArgs, "--run");
+  assert.deepEqual(broken.run.failed, ["options.test.ts"]);
+  assert.ok(broken.timing_ms.supplement > 0);
+  save("options.json", JSON.stringify({ ui: { enabled: true }, other: 2 }));
+  save("options.test.ts", fs.readFileSync(path.join(repo, "options.test.ts"), "utf8") + "\n// changed");
+  commit();
+  assert.deepEqual(extra(0, ...scopeArgs).deferred, []);
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -40,3 +40,5 @@ jobs:
         run: |
           npm ci --prefix eval/selection --ignore-scripts --no-audit --no-fund
           node eval/selection-smoke.mjs
+      - name: Selection review summary (local fixture)
+        run: bash eval/review-smoke.sh

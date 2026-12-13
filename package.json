@@ -31,6 +31,8 @@
   "files": [
     "dist",
     "SKILL.md",
+    "docs/audit-selection.md",
+    "actions/selection/README.md",
     "README.md",
     "LICENSE"
   ],
