@@ -1,0 +1,47 @@
+import { test, expect } from "bun:test";
+import { matchAssets } from "../src/file-impact";
+import { references, type Candidate } from "../src/audit-discover";
+const model = "backend/model.py";
+const a = "web/a.test.ts",
+  b = "web/b.spec.ts";
+function snapshot(files: string[], tests: string[], runner = true) {
+  const tracked = new Map([...files, ...tests].map((f) => [f, "id"]));
+  const readers = new Map(
+    tests.map((source) => [
+      source,
+      { refs: [{ source, file: model, line: 8, kind: "file-read" } as Candidate], vitest: runner },
+    ]),
+  );
+  return { tracked, readers };
+}
+test("deletion follows old reader while dropping removed test", () => {
+  const r = matchAssets(snapshot([model], [a, b]), snapshot([], [a]), [model, b]);
+  expect(r.paths).toEqual([a]);
+  expect(r.evidence[0].revision).toBe("base");
+});
+test("retain multiple readers and prefer head evidence", () => {
+  const s = snapshot([model], [b, a]);
+  const r = matchAssets(s, s, [model]);
+  expect(r.eligible).toEqual([a, b]);
+  expect(r.evidence.map((e) => e.revision)).toEqual(["head", "head"]);
+});
+test("manual readers stay visible", () => {
+  const s = snapshot([model], [a], false);
+  const r = matchAssets(s, s, [model]);
+  expect(r.eligible).toEqual([]);
+  expect(r.manual).toEqual([a]);
+});
+test("ignore unrelated changes and absent assets", () => {
+  const s = snapshot([], [a]);
+  expect(matchAssets(s, s, [model]).paths).toEqual([]);
+  const u = snapshot([model], [a]);
+  expect(matchAssets(u, u, ["docs.md"]).paths).toEqual([]);
+});
+test("base project changes literal cwd without altering test-local paths", () => {
+  const refs = references(
+    "web/tests/a.test.ts",
+    'readFileSync("../backend/model.py");readFileSync(new URL("./data.json",import.meta.url));readFileSync("../../escape");',
+    "web",
+  );
+  expect(refs.map((x) => x.file)).toEqual([model, "web/tests/data.json"]);
+});

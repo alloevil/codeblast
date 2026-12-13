@@ -1,0 +1,257 @@
+import { globPatterns, globHit, walkerFilter } from "./scan-patterns";
+import ts from "typescript";
+import { posix as path } from "node:path";
+import { gitBlobs } from "./proc";
+import { trackedFiles } from "./audit-discover";
+import type { fileImpact } from "./file-impact";
+
+// Bind a single virtual source file. No tsconfig, module resolution or project execution.
+export function inferDirectories(file: string, code: string, project: string) {
+  const opts = { noLib: true, noResolve: true, allowJs: true, target: ts.ScriptTarget.Latest };
+  const tree = ts.createSourceFile(file, code, opts.target, true);
+  const checker = ts
+    .createProgram([file], opts, {
+      getSourceFile: (n) => (n === file ? tree : undefined),
+      fileExists: (n) => n === file,
+      readFile: () => undefined,
+      getCurrentDirectory: () => "",
+      getDefaultLibFileName: () => "",
+      writeFile: () => {},
+      getDirectories: () => [],
+      getCanonicalFileName: (x) => x,
+      useCaseSensitiveFileNames: () => true,
+      getNewLine: () => "\n",
+    })
+    .getTypeChecker();
+  const calls: ts.CallExpression[] = [];
+  function visit(n: ts.Node) {
+    if (ts.isCallExpression(n)) calls.push(n);
+    ts.forEachChild(n, visit);
+  }
+  visit(tree);
+  const sym = (n: ts.Node) => checker.getSymbolAtLocation(n);
+  const decl = (n: ts.Node) => sym(n)?.declarations?.[0];
+  function builtin(expr: ts.Expression) {
+    const member = ts.isPropertyAccessExpression(expr);
+    const id = member ? expr.expression : expr;
+    if (!ts.isIdentifier(id)) return "";
+    const d = decl(id);
+    if (!d) return "";
+    let name = "";
+    if (member && (ts.isNamespaceImport(d) || ts.isImportClause(d))) name = expr.name.text;
+    if (!member && ts.isImportSpecifier(d)) name = (d.propertyName ?? d.name).text;
+    let p: ts.Node = d;
+    while (p.parent && !ts.isImportDeclaration(p)) p = p.parent;
+    return name &&
+      ts.isImportDeclaration(p) &&
+      !p.importClause?.isTypeOnly &&
+      ts.isStringLiteral(p.moduleSpecifier)
+      ? p.moduleSpecifier.text.replace(/^node:/, "") + "." + name
+      : "";
+  }
+  const cwd = "/repo/" + (project === "." ? "" : project);
+  const local = "/repo/" + file;
+  const active = new Set<ts.Node>();
+  let budget = 0;
+  function values(n?: ts.Expression): string[] {
+    if (!n || active.has(n) || active.size > 24 || ++budget > 2000) return [];
+    active.add(n);
+    try {
+      return [...new Set(evaluate(n))].filter((x) => x.length < 4096).slice(0, 64);
+    } finally {
+      active.delete(n);
+    }
+  }
+  function evaluate(n: ts.Expression): string[] {
+    if (ts.isStringLiteralLike(n)) return /[\\\0]/.test(n.text) || n.text.startsWith("/") ? [] : [n.text];
+    if (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n))
+      return values(n.expression);
+    if (ts.isArrayLiteralExpression(n)) return n.elements.flatMap((x) => values(x));
+    if (ts.isIdentifier(n)) {
+      const d = decl(n);
+      if (!d && n.text === "__dirname") return [path.dirname(local)];
+      if (!d && n.text === "__filename") return [local];
+      if (
+        d &&
+        ts.isVariableDeclaration(d) &&
+        ts.isVariableDeclarationList(d.parent) &&
+        d.parent.flags & ts.NodeFlags.Const
+      ) {
+        return values(ts.isForOfStatement(d.parent.parent) ? d.parent.parent.expression : d.initializer);
+      }
+      if (d && ts.isParameter(d)) {
+        const fn = d.parent;
+        const name = ts.isFunctionDeclaration(fn)
+          ? fn.name
+          : (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) && ts.isVariableDeclaration(fn.parent)
+            ? fn.parent.name
+            : undefined;
+        if (!name || !ts.isIdentifier(name) || !sym(name)) return [];
+        const index = fn.parameters.indexOf(d);
+        return calls
+          .filter((c) => ts.isIdentifier(c.expression) && sym(c.expression) === sym(name))
+          .flatMap((c) => values(c.arguments[index]));
+      }
+    }
+    if (
+      ts.isNewExpression(n) &&
+      n.expression.getText(tree) === "URL" &&
+      n.arguments?.[1]?.getText(tree) === "import.meta.url"
+    )
+      return values(n.arguments[0])
+        .filter((s) => !/[?#%:]/.test(s))
+        .map((s) => path.resolve(path.dirname(local), s));
+    if (!ts.isCallExpression(n)) return [];
+    const op = builtin(n.expression);
+    if (n.expression.getText(tree) === "process.cwd" && !n.arguments.length) return [cwd];
+    if (op === "url.fileURLToPath")
+      return n.arguments[0]?.getText(tree) === "import.meta.url" ? [local] : values(n.arguments[0]);
+    if (op === "path.dirname") return values(n.arguments[0]).map((x) => path.dirname(x));
+    if (op === "path.join" || op === "path.resolve") {
+      let result = op === "path.join" ? [""] : [cwd];
+      for (const arg of n.arguments) {
+        const parts = values(arg);
+        if (!parts.length || parts.length * result.length > 64) return [];
+        result = result.flatMap((a) =>
+          parts
+            .map((b) => (op === "path.join" ? path.join(a, b) : path.resolve(a, b)))
+            .filter((x) => x.length < 4096),
+        );
+      }
+      return result;
+    }
+    return [];
+  }
+  const scans = [];
+  for (const call of calls) {
+    if (
+      ts.isPropertyAccessExpression(call.expression) &&
+      call.expression.name.text === "glob" &&
+      ts.isMetaProperty(call.expression.expression) &&
+      call.expression.expression.getText(tree) === "import.meta"
+    ) {
+      const patterns = globPatterns(call, file, project);
+      scans.push({
+        test: file,
+        line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
+        roots: [] as string[],
+        patterns,
+      });
+      continue;
+    }
+    if (["fs.globSync", "fs.glob", "fs/promises.glob"].includes(builtin(call.expression))) {
+      budget = 0;
+      const options = call.arguments[1];
+      let dirs = [project];
+      if (options && !ts.isArrowFunction(options) && !ts.isFunctionExpression(options)) {
+        dirs = [];
+        if (ts.isObjectLiteralExpression(options) && options.properties.length === 1) {
+          const prop = options.properties[0];
+          if (ts.isPropertyAssignment(prop) && prop.name.getText() === "cwd") {
+            dirs = values(prop.initializer)
+              .map((v) => path.resolve(cwd, v))
+              .filter((v) => v === "/repo" || v.startsWith("/repo/"))
+              .map((v) => v.slice(6) || ".");
+          }
+        }
+      }
+      scans.push({
+        test: file,
+        line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
+        roots: [] as string[],
+        patterns: globPatterns(call, file, project, dirs),
+      });
+      continue;
+    }
+    if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(builtin(call.expression))) continue;
+    budget = 0;
+    const roots = values(call.arguments[0])
+      .map((s) => path.resolve(cwd, s))
+      .filter((s) => s.startsWith("/repo/") && s !== path.resolve(cwd))
+      .map((s) => s.slice(6));
+    scans.push({
+      test: file,
+      line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
+      roots: [...new Set(roots)].sort(),
+      filter: walkerFilter(call),
+    });
+  }
+  const modules = tree.statements
+    .filter(ts.isImportDeclaration)
+    .filter((s) => !s.importClause?.isTypeOnly)
+    .map((s) => s.moduleSpecifier.getText(tree).slice(1, -1));
+  return {
+    scans,
+    vitest:
+      (modules.includes("vitest") || modules.includes("@effect/vitest")) &&
+      !modules.some((m) => ["node:test", "bun:test", "@playwright/test", "@jest/globals"].includes(m)),
+  };
+}
+
+export function addAuto(
+  repo: string,
+  project: string,
+  base: string,
+  head: string,
+  changes: string[],
+  plan: ReturnType<typeof fileImpact>,
+  narrow = false,
+) {
+  const current = trackedFiles(repo, head);
+  const cache = new Map<string, ReturnType<typeof inferDirectories>>();
+  const evidence = [];
+  const prefix = project === "." ? "" : project + "/";
+  const forced = new Set<string>();
+  for (const [revision, files] of [
+    ["head", current],
+    ["base", trackedFiles(repo, base)],
+  ] as const) {
+    const entries = [...files].filter(
+      ([f]) =>
+        current.has(f) &&
+        f.startsWith(prefix) &&
+        !/(^|\/)node_modules\//.test(f) &&
+        /\.(test|spec)\.[cm]?[jt]sx?$/.test(f),
+    );
+    for (let i = 0; i < entries.length; i += 64) {
+      const part = entries.slice(i, i + 64).filter(([f, id]) => !cache.has(id + ":" + f));
+      const sources = gitBlobs(
+        repo,
+        part.map(([, id]) => id),
+      );
+      for (const [j, [f, id]] of part.entries()) {
+        const code = sources[j];
+        const result = /readdir|glob/.test(code)
+          ? inferDirectories(f, code, project)
+          : { vitest: false, scans: [] };
+        cache.set(id + ":" + f, result);
+        for (const scan of result.scans) {
+          const filesInScope = changes.filter((c) =>
+            scan.patterns ? globHit(c, scan.patterns) : scan.roots.some((r) => c.startsWith(r + "/")),
+          );
+          const filter = scan.filter;
+          const excluded = filter
+            ? filesInScope.filter(
+                (c) =>
+                  !filter.suffixes.some((s) => c.endsWith(s)) ||
+                  !!(filter.omit && path.basename(c).includes(filter.omit)),
+              )
+            : [];
+          const hits = narrow ? filesInScope.filter((c) => !excluded.includes(c)) : filesInScope;
+          const eligible = result.vitest && current.get(f) === id && !plan.manual.includes(f);
+          evidence.push({ ...scan, revision, files: hits, eligible, filter_candidates: excluded });
+          if (!hits.length) continue;
+          forced.add(f);
+          if (!plan.paths.includes(f)) {
+            plan.paths.push(f);
+            (eligible ? plan.eligible : plan.manual).push(f);
+          }
+        }
+      }
+    }
+  }
+  plan.paths.sort();
+  plan.eligible.sort();
+  plan.manual.sort();
+  return { evidence, forced: [...forced].sort() };
+}

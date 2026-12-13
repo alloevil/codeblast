@@ -1,0 +1,56 @@
+name: Codeblast selection review
+description: Compare possible file readers with an optional Vitest list. Report only.
+inputs:
+  base:
+    description: Base commit present in the target checkout
+    required: true
+  head:
+    description: Commit to inspect
+    default: HEAD
+  project:
+    description: Test working directory relative to the Git root
+    default: "."
+  auto-dirs:
+    description: Include potential directory readers in the plan
+    default: "false"
+  reads:
+    description: Optional absolute path to a trusted base read snapshot in the job temporary directory
+    default: ""
+  list:
+    description: Optional absolute path to Vitest list JSON in this job's temporary directory
+    default: ""
+outputs:
+  report:
+    description: Path to the local JSON plan
+    value: ${{ steps.plan.outputs.report }}
+  candidates:
+    description: Eligible file readers before comparing the optional list
+    value: ${{ steps.plan.outputs.candidates }}
+  additional:
+    description: Eligible readers absent from the supplied list or all candidates when omitted
+    value: ${{ steps.plan.outputs.additional }}
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version: 24
+    - name: Build the reviewed action ref
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH/../.."
+        bun install --frozen-lockfile --ignore-scripts
+        bun run build
+    - id: plan
+      name: Show readers and overlap
+      shell: bash
+      env:
+        CB_BASE: ${{ inputs.base }}
+        CB_HEAD: ${{ inputs.head }}
+        CB_PROJECT: ${{ inputs.project }}
+        CB_AUTO_DIRS: ${{ inputs.auto-dirs }}
+        CB_READS: ${{ inputs.reads }}
+        CB_LIST: ${{ inputs.list }}
+      run: bash "$GITHUB_ACTION_PATH/review.sh"

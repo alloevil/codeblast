@@ -1,5 +1,59 @@
 **codeblast** is the pre-merge blast-radius check for TypeScript monorepos and AI coding agents. It tells you what to review, which tests to run, and when the graph is incomplete — with a source line for every reported edge.
 
+## Did the changed run miss a test?
+
+A TypeScript test can read a Python enum or a Markdown contract without importing it. Codeblast finds these readers in both Git revisions. Start with a read-only plan from this preview branch.
+
+```sh
+codeblast supplement . --base origin/main --project frontend
+```
+
+Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
+
+If a trusted Vitest job has already passed, reuse its [JSON report](docs/audit-selection.md#compare-a-completed-run) and the full commit ID recorded by that job. This plans extra tests without running the original job again.
+
+```sh
+codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --json
+```
+
+To keep the Vitest command and its normal options, add the [experimental Node reporter](docs/audit-selection.md#vitest-reporter) to a trusted non-watch job. Choose a new output file for each job. Keep existing reporters when adding it.
+
+```sh
+CODEBLAST_READS="$RUNNER_TEMP/reads.json" npx vitest run --reporter=default --reporter=codeblast/dist/vitest.js
+```
+
+Check for the file after a successful process exit. Read the snapshot only at its exact base and project. No file means no evidence.
+
+To learn computed paths during an existing trusted `vitest run` job, preview likely readers, then use the second command in place of that run. Use a clean, disposable checkout without secrets. Only the second command executes tests. Keep snapshots outside the checkout.
+
+```sh
+codeblast capture . --project frontend
+codeblast capture . --project frontend --run --out ../reads.json --json
+```
+
+On a later change, use `codeblast supplement . --project frontend --base origin/main --reads ../reads.json --auto-dirs` if the recorded revision is still the exact base. See [capture](docs/audit-selection.md#capture-during-a-vitest-run) for filters, report fields and limits.
+
+For a separate baseline with explicitly named tests, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
+
+```sh
+codeblast supplement . --base origin/main --record-reads reads.json --test src/catalog.test.ts --run
+codeblast supplement . --base origin/main --auto-dirs --reads reads.json --json
+```
+
+See [observed reads](docs/audit-selection.md#observed-reads) for limits and evidence.
+
+With `--compare-list`, tracked sibling files within the repository appear in `listed_outside_project`. They are excluded from `compared_files` and overlap. This applies only to list comparison. Execution reports still require in-project paths.
+
+[Selection guide](docs/audit-selection.md) · [Report-only GitHub Action](actions/selection/README.md) · [Experimental narrowing](docs/audit-selection.md#review-scope-and-cost)
+
+<details><summary>Inspect selection without running tests</summary>
+
+* `codeblast inspect-ci . --html selection.html` shows workflow steps, static directory boundaries and other checks.
+* `codeblast audit-selection --discover --plan` finds candidate assets. Remove `--plan` only on trusted, disposable checkouts. Use `--demo --case runtime-file` for a self-contained example with a local Vitest.
+* `check-change --json` lists `affected_test_file_paths` and `file_read_evidence`. Widen verification for `unindexed_paths`.
+
+</details>
+
 <p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="codeblast — deterministic code graph: know what breaks before you merge"/>
 </p>
@@ -320,3 +374,5 @@ and codeblast does not require access to customer repositories.
 M0 graph engine → M1 Impact → M3 architecture map → M4 graph diff + PR bot → M5 precision extensions — **all shipped**; two acceptance steps were downgraded rather than passed (M2's verification method, and M3's original "10 minutes, 5 questions" test which was never run — ⚠️ in [intent.md](intent.md)), and the SemArc alignment check was dropped. Single source of truth for design and acceptance criteria: [intent.md](intent.md).
 
 MIT © 2026
+
+In `inspect-ci --json`, `other_runner` gives the module and source line of a recognized alternate test import. Check suite membership before treating a cross-directory pair as a Vitest probe.

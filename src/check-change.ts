@@ -1,9 +1,11 @@
+import { fileImpact } from "./file-impact";
 import fs from "node:fs";
+import os from "node:os";
+import { changedPaths, changeTests } from "./change-tests";
 import path from "node:path";
 import { openDatabase, type Database } from "./db";
 import { selfCommand, spawnSync } from "./proc";
-import { graphDiff, type GraphDiff } from "./graph-diff";
-import { impact } from "./impact";
+import { graphDiff } from "./graph-diff";
 import { reviewDecision } from "./pr-decision";
 import { AUX_RE, TEST_RE, bodySignalCount, coreNamedCount, structuralTotal, type BodyChange } from "./pr-silence";
 
@@ -34,9 +36,11 @@ if (!repo || !baseSha || !headSha) {
   process.exit(1);
 }
 
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "codeblast-graphs-"));
+process.once("exit", () => fs.rmSync(scratch, { recursive: true, force: true }));
+
 function buildGraphAt(ref: string, db: string): void {
-  const wt = `/tmp/codeblast-check-${ref.replace(/[^\w]/g, "_")}`;
-  spawnSync(["git", "worktree", "remove", "--force", wt], { cwd: repo });
+  const wt = path.join(scratch, "tree");
   const add = spawnSync(["git", "worktree", "add", "--detach", wt, ref], { cwd: repo });
   if (add.exitCode !== 0) throw new Error(add.stderr.slice(0, 300));
   try {
@@ -47,9 +51,8 @@ function buildGraphAt(ref: string, db: string): void {
   }
 }
 
-const dbAPath = "/tmp/codeblast-check-base.db";
-const dbBPath = "/tmp/codeblast-check-head.db";
-for (const f of [dbAPath, dbBPath]) for (const suffix of ["", "-wal", "-shm"]) fs.rmSync(f + suffix, { force: true });
+const dbAPath = path.join(scratch, "base.db");
+const dbBPath = path.join(scratch, "head.db");
 buildGraphAt(baseSha, dbAPath);
 buildGraphAt(headSha, dbBPath);
 const dbA = openDatabase(dbAPath, { readonly: true });
@@ -62,25 +65,19 @@ const graphHealth = (db: Database) => ({
 });
 const healthBase = graphHealth(dbA);
 const healthHead = graphHealth(dbB);
-const diff: GraphDiff = graphDiff(dbA, dbB);
+const diff = graphDiff(dbA, dbB);
 const healthWarnings = [
   ...(healthHead.files === 0 || healthHead.nodes === 0 ? ["graph_empty"] : []),
   ...(healthHead.nodes < healthBase.nodes / 2 ? ["graph_node_count_dropped_sharply"] : []),
 ];
 const prodNodesAdded = diff.nodesAdded.filter((n) => !TEST_RE.test(n.file));
 const total = structuralTotal(diff);
-const affectedTestFiles = new Set<string>();
-let truncated = false;
-let blindSpots = 0;
-for (const node of [...diff.nodesAdded, ...diff.renamed.map((r) => ({ id: `${r.file}#${r.to}`, kind: r.kind, name: r.to, file: r.file, line: 0 }))].slice(0, 15)) {
-  try {
-    const result = impact(dbB, node.id, 2000);
-    for (const item of result.items) if (item.level === "tests") affectedTestFiles.add(item.file);
-    truncated ||= result.truncated;
-    blindSpots += result.blind_spot_count;
-  } catch { /* module-level rename has no node to query */ }
-}
-const affectedTests = affectedTestFiles.size;
+const changedFiles = changedPaths(repo, baseSha, headSha);
+const guidance = changeTests(dbA, dbB, changedFiles);
+const readers = fileImpact(repo, baseSha, headSha, changedFiles);
+guidance.paths = [...new Set([...guidance.paths, ...readers.paths])].sort();
+const blindSpots = guidance.blind;
+const affectedTests = guidance.paths.length;
 const bodyChanged: BodyChange[] = [];
 const structuralIds = new Set([
   ...diff.nodesAdded.map((node) => node.id),
@@ -100,10 +97,13 @@ const diffLineCount = spawnSync(["git", "diff", "--numstat", baseSha, headSha], 
   const match = line.match(/^(\d+)\t(\d+)\t/);
   return sum + (match ? Number(match[1]) + Number(match[2]) : 0);
 }, 0);
-const changedFiles = spawnSync(["git", "diff", "--name-only", baseSha, headSha], { cwd: repo }).stdout.split("\n").filter(Boolean);
+
 const auxOnly = changedFiles.length > 0 && changedFiles.every((file) => AUX_RE.test(file));
-const decision = reviewDecision({ diff, prodNodesAdded, bodyChanged, affectedTests, truncated, blindSpotCount: blindSpots });
+const decision = reviewDecision({ diff, prodNodesAdded, bodyChanged, affectedTests: changedFiles.every(f => TEST_RE.test(f)) ? 0 : affectedTests, truncated: false, blindSpotCount: blindSpots });
+if (guidance.unindexed.length) healthWarnings.push("unindexed_changes");
 if (healthWarnings.length > 0) {
+  decision.summary = "Review required: static analysis is incomplete.";
+  decision.recommendedActions.unshift("Run the full test suite before relying on this change.");
   decision.risk = "high";
   decision.reasons.push(...healthWarnings);
   decision.recommendedActions.unshift("Rebuild or inspect the graph before relying on this decision.");
@@ -124,10 +124,12 @@ const output = {
   recommended_actions: decision.recommendedActions,
   structural_changes: total,
   affected_test_files: affectedTests,
-  affected_test_file_paths: [...affectedTestFiles].sort((a, b) => a.localeCompare(b)),
+  affected_test_file_paths: guidance.paths,
+  file_read_evidence: readers.evidence,
+  unindexed_paths: guidance.unindexed,
   blind_spot_count: blindSpots,
   graph_health: { base: healthBase, head: healthHead, warnings: healthWarnings },
-  truncated,
+  truncated: false,
   signals: {
     core_named: coreNamedCount(diff, prodNodesAdded),
     body: bodySignalCount(bodyChanged, diffLineCount, () => false),

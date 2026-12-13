@@ -1,0 +1,113 @@
+import ts from "typescript";
+import { references, trackedFiles, type Candidate } from "./audit-discover";
+import { gitBlobs } from "./proc";
+import { changedPaths } from "./change-tests";
+
+import { gitText } from "./git-tree";
+export { gitText, revision } from "./git-tree";
+
+type Reader = { refs: Candidate[]; vitest: boolean };
+type Snapshot = { tracked: Map<string, string>; readers: Map<string, Reader> };
+export function fileIndex(repo: string, project = ".") {
+  const cache = new Map<string, Reader>();
+  const prefix = project === "." ? "" : project + "/";
+  return (sha: string): Snapshot => {
+    const tracked = trackedFiles(repo, sha),
+      readers = new Map<string, Reader>();
+    const files = [...tracked].filter(
+      ([f]) =>
+        f.startsWith(prefix) &&
+        !/(^|\/)node_modules\//.test(f) &&
+        /(?:\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\/.*\.[cm]?[jt]sx?$)/.test(f),
+    );
+    const pending = files.filter(([f, id]) => !cache.has(id + ":" + f));
+    for (let i = 0; i < pending.length; i += 64) {
+      const group = pending.slice(i, i + 64);
+      const blobs = gitBlobs(
+        repo,
+        group.map(([, id]) => id),
+      );
+      for (const [j, [f, id]] of group.entries()) {
+        const code = blobs[j];
+        const refs = /readFile|toMatchFileSnapshot|\\u/.test(code) ? references(f, code, project) : [];
+        const vitest =
+          refs.length > 0 &&
+          ts
+            .createSourceFile(f, code, ts.ScriptTarget.Latest)
+            .statements.some(
+              (s) =>
+                ts.isImportDeclaration(s) &&
+                !s.importClause?.isTypeOnly &&
+                ts.isStringLiteral(s.moduleSpecifier) &&
+                s.moduleSpecifier.text === "vitest",
+            );
+        cache.set(id + ":" + f, { refs, vitest });
+      }
+    }
+    for (const [f, id] of files) readers.set(f, cache.get(id + ":" + f)!);
+    return { tracked, readers };
+  };
+}
+
+export function matchAssets(before: Snapshot, after: Snapshot, files: string[]) {
+  const changed = new Set(files);
+  const evidence = [] as (Candidate & { revision: "base" | "head" })[];
+  const touched = new Set<string>();
+  const tests = new Set<string>();
+  for (const [revision, snap] of [
+    ["head", after],
+    ["base", before],
+  ] as const) {
+    for (const [source, reader] of snap.readers) {
+      if (!after.readers.has(source)) continue;
+      for (const ref of reader.refs) {
+        if (!changed.has(ref.file) || !snap.tracked.has(ref.file)) continue;
+        const key = JSON.stringify([ref.file, source, ref.line, ref.kind]);
+        if (touched.has(key)) continue;
+        touched.add(key);
+        tests.add(source);
+        evidence.push({ ...ref, revision });
+      }
+    }
+  }
+  const paths = [...tests].sort();
+  const eligible = paths.filter((f) => {
+    const r = after.readers.get(f)!;
+    return r.vitest && !r.refs.some((x) => x.other_runner) && /\.(test|spec)\.[cm]?[jt]sx?$/.test(f);
+  });
+  return { paths, eligible, manual: paths.filter((f) => !eligible.includes(f)), evidence };
+}
+
+export function fileImpact(repo: string, base: string, head: string, files: string[], project = ".") {
+  const read = fileIndex(repo, project);
+  return matchAssets(read(base), read(head), files);
+}
+export function history(repo: string, head: string, count: number, project: string) {
+  const commits = gitText(repo, "rev-list", "--first-parent", "--max-count=" + (count + 1), head).split("\n");
+  if (commits.length < 2) throw Error("Need at least two commits");
+  const read = fileIndex(repo, project),
+    pairs = [];
+  let after = read(commits[0]);
+  for (let i = 1; i < commits.length; i++) {
+    const base = commits[i],
+      tip = commits[i - 1],
+      before = read(base);
+    const files = changedPaths(repo, base, tip);
+    const result = matchAssets(before, after, files);
+    pairs.push({
+      base,
+      head: tip,
+      changed_count: files.length,
+      ...result,
+      unchanged_tests: result.paths.filter((f) => !files.includes(f)),
+    });
+    after = before;
+  }
+  return {
+    project,
+    requested: count,
+    compared: pairs.length,
+    matched: pairs.filter((p) => p.paths.length).length,
+    pairs,
+  };
+}
