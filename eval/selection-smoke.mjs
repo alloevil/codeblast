@@ -97,6 +97,20 @@ try {
     JSON.parse(command([process.execPath, bin, "supplement", repo, "--json", ...args], status));
   save("fixture.txt", "broken");
   const bad = commit();
+  const doctor = (status, ...args) =>
+    JSON.parse(command([process.execPath, bin, "doctor", repo, "--json", "--limit", "1", ...args], status));
+  const preview = doctor(0);
+  assert.equal(preview.attempted, 0);
+  assert.equal(preview.candidates[0].test, "b.test.ts");
+  assert.equal(preview.candidates[0].direct[0].file, "fixture.txt");
+  const verified = doctor(1, "--verify");
+  assert.equal(verified.results[0].verdict, "missed");
+  assert.deepEqual(verified.results[0].runs.selected.files, []);
+  assert.deepEqual(verified.results[0].runs.baseline, verified.results[0].runs.restored);
+  assert.deepEqual(verified.results[0].runs.direct, verified.results[0].runs.repeat);
+  assert.equal(git("rev-parse", "HEAD"), bad);
+  assert.equal(doctor(2, "--project", "../bad").exit, 2);
+  assert.equal(doctor(2, "--timeout", "3").exit, 2);
   const flags = ["--base", base, "--with-changed", "--run"];
   const caught = extra(1, ...flags);
   assert.deepEqual(caught.selected.files, []);
@@ -104,6 +118,8 @@ try {
   assert.deepEqual(check(base, bad, 1).affected_test_file_paths, ["b.test.ts"]);
   save("b.test.ts", fs.readFileSync(path.join(repo, "b.test.ts"), "utf8") + "\n// directly selected\n");
   commit();
+  assert.deepEqual(doctor(0).candidates, []);
+  assert.equal(doctor(2, "--verify").attempted, 0);
   const direct = extra(1, ...flags);
   assert.deepEqual(direct.selected.failed, ["b.test.ts"]);
   assert.deepEqual(direct.remaining, []);
@@ -177,6 +193,7 @@ try {
   const globBase = commit();
   git("mv","content/info.txt","content/info.md");
   commit();
+  assert.deepEqual(doctor(0).candidates[0].directories[0].files, ["content/info.txt"]);
   const moved=extra(0, "--base", globBase, "--auto-dirs");
   assert.deepEqual(moved.remaining, ["catalog.test.ts"]);
   assert.deepEqual(moved.inferred.evidence.find(m=>m.patterns).files, ["content/info.txt"]);
@@ -228,6 +245,8 @@ try {
   reject("--base",next,"--test","dynamic.test.ts","--record-reads",badReads,"--run");
   assert.equal(fs.existsSync(badReads),false);
   assert.deepEqual(extra(0,"--base",readBase,"--auto-dirs").remaining,[]);
+  assert.equal(doctor(0, "--reads", reads).candidates[0].test, "dynamic.test.ts");
+  assert.equal(doctor(2, "--head", readBase, "--reads", reads).exit, 2);
   const use = ["--base",readBase,"--reads",reads,"--narrow"];
   const runtimeHit = extra(1,...use,"--run");
   assert.deepEqual(runtimeHit.observed.added,["dynamic.test.ts"]);

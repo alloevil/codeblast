@@ -302,3 +302,24 @@ Use a fresh artifact from the same project and checkout. The JSON cannot authent
 `comparison: reported` means only tracked, fully passing in-project files with assertions count toward `overlap`. `report.inactive` lists empty, skipped and partially skipped files excluded from coverage. `report.siblings` lists tracked files outside the project. Both use repository-relative paths. `report.passed` and `report.skipped` count assertions across the supplied report. Duplicate module paths, untracked paths, inconsistent counts and failures invalidate the comparison. A name filter can hide tests entirely, so only supply jobs without test-name filtering.
 
 This is a plan with `executed: false`. Review `remaining` and `manual`. It accepts `--reads` and directory inference. It cannot be combined with `--compare-list`, `--run`, `--history` or `--narrow`. Keep independent checks enabled.
+
+## Doctor
+
+Run `codeblast doctor .` in a Git root. Supply `--head REF` to start at a historical commit and `--limit N` to bound the first-parent walk. The preview reads committed files without loading Vitest or executing the project. It ignores uncommitted edits. A single detected Vitest config directory becomes the default project. For multiple directories, preview scans from the root and verification requires an explicit `--project DIR` (use `.` for root). Config paths are hints. Check that the chosen directory runs the intended suite.
+
+Each candidate pairs a change with an unchanged reader. Results prioritize observed file reads, then direct references, then inferred directories, newest first within a group. Use `--json` for full paths, revision IDs and evidence lines. Directory matches can include unrelated files. Dynamic reads can be missed without a snapshot. An optional `--reads FILE` must match the immediate parent of the requested head and the same project. It is never reused for older comparisons.
+
+For trusted history only, use a disposable environment without secrets. Replay executes historical code in fresh checkouts sharing installed dependencies. It does not install dependencies or sandbox the tests. Dependency drift may affect the result.
+
+```sh
+codeblast doctor . --project frontend --head HEAD --verify --json
+```
+
+Use `--max-replays N` to increase the target budget and `--timeout SECONDS` to set the per-process limit. Each target can require multiple processes. Read the attempted and unverified counts. A requested replay with no eligible target, shallow truncation or an inconclusive run returns exit code two. Otherwise a reproduced miss returns one and a plan or no reproduced miss returns zero.
+
+- `missed` requires a passing baseline, a successful Vitest changed run omitting the file, matching failures on repeated targeted runs, and a matching restored baseline. Suite loading errors alone do not qualify.
+- `listed` means the native report contained the file. Skipped assertions are possible.
+- `passed` means the omitted target passed when run separately.
+- `inconclusive` includes timeouts, ambiguous test filters, missing evidence, unstable failures and failed native runs without the target.
+
+A replay describes local Vitest behavior. It cannot establish what a hosted CI job ran or whether a failing assertion indicates a product defect. Keep existing CI enabled.

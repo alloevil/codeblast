@@ -24,6 +24,7 @@ const ROUTES: Record<string, () => Promise<unknown>> = {
   cochange: () => import("./cochange"),
   "pr-comment": () => import("./pr-comment"),
   "check-change": () => import("./check-change"),
+  doctor: () => import("./doctor"),
   capture: () => import("./capture"),
   supplement: () => import("./supplement"),
   "inspect-ci": () => import("./ci-cli"),
@@ -46,6 +47,7 @@ usage: codeblast <command> [args]
             [--repo-url <url>]                    names the page and its JSON-LD (already used above)
   pr-comment <repo> <base-sha> <head-sha>       PR review comment (silent if no change)
   check-change <repo> <base-sha> <head-sha>     machine-readable merge safety decision
+  doctor    [repo] [--limit N] [--verify]   find historical Vitest reader candidates and replay on trusted code
   capture   [repo] [--run --out FILE]         preview readers or capture one Vitest run at HEAD
   supplement [repo] --base REF [--run]         add file readers, optionally with --auto-dirs or --reads
   inspect-ci [repo] [--json] [--html new.html] inspect GitHub Actions selection hints without executing tests
