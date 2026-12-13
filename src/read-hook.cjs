@@ -1,14 +1,18 @@
-// Preloaded only inside the baseline Vitest process and its workers.
+// Preloaded only for explicitly instrumented Vitest runs and their workers.
 const fs = require("node:fs");
 const path = require("node:path");
 const { fileURLToPath, pathToFileURL } = require("node:url");
 const { syncBuiltinESMExports } = require("node:module");
 const settings = JSON.parse(fs.readFileSync(process.env.CODEBLAST_READ_CONFIG, "utf8"));
 const tracked = new Set(settings.tracked);
-const tests = settings.tests.map((test) => {
+// Index frames once per worker. Capture cost per frame is independent of suite count.
+const tests = new Map();
+const roots = [settings.root + path.sep, pathToFileURL(settings.root).href + "/"];
+for (const test of settings.tests) {
   const absolute = path.resolve(settings.root, test);
-  return { test, markers: [absolute + ":", pathToFileURL(absolute).href + ":"] };
-});
+  tests.set(absolute, test);
+  tests.set(pathToFileURL(absolute).href, test);
+}
 const seen = new Set();
 const append = fs.appendFileSync;
 function capture(input, method) {
@@ -18,14 +22,13 @@ function capture(input, method) {
     const file = path.relative(settings.root, input).split(path.sep).join("/");
     if (!tracked.has(file)) return;
     for (const frame of new Error().stack.split("\n").slice(2)) {
-      for (const { test, markers } of tests) {
-        if (file === test) continue;
-        for (const marker of markers) {
-          const at = frame.indexOf(marker);
-          if (at < 0) continue;
-          const location = /^(\d+):\d+\)?$/.exec(frame.slice(at + marker.length));
-          if (location) return { file, test, method, line: Number(location[1]) };
-        }
+      const location = /:(\d+):\d+\)?$/.exec(frame);
+      if (!location) continue;
+      for (const root of roots) {
+        const at = frame.indexOf(root);
+        if (at < 0) continue;
+        const test = tests.get(frame.slice(at, location.index));
+        if (test && file !== test) return { file, test, method, line: Number(location[1]) };
       }
     }
   } catch {}

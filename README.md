@@ -10,7 +10,16 @@ codeblast supplement . --base origin/main --project frontend
 
 Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
 
-For dynamically computed paths, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
+To learn computed paths during an existing trusted `vitest run` job, preview likely readers, then use the second command in place of that run. Use a clean, disposable checkout without secrets. Only the second command executes tests. Keep snapshots outside the checkout.
+
+```sh
+codeblast capture . --project frontend
+codeblast capture . --project frontend --run --out ../reads.json --json
+```
+
+On a later change, use `codeblast supplement . --project frontend --base origin/main --reads ../reads.json --auto-dirs` if the recorded revision is still the exact base. See [capture](docs/audit-selection.md#capture-during-a-vitest-run) for filters, report fields and limits.
+
+For a separate baseline with explicitly named tests, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
 
 ```sh
 codeblast supplement . --base origin/main --record-reads reads.json --test src/catalog.test.ts --run

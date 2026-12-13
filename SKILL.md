@@ -5,6 +5,8 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
+Use `codeblast capture . --project DIR --json` to inspect `candidates` at HEAD. Each preview hint names a test, method and line. On explicit permission to run trusted tests in a clean disposable checkout, use `--run --out NEW_FILE` for one instrumented Vitest run. Without `--filter` this runs the configured suite. Repeated filters pass positional arguments to Vitest. Check `exit`, `status`, `saved`, `reported_files`, `eligible_files`, `inactive`, `readers` and `recorded_edges`. No snapshot means no evidence. Never treat a partial capture as full coverage. Preserve existing reporter requirements.
+
 Use `--reads FILE` only with trusted snapshots matching the exact base and project. Inspect `observed.evidence` (base test location, file and method), `matched`, `added` (before overlap), `new_files`, and `retired`. Recording via `--record-reads NEW_FILE --test PATH --run` executes explicitly named project-relative tests on the base commit. Only do this with permission to execute trusted code in a disposable environment. Check `recorded_edges`, `run` and `without_reads`. Never infer independence from missing reads.
 
 Use `--auto-dirs` on a single supplement diff to infer Node directory readers. Inspect `inferred.evidence` and `inferred.forced`. Check patterns for glob scans. Empty roots without patterns are unresolved. Review filter_candidates when using --narrow. Matches may include extra files. Keep full controls.

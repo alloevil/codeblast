@@ -22,19 +22,19 @@ function clean(s: unknown): s is string {
     s.split("/").every((c) => c && c !== "." && c !== ".." && c !== ".git" && c !== "node_modules")
   );
 }
-export function checkTests(tests: string[], project: string, tracked: Map<string, string>) {
-  if (!Array.isArray(tests) || !tests.length || tests.length > 128 || new Set(tests).size !== tests.length)
-    throw Error("Supply distinct tracked Vitest test paths (up to 128)");
-  for (const t of tests) {
-    if (
-      !clean(t) ||
-      !tracked.has(t) ||
-      !/\.(test|spec)\.[cm]?[jt]sx?$/.test(t) ||
-      (project !== "." && !t.startsWith(project + "/")) ||
-      path.posix.relative(project, t).startsWith("-")
-    )
-      throw Error("Invalid or untracked test in read baseline");
-  }
+export function validSuite(t: string, project: string) {
+  return (
+    clean(t) &&
+    /\.(test|spec)\.[cm]?[jt]sx?$/.test(t) &&
+    (project === "." || t.startsWith(project + "/")) &&
+    !path.posix.relative(project, t).startsWith("-")
+  );
+}
+export function checkTests(tests: string[], project: string, tracked: Map<string, string>, cap = 128) {
+  if (!Array.isArray(tests) || !tests.length || tests.length > cap || new Set(tests).size !== tests.length)
+    throw Error("Supply distinct tracked Vitest test paths (up to " + cap + ")");
+  for (const t of tests)
+    if (!validSuite(t, project) || !tracked.has(t)) throw Error("Invalid or untracked test in read baseline");
 }
 export function verifySnapshot(value: unknown, base: string, project: string, tracked: Map<string, string>) {
   const v = value as Snapshot;
@@ -49,7 +49,7 @@ export function verifySnapshot(value: unknown, base: string, project: string, tr
     Object.keys(v).some((k) => !["format", "project", "base", "vitest", "tests", "edges"].includes(k))
   )
     throw Error("Invalid reads or baseline mismatch. Record again at the exact base and project.");
-  checkTests(v.tests, project, tracked);
+  checkTests(v.tests, project, tracked, 4096);
   const tests = new Set(v.tests);
   for (const e of v.edges) {
     if (

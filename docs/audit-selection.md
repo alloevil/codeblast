@@ -249,3 +249,23 @@ The destination must be new. Recording requires a successful run of exactly the 
 Only successful Node file reads through sync, callback and promise readFile APIs with an identifiable test frame and tracked path are observed. Streams, file descriptors, missing files, native code, deep stacks and paths hidden behind asynchronous boundaries may be missed. Imported modules and helpers can also produce incidental reads. A hit means the test read a file at base. It says nothing about which part mattered.
 
 In a plan, `observed.evidence` contains test, base line, method and changed path. `matched` counts distinct readers as a list. `added` lists candidates beyond the other enabled analyses before comparison with Vitest. Previously unseen tests with changed source go to manual review. Deleted tests appear in `retired`. `new_files` flags new tracked project files with no possible base history. Keep directory discovery and ordinary CI for those. Observed matches prevent experimental slice deferral. Missing observations never remove tests. Use `--compare-list` for a dry comparison or `--run --with-changed` on trusted code to establish execution. A list alone cannot confirm execution.
+
+## Capture during a Vitest run
+
+Use a trusted, clean checkout on the base branch with dependencies installed. In a job that normally uses plain `vitest run`, replace that invocation with the capture command. Keep your normal suite scope. Replace a job only if the command and reporter behavior match your requirements. This runs in the current checkout and inherits its environment. Use a disposable worker without secrets.
+
+```sh
+# Optional static preview at HEAD. No tests are executed.
+codeblast capture . --project frontend --json
+# In the base job, run Vitest once and retain the artifact only when saved is true.
+codeblast capture . --project frontend --run --out "$RUNNER_TEMP/reads.json" --json
+# In a subsequent review, use the exact recorded base and the same project.
+codeblast supplement . --project frontend --base "$BASE_SHA" \
+  --auto-dirs --reads "$RUNNER_TEMP/reads.json" --compare-list "$RUNNER_TEMP/list.json" --json
+```
+
+The preview reports `tracked_tests` and `candidates`. It scans tracked test and spec sources for the first apparent call to an imported Node file reader. It can miss CommonJS, helpers or other dynamic code and can mistake a shadowed name for an import. It never selects tests for execution. Capture indexes tracked test paths so even a call through a helper can be attributed if the test frame is visible.
+
+With `--run`, no filters means the configured Vitest run. Repeat `--filter` for Vitest positional path filters only. They can match more than one file and limit the run. Vitest configuration and setup code will execute. The command supplies default and JSON reporters and streams runner diagnostics to stderr. It cannot transparently wrap npm scripts, custom reporters, coverage flags or watch mode. Do not drop a required job to use it. Runner failures propagate and produce no snapshot. Invalid inputs, dirty checkouts before or after the run, timeouts or inconsistent reports cause an error. Ignored files, external state and dependencies are outside the Git check.
+
+The capture report includes `base`, `project`, `vitest`, `filters`, `elapsed_ms` for the runner, `passed`, `skipped`, `reported_files`, `eligible_files`, `inactive`, `readers` and `recorded_edges`. Only in-project tracked test or spec files with at least one assertion and all assertions passed can contribute. Inactive, unsupported or partially skipped files appear in `inactive`. A failed run saves nothing. A successful run without relevant observations returns `status: no-reads` and `saved: false`. Follow the ordinary review path without a snapshot in that case. Use only fresh trusted artifacts and verify their provenance. Snapshot format and limitations are described under observed reads. Keep independent checks for new files.
