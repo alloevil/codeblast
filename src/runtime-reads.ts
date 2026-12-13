@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { trackedFiles } from "./git-tree";
+import { selectionIndex } from "./selection-index";
 import type { fileImpact } from "./file-impact";
 
 type Edge = { file: string; test: string; method: "sync" | "callback" | "promise"; line: number };
@@ -101,12 +101,13 @@ export function applyReads(
   filename: string,
   changes: string[],
   plan: ReturnType<typeof fileImpact>,
+  index = selectionIndex(repo),
 ) {
   const stat = fs.statSync(filename);
   if (!stat.isFile() || stat.size > limit) throw Error("Invalid read baseline size");
-  const before = trackedFiles(repo, base);
+  const before = index.files(base);
   const snapshot = verifySnapshot(JSON.parse(fs.readFileSync(filename, "utf8")), base, project, before);
-  const current = trackedFiles(repo, head),
+  const current = index.files(head),
     changed = new Set(changes);
   const retired = snapshot.tests.filter((t) => !current.has(t));
   const evidence = snapshot.edges.filter((e) => changed.has(e.file) && current.has(e.test));
