@@ -28,7 +28,9 @@ export function fileIndex(repo: string, project = ".", index?: ReturnType<typeof
       const blobs = index ? index.sources(ids) : gitBlobs(repo, ids);
       for (const [j, [f, id]] of group.entries()) {
         const code = blobs[j];
-        const refs = /readFile|toMatchFileSnapshot|\\u/.test(code) ? references(f, code, project) : [];
+        const refs = /readFile|toMatchFileSnapshot|[mM]atchSnapshot|toThrowErrorMatchingSnapshot|\\u/.test(code)
+          ? references(f, code, project)
+          : [];
         const ts = refs.length ? compiler() : undefined;
         const vitest =
           !!ts &&

@@ -15,7 +15,7 @@ Pass the repository root immediately after the subcommand when running from anot
 ## Choose an experiment
 
 * **Demo** uses a small temporary Git repository and the target's installed Vitest. The cases cover imports, file reads, globs and controls. Run `--help` to list them.
-* **Discover** reads tracked JS/TS test files at the base commit. It looks for literal arguments to `toMatchFileSnapshot` relative to the test file, and `readFileSync` or `readFile` relative to the project root. Each unique regular file becomes a separate deletion experiment with a source line. These are hints. Aliases, computed names, helpers, nonstandard test paths and custom resolution can defeat discovery. Start with a small limit.
+* **Discover** reads tracked JS/TS test files at the base commit. It looks for literal arguments to `toMatchFileSnapshot` relative to the test file, and `readFileSync` or `readFile` relative to the project root. It also recognizes the conventional external snapshot path described below. Each unique regular file becomes a separate deletion experiment with a source line. These are hints. Aliases, computed names, helpers, nonstandard test paths and custom resolution can defeat discovery. Start with a small limit.
 * **Probe** deletes a single tracked regular file, or replaces it with the version at `--from`. Set `--base` to choose the starting commit. A probe is a simulated regression. Check whether the change makes sense in your project.
 * **Commits** compares an ancestor with its descendant. Only committed content is included. The same dependencies must work at both commits.
 * **Optional plan** adds `--selection plan.json` to a probe or commit audit. Supply a JSON array of repo-relative test paths. For commits, the complete `check-change --json` output for the exact same range is also accepted if free of warnings and blind spots. This compares file membership against full-run failures. Only Vitest's changed strategy actually runs as the selector.
@@ -129,6 +129,8 @@ codeblast supplement . --base "$base" --project frontend --json
 codeblast supplement . --base "$base" --project frontend --run --with-changed --json
 codeblast supplement . --history 90 --project frontend --json
 ```
+
+For `toMatchSnapshot`, `matchSnapshot` and `toThrowErrorMatchingSnapshot`, the default plan checks the adjacent `__snapshots__/<suite filename>.snap` in each Git revision. A label selects an entry inside the file. The first matching call supplies the evidence line. Inline snapshots do not imply a file. Custom snapshot resolvers, wrappers and computed matcher names can escape this heuristic. Same-named methods can add unrelated candidates. Compare with the actual Vitest report before running extra tests.
 
 The default plan reads committed Git blobs only. Every surviving reader of a changed tracked regular file can appear in the result. The scanner checks both revisions to cover deletions and path moves. Head locations take priority over identical old references. Test-relative file snapshots, supported literal filesystem paths and simple test-relative URL and dirname forms are recognized. Literal join and resolve paths rooted at process.cwd() use the project directory. Simple local const chains are supported. Dynamic segments, external helpers, import aliases, globs and generated inputs are outside this scope. A direct read can be unrelated to the particular part of a file that changed.
 

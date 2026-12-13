@@ -30,6 +30,8 @@ To see which changed files drive extra work after report reuse, run
 `codeblast supplement . --base origin/main --auto-dirs --compare-report vitest.json --report-head "$(git rev-parse HEAD)" --json`
 with a trusted passing report produced at that exact commit. Check `inferred.only_remaining` for tests matched solely by inferred scans and `inferred.by_file` for the inputs behind them. These counts explain the plan and do not establish that any test can be skipped.
 
+For a changed or deleted standard Vitest `__snapshots__/*.snap`, run `codeblast supplement . --base origin/main --json`. Check the owning suite and matcher line in `evidence`. Custom snapshot resolvers may use different paths.
+
 If Vitest snapshots are named from Vite glob keys, use `codeblast supplement . --base origin/main --auto-dirs --json`. Inspect `inferred.evidence` for the input and output `pairs` behind a [snapshot match](docs/audit-selection.md#discover-directory-readers).
 
 On GitHub Actions, [reuse a report in the same job](actions/vitest/README.md#same-job-no-artifact-transfer) with `source: local`, or [collect file shards across jobs](actions/vitest/README.md#separate-jobs-and-file-shards). Start with a plan. On trusted code, opt into running missing readers.

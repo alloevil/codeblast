@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { matchAssets } from "../src/file-impact";
+import { matchAssets, fileImpact } from "../src/file-impact";
 import { references, type Candidate } from "../src/audit-discover";
 const model = "backend/model.py";
 const a = "web/a.test.ts",
@@ -44,4 +44,21 @@ test("base project changes literal cwd without altering test-local paths", () =>
     "web",
   );
   expect(refs.map((x) => x.file)).toEqual([model, "web/tests/data.json"]);
+});
+
+test("unchanged snapshot owners follow additions and deletions in either scan order", () => {
+  const suite = "pkg/tests/a.spec.ts", asset = "pkg/tests/__snapshots__/a.spec.ts.snap";
+  const plain = new Map([[suite, "suite"]]);
+  const withSnap = new Map([...plain, [asset, "asset"] as [string, string]]);
+  const index = {
+    files: (sha: string) => sha === "with" ? withSnap : plain,
+    sources: (ids: string[]) => ids.map(() => 'import { expect } from "vitest";\nexpect(x).toMatchSnapshot();'),
+  };
+  for (const [base, head] of [["with", "without"], ["without", "with"]]) {
+    const plan = fileImpact(".", base, head, [asset], "pkg", index);
+    expect(plan.eligible).toEqual([suite]);
+    expect(plan.evidence).toEqual([{ file: asset, source: suite, kind: "snapshot", line: 2,
+      revision: head === "with" ? "head" : "base" }]);
+    expect(fileImpact(".", base, head, ["other/" + asset], "pkg", index).paths).toEqual([]);
+  }
 });

@@ -111,3 +111,32 @@ test("dynamic, shadowed, mutable and out-of-repo paths stay unresolved", () => {
     'readFile(join(process.cwd(), "/absolute"));',
   ].join("\n"))).toEqual([]);
 });
+
+test("standard snapshot matchers share a suite-local path and keep the first line", () => {
+  const source = "pkg/__tests__/tab view.test.tsx";
+  for (const method of ["toMatchSnapshot", "matchSnapshot", "toThrowErrorMatchingSnapshot"]) {
+    const code = `// expect(x).toMatchSnapshot()
+expect(a)
+  .${method}("a label, not a filename")
+expect(b).toMatchSnapshot()`;
+    expect(references(source, code, "pkg")).toEqual([
+      { source, file: "pkg/__tests__/__snapshots__/tab view.test.tsx.snap", line: 3, kind: "snapshot" },
+    ]);
+  }
+});
+
+test("inline matchers and strings never imply an external snapshot", () => {
+  expect(references("a.test.ts", `
+    expect(a).toMatchInlineSnapshot("a");
+    expect(b).toThrowErrorMatchingInlineSnapshot();
+    matchSnapshot("plain function");
+    const example = "expect(x).toMatchSnapshot()";
+    expect(c).toMatchFileSnapshot(dynamicPath);
+  `)).toEqual([]);
+});
+
+test("conventional snapshots retain competing runner evidence", () => {
+  const [ref] = references("a.spec.mts", 'import { expect } from "@jest/globals";\nexpect(x).toMatchSnapshot();');
+  expect(ref.file).toBe("__snapshots__/a.spec.mts.snap");
+  expect(ref.other_runner).toEqual({ module: "@jest/globals", line: 1 });
+});

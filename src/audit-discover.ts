@@ -56,6 +56,7 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
   const ts = compiler();
   const tree = ts.createSourceFile(source, code, ts.ScriptTarget.Latest, true);
   const found: Candidate[] = [];
+  let conventional = false;
   function visit(node: ts.Node) {
     if (ts.isCallExpression(node)) {
       const callee = node.expression;
@@ -64,6 +65,15 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
         : ts.isIdentifier(callee)
           ? callee.text
           : "";
+      // All default snapshot keys in a suite share a file. A label passed to
+      // the matcher is a key, never a path. Consumers verify Git membership.
+      if (!conventional && ts.isPropertyAccessExpression(callee) &&
+          ["toMatchSnapshot", "matchSnapshot", "toThrowErrorMatchingSnapshot"].includes(name)) {
+        const file = path.posix.join(path.posix.dirname(source), "__snapshots__", path.posix.basename(source) + ".snap");
+        const line = tree.getLineAndCharacterOfPosition(callee.name.getStart(tree)).line + 1;
+        found.push({ file, source, line, kind: "snapshot" });
+        conventional = true;
+      }
       const input = node.arguments[0];
       const snapshot = name === "toMatchFileSnapshot";
       let local = snapshot;

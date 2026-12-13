@@ -202,7 +202,7 @@ export function assess(repo: string, base: string, head: string, plan: ReturnTyp
   for (const source of plan.eligible) {
     const refs = plan.evidence.filter((r) => r.source === source);
     const oid = after.get(source);
-    if (refs.length !== 1 || !oid || oid !== before.get(source)) continue;
+    if (refs.length !== 1 || refs[0].kind !== "file-read" || !oid || oid !== before.get(source)) continue;
     const { file, line } = refs[0];
     const a = before.get(file),
       b = after.get(file);

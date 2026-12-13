@@ -5,6 +5,8 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
+Treat a `snapshot` match under `__snapshots__` as a possible owner. Check the matcher line and any custom snapshot resolver. Reuse a passing report for the exact commit to avoid repeating suites already selected by Vitest.
+
 When verifying several candidates with `doctor --verify --max-replays N`, opt into `--reuse-changed` only for stable Vitest selection. A reused `results[].runs.selected` carries `reused_from`, the first target test path for that base and head in this project. Match it to the earlier result and its candidate evidence. Count shared selections once. Targeted runs are independent. Omit this flag when investigating flaky selection.
 
 For a trusted non-watch Vitest job, the experimental `codeblast/dist/vitest.js` reporter can write the same reads snapshot without the capture CLI. Set `CODEBLAST_READS` to a new path outside the checkout. Keep configured reporters and filters. Only use the artifact after a successful run and verify its source, base and project. Absence does not imply coverage.
