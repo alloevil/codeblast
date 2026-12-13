@@ -269,3 +269,17 @@ The preview reports `tracked_tests` and `candidates`. It scans tracked test and 
 With `--run`, no filters means the configured Vitest run. Repeat `--filter` for Vitest positional path filters only. They can match more than one file and limit the run. Vitest configuration and setup code will execute. The command supplies default and JSON reporters and streams runner diagnostics to stderr. It cannot transparently wrap npm scripts, custom reporters, coverage flags or watch mode. Do not drop a required job to use it. Runner failures propagate and produce no snapshot. Invalid inputs, dirty checkouts before or after the run, timeouts or inconsistent reports cause an error. Ignored files, external state and dependencies are outside the Git check.
 
 The capture report includes `base`, `project`, `vitest`, `filters`, `elapsed_ms` for the runner, `passed`, `skipped`, `reported_files`, `eligible_files`, `inactive`, `readers` and `recorded_edges`. Only in-project tracked test or spec files with at least one assertion and all assertions passed can contribute. Inactive, unsupported or partially skipped files appear in `inactive`. A failed run saves nothing. A successful run without relevant observations returns `status: no-reads` and `saved: false`. Follow the ordinary review path without a snapshot in that case. Use only fresh trusted artifacts and verify their provenance. Snapshot format and limitations are described under observed reads. Keep independent checks for new files.
+
+## Vitest reporter
+
+Use in a disposable, clean, trusted checkout without credentials. Install Codeblast in the project. Keep the normal Vitest tests, filters and CI checks. Add the reporter to the existing list in your config, or for a job using the default reporter run the following command.
+
+```sh
+out=$(mktemp -d)
+CODEBLAST_READS="$out/reads.json" npx vitest run \
+  --reporter=default --reporter=codeblast/dist/vitest.js
+```
+
+A CLI reporter list can supersede configured reporters. Preserve custom ones explicitly. With a reporter configured permanently, leaving CODEBLAST_READS unset disables collection. Use a unique absolute path for every job outside the checkout. Never rely on a leftover file. The reporter is intended for Node forks and threads in a single run. It installs a preload in worker arguments during initialization. It depends on Vitest's advanced lifecycle and worker configuration, so check it when changing Vitest versions. Do not combine it with capture in the same job.
+
+On a successful run, Codeblast keeps reads only for fully passing tracked test modules under the configured root. Duplicate module paths across projects, skips and unobserved reads cannot supply positive evidence. The snapshot is written at process exit after checking the checkout. Dirty workspaces, a failing suite, unsupported pools and an existing file prevent recording. Capture is advisory. Confirm that the job succeeded and the artifact was created before using it with `supplement --reads`. Upload only to a trusted location. Snapshots contain repository paths. See the observed reads section for remaining blind spots.

@@ -1,3 +1,5 @@
+import { trackedFiles } from "./git-tree";
+export { trackedFiles } from "./git-tree";
 import path from "node:path";
 import ts from "typescript";
 import { spawnSync } from "./proc";
@@ -97,16 +99,6 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
   return found;
 }
 
-export function trackedFiles(repo: string, base: string) {
-  const list = spawnSync(["git", "ls-tree", "-rz", "--full-tree", base], { cwd: repo });
-  if (list.exitCode) throw new Error("cannot read Git tree");
-  const tracked = new Map<string, string>();
-  for (const row of list.stdout.split("\0")) {
-    const match = /^(?:100644|100755) blob ([a-f0-9]+)\t(.+)$/s.exec(row);
-    if (match) tracked.set(match[2], match[1]);
-  }
-  return tracked;
-}
 export function discover(repo: string, base: string, limit: number): Candidate[] {
   const tracked = trackedFiles(repo, base);
   const candidates = new Map<string, Candidate>();

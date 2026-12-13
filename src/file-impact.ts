@@ -1,15 +1,10 @@
 import ts from "typescript";
 import { references, trackedFiles, type Candidate } from "./audit-discover";
-import { gitBlobs, spawnSync } from "./proc";
+import { gitBlobs } from "./proc";
 import { changedPaths } from "./change-tests";
 
-export function gitText(repo: string, ...args: string[]) {
-  const r = spawnSync(["git", ...args], { cwd: repo });
-  if (r.exitCode) throw Error("Git " + args[0] + " failed. Check the ref and available history.");
-  return r.stdout.trim();
-}
-export const revision = (repo: string, ref: string) =>
-  gitText(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}");
+import { gitText } from "./git-tree";
+export { gitText, revision } from "./git-tree";
 
 type Reader = { refs: Candidate[]; vitest: boolean };
 type Snapshot = { tracked: Map<string, string>; readers: Map<string, Reader> };

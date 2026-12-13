@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { trackedFiles } from "./audit-discover";
+import { trackedFiles } from "./git-tree";
 import type { fileImpact } from "./file-impact";
 
 type Edge = { file: string; test: string; method: "sync" | "callback" | "promise"; line: number };
@@ -86,7 +86,7 @@ export function instrument(tmp: string, root: string, tests: string[], tracked: 
       .sort()
       .map((line) => JSON.parse(line) as Edge);
   }
-  return { env, finish };
+  return { env, finish, hook };
 }
 export function saveSnapshot(filename: string, data: Snapshot, tracked: Map<string, string>) {
   const value = JSON.stringify(verifySnapshot(data, data.base, data.project, tracked)) + "\n";
