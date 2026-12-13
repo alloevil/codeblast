@@ -232,6 +232,12 @@ stars and bounded literal brace alternatives. Inspect patterns.include,
 patterns.exclude and patterns.partial. Unsupported syntax and custom module
 resolution may lose candidates. Suites importing @effect/vitest can be eligible.
 
+For named `globby` and `globbySync` imports from `globby`, the planner also
+follows positive patterns passed to a local helper and a simple package-relative
+`cwd`. These hints always have `patterns.partial` set. Negative patterns never
+remove candidates. Directory expansion, hidden files, ignore lists and custom
+options can differ from the runner. Keep separate checks for those cases.
+
 With `--auto-dirs`, an input glob can also identify a changed output snapshot. The following test derives its snapshot path from each input key.
 
 ```ts

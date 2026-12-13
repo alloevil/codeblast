@@ -1,5 +1,5 @@
 import { snapshotGlob, snapshotHits } from "./snapshot-glob";
-import { globPatterns, globHit, walkerFilter } from "./scan-patterns";
+import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns";
 import ts from "typescript";
 import { posix as path } from "node:path";
 import { selectionIndex } from "./selection-index";
@@ -179,15 +179,22 @@ export function inferDirectories(file: string, code: string, project: string) {
       });
       continue;
     }
-    if (["fs.globSync", "fs.glob", "fs/promises.glob"].includes(builtin(call.expression))) {
+    const target = builtin(call.expression);
+    const globby = target === "globby.globby" || target === "globby.globbySync";
+    if (globby || ["fs.globSync", "fs.glob", "fs/promises.glob"].includes(target)) {
       budget = 0;
       const options = call.arguments[1];
       let dirs = [project];
       if (options && !ts.isArrowFunction(options) && !ts.isFunctionExpression(options)) {
         dirs = [];
-        if (ts.isObjectLiteralExpression(options) && options.properties.length === 1) {
-          const prop = options.properties[0];
-          if (ts.isPropertyAssignment(prop) && prop.name.getText() === "cwd") {
+        if (ts.isObjectLiteralExpression(options)) {
+          const props = options.properties;
+          const simple = globby && props.every(p => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) &&
+            ["cwd", "dot", "absolute", "onlyFiles", "unique"].includes(p.name.text));
+          const roots = props.filter(p => ts.isPropertyAssignment(p) && p.name.getText() === "cwd");
+          if (simple && !roots.length) dirs = [project];
+          if ((simple || props.length === 1) && roots.length === 1 && ts.isPropertyAssignment(roots[0])) {
+            const prop = roots[0];
             dirs = values(prop.initializer)
               .map((v) => path.resolve(cwd, v))
               .filter((v) => v === "/repo" || v.startsWith("/repo/"))
@@ -199,11 +206,15 @@ export function inferDirectories(file: string, code: string, project: string) {
         test: file,
         line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
         roots: [] as string[],
-        patterns: globPatterns(call, file, project, dirs),
+        // globby has its own expansion and exclusion semantics. Discover positive
+        // hints only, including patterns passed through local helper parameters.
+        patterns: globby
+          ? { ...compilePatterns(values(call.arguments[0]), file, project, dirs), partial: true }
+          : globPatterns(call, file, project, dirs),
       });
       continue;
     }
-    if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(builtin(call.expression))) continue;
+    if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(target)) continue;
     budget = 0;
     const direct = values(call.arguments[0]);
     // Give array expansion a separate budget so it cannot displace existing

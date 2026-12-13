@@ -15,16 +15,20 @@ function expand(pattern: string): string[] {
 export function globPatterns(call: ts.CallExpression, file: string, project: string, cwd?: string[]) {
   const arg = call.arguments[0];
   const inputs = arg && ts.isArrayLiteralExpression(arg) ? [...arg.elements] : [arg];
+  return compilePatterns(inputs.map(v => v && ts.isStringLiteralLike(v) ? v.text : undefined), file, project, cwd);
+}
+
+export function compilePatterns(inputs: (string | undefined)[], file: string, project: string, cwd?: string[]) {
   const include: string[] = [],
     exclude: string[] = [];
   let partial = false;
   for (const v of inputs) {
-    if (!v || !ts.isStringLiteralLike(v)) {
+    if (!v) {
       partial = true;
       continue;
     }
-    const neg = !cwd && v.text.startsWith("!");
-    const raw = neg ? v.text.slice(1) : v.text;
+    const neg = !cwd && v.startsWith("!");
+    const raw = neg ? v.slice(1) : v;
     if (
       (cwd ? !cwd.length || raw.startsWith("/") || raw.startsWith("!") : !/^(?:\.\.?\/|\/)/.test(raw)) ||
       /[\\\[\]()!\x00]/.test(raw) ||
