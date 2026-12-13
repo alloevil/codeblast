@@ -1,3 +1,5 @@
+import { checkTests, instrument, applyReads, saveSnapshot } from "./runtime-reads";
+import { trackedFiles } from "./audit-discover";
 import { addAuto } from "./auto-directories";
 import { addRules } from "./directory-rules";
 import fs from "node:fs";
@@ -10,10 +12,13 @@ import { changedPaths } from "./change-tests";
 import { runTimed } from "./proc";
 import { emptySelection, parseReport } from "./audit-result";
 
-const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json] [--json]
+const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json] [--json]
+codeblast supplement [repo] --base REF --record-reads NEW_FILE --test PATH [--test PATH] --run [--project DIR] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
 --narrow is experimental. Omit supplemental files whose recognized slice is unchanged.
+--record-reads runs explicitly named project-relative tests at base and creates a new file.
+--reads adds tests observed reading changed files at that exact base and project.
 --auto-dirs adds possible directory readers without loading a rules file.
 --compare-list reads Vitest list --filesOnly --json for planning only.
 Only --run executes tests, in a fresh checkout sharing installed dependencies.
@@ -27,6 +32,7 @@ async function execute(
   tests: string[],
   timeout: number,
   changedBase?: string,
+  tracking?: Map<string, string>,
 ) {
   const started = performance.now();
   const names = tests.map((t) => path.posix.relative(project, t));
@@ -65,6 +71,7 @@ async function execute(
     }
     if (!bin) throw Error("Missing installed Vitest in project or root");
     const version = JSON.parse(fs.readFileSync(path.join(path.dirname(bin), "package.json"), "utf8")).version;
+    const tracing = tracking ? instrument(tmp, tree, tests, tracking) : undefined;
     const { exit, emptyNotice } = await runTimed(
       [
         "Bun" in globalThis ? "node" : process.execPath,
@@ -76,12 +83,14 @@ async function execute(
       ],
       cwd,
       timeout * 1000,
+      tracing?.env,
     );
     if (!fs.existsSync(report) && changedBase)
       return {
         ...emptySelection(version, "selected", exit, emptyNotice),
         version,
         elapsed_ms: Math.round(performance.now() - started),
+        edges: undefined,
         active: [] as string[],
         missing_or_inactive: [] as string[],
         additional: [] as string[],
@@ -96,6 +105,7 @@ async function execute(
         active.add(path.relative(cwd, path.resolve(cwd, f.name)).split(path.sep).join("/"));
     return {
       ...run,
+      edges: tracing?.finish(),
       version,
       elapsed_ms: Math.round(performance.now() - started),
       active: [...active].sort(),
@@ -106,7 +116,9 @@ async function execute(
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
-function listPaths(file: string, root: string) {
+function listPaths(file: string, root: string, repo: string, head: string) {
+  const siblings = new Set<string>();
+  let tracked: Map<string, string> | undefined;
   const raw = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!Array.isArray(raw)) throw Error("Expected Vitest list --filesOnly --json array");
   const paths = new Set<string>();
@@ -114,16 +126,26 @@ function listPaths(file: string, root: string) {
     const name = entry?.file;
     if (typeof name !== "string" || !name || name.includes("\0")) throw Error("Missing file in list");
     const rel = path.relative(root, path.resolve(root, name)).split(path.sep).join("/");
-    if (!rel || rel === ".." || rel.startsWith("../")) throw Error("Listed file outside project");
+    if (!rel) throw Error("Expected a file in Vitest list");
+    if (rel === ".." || rel.startsWith("../")) {
+      const sibling = path.relative(repo, path.resolve(root, name)).split(path.sep).join("/");
+      tracked ??= trackedFiles(repo, head);
+      if (!tracked.has(sibling)) throw Error("Expected a tracked sibling file inside the repository");
+      siblings.add(sibling);
+      continue;
+    }
     paths.add(rel);
   }
-  return paths;
+  return { paths, siblings: [...siblings].sort() };
 }
 async function main() {
   const started = performance.now();
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      "record-reads": { type: "string" },
+      test: { type: "string", multiple: true },
+      reads: { type: "string" },
       "auto-dirs": { type: "boolean" },
       rules: { type: "string" },
       narrow: { type: "boolean" },
@@ -147,6 +169,19 @@ async function main() {
     timeout = Number(v.timeout ?? 120);
   if (
     positionals.length > 1 ||
+    (v.reads !== undefined && (!v.reads || !v.base)) ||
+    (v.test !== undefined && !v["record-reads"]) ||
+    (v["record-reads"] !== undefined &&
+      (!v["record-reads"] ||
+        !v.run ||
+        !v.base ||
+        !v.test?.length ||
+        v.head !== undefined ||
+        v.reads ||
+        v.rules ||
+        v.narrow ||
+        v["auto-dirs"] ||
+        v["with-changed"])) ||
     (v.rules !== undefined && (!v.rules || v.history !== undefined)) ||
     Boolean(v.base) === (v.history !== undefined) ||
     (v.history !== undefined && (v.run || v.narrow || v["auto-dirs"])) ||
@@ -166,7 +201,7 @@ async function main() {
   const repo = fs.realpathSync(positionals[0] ?? ".");
   if (fs.realpathSync(gitText(repo, "rev-parse", "--show-toplevel")) !== repo)
     throw Error("Expected Git root");
-  const head = revision(repo, v.head ?? "HEAD");
+  const head = revision(repo, v["record-reads"] ? v.base! : (v.head ?? "HEAD"));
   if (project !== "." && gitText(repo, "cat-file", "-t", head + ":" + project) !== "tree")
     throw Error("Project directory not tracked");
   const common = { schema_version: "1", head, project, scope: "direct-file-reads", ci_verdict: "unknown" };
@@ -189,6 +224,47 @@ async function main() {
     return;
   }
   const base = revision(repo, v.base!);
+  if (v["record-reads"]) {
+    const destination = v["record-reads"];
+    if (fs.existsSync(destination)) throw Error("Read baseline already exists. Choose a new file.");
+    const tracked = trackedFiles(repo, base);
+    const tests = v.test!.map((t) => (project === "." ? t : project + "/" + t)).sort();
+    checkTests(tests, project, tracked);
+    const { edges, ...result } = await execute(repo, base, project, tests, timeout, undefined, tracked);
+    if (
+      !edges ||
+      result.exit ||
+      result.missing_or_inactive.length ||
+      result.additional.length ||
+      result.skipped
+    )
+      throw Error(
+        "Baseline must pass with exactly the requested files active and no skips. Nothing recorded.",
+      );
+    const empty = tests.filter((t) => !edges.some((e) => e.test === t));
+    if (!edges.length) throw Error("No attributable tracked reads. No baseline written.");
+    saveSnapshot(
+      destination,
+      { format: "codeblast-reads-v1", project, base, vitest: result.version, tests, edges },
+      tracked,
+    );
+    console.log(
+      v.json
+        ? JSON.stringify({
+            ...common,
+            scope: "runtime-baseline",
+            base,
+            status: "recorded",
+            executed: true,
+            exit: 0,
+            recorded_edges: edges.length,
+            without_reads: empty,
+            run: result,
+          })
+        : "Recorded " + edges.length + " read edges. Tests without observed reads: " + empty.length,
+    );
+    return;
+  }
   const changes = changedPaths(repo, base, head);
   const plan = fileImpact(repo, base, head, changes, project);
   const projections = assess(repo, base, head, plan);
@@ -196,15 +272,19 @@ async function main() {
     ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan)
     : undefined;
   const inferred = v["auto-dirs"] ? addAuto(repo, project, base, head, changes, plan, !!v.narrow) : undefined;
+  const observed = v.reads ? applyReads(repo, base, head, project, v.reads, changes, plan) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
   const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, base) : undefined;
-  const list = v["compare-list"] ? listPaths(v["compare-list"], path.resolve(repo, project)) : undefined;
-  const done = list ?? new Set(selected?.active ?? []);
+  const list = v["compare-list"]
+    ? listPaths(v["compare-list"], path.resolve(repo, project), repo, head)
+    : undefined;
+  const done = list?.paths ?? new Set(selected?.active ?? []);
   const overlap = plan.eligible.filter((f) => done.has(path.posix.relative(project, f)));
   const unchanged = new Set(projections.filter((p) => p.unchanged).map((p) => p.source));
   for (const match of directory?.matches ?? []) unchanged.delete(match.test);
   for (const test of inferred?.forced ?? []) unchanged.delete(test);
+  for (const t of observed?.matched ?? []) unchanged.delete(t);
   const extra = plan.eligible.filter((f) => !done.has(path.posix.relative(project, f)));
   const deferred = v.narrow ? extra.filter((f) => unchanged.has(f)) : [];
   const remaining = extra.filter((f) => !v.narrow || !unchanged.has(f));
@@ -228,8 +308,10 @@ async function main() {
     ...plan,
     ...(directory ? { scope: "direct-and-declared", directory } : {}),
     ...(inferred ? { scope: "with-inferred-directories", inferred } : {}),
+    ...(observed ? { observed, scope: "with-observed-reads" } : {}),
     comparison: list ? "listed" : selected ? "executed" : "none",
     compared_files: done.size,
+    ...(list ? { listed_outside_project: list.siblings } : {}),
     overlap,
     projections,
     narrow: !!v.narrow,
@@ -270,6 +352,8 @@ async function main() {
         result.timing_ms.total +
         " ms",
     );
+    if (list?.siblings.length)
+      console.log(list.siblings.length + " listed files outside this project are reported separately.");
     if (deferred.length && !run && !selected) console.log("No tests executed.");
     for (const file of deferred) console.log("Deferred by --narrow: " + file);
     for (const m of inferred?.evidence ?? [])
@@ -282,6 +366,13 @@ async function main() {
           " matches " +
           m.files.length,
       );
+    if (observed?.new_files.length)
+      console.log(
+        observed.new_files.length +
+          " new project files have no base read history. Check --auto-dirs and keep full checks.",
+      );
+    for (const e of observed?.evidence ?? [])
+      console.log(e.file + " -> " + e.test + ":" + e.line + " (observed at base)");
     for (const m of directory?.matches ?? [])
       console.log("Directory rule " + m.rule + ": " + m.files.join(", ") + " -> " + m.test);
     for (const e of plan.evidence)

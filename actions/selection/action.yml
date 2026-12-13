@@ -1,5 +1,5 @@
 name: Codeblast selection review
-description: Compare direct file readers with an optional Vitest list. Report only.
+description: Compare possible file readers with an optional Vitest list. Report only.
 inputs:
   base:
     description: Base commit present in the target checkout
@@ -10,6 +10,12 @@ inputs:
   project:
     description: Test working directory relative to the Git root
     default: "."
+  auto-dirs:
+    description: Include potential directory readers in the plan
+    default: "false"
+  reads:
+    description: Optional absolute path to a trusted base read snapshot in the job temporary directory
+    default: ""
   list:
     description: Optional absolute path to Vitest list JSON in this job's temporary directory
     default: ""
@@ -38,11 +44,13 @@ runs:
         bun install --frozen-lockfile --ignore-scripts
         bun run build
     - id: plan
-      name: Show direct readers and overlap
+      name: Show readers and overlap
       shell: bash
       env:
         CB_BASE: ${{ inputs.base }}
         CB_HEAD: ${{ inputs.head }}
         CB_PROJECT: ${{ inputs.project }}
+        CB_AUTO_DIRS: ${{ inputs.auto-dirs }}
+        CB_READS: ${{ inputs.reads }}
         CB_LIST: ${{ inputs.list }}
       run: bash "$GITHUB_ACTION_PATH/review.sh"

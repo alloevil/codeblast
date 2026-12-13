@@ -35,12 +35,12 @@ export function selfCommand(cmd: string, ...args: string[]): string[] {
 }
 
 /** Bounded, non-interactive command. Keep arbitrary runner output out of audit reports. */
-export async function runTimed(cmd: string[], cwd: string, timeout: number): Promise<{exit:number, emptyNotice:boolean}> {
+export async function runTimed(cmd: string[], cwd: string, timeout: number, extraEnv: Record<string,string> = {}): Promise<{exit:number, emptyNotice:boolean}> {
   const { spawn } = await import("node:child_process");
   return new Promise((resolve, reject) => {
     const child = spawn(cmd[0], cmd.slice(1), {
       cwd, shell: false, detached: process.platform !== "win32", stdio: ["ignore","pipe","ignore"],
-      env: { ...process.env, CI: "true", NO_COLOR: "1" },
+      env: { ...process.env, ...extraEnv, CI: "true", NO_COLOR: "1" },
     });
     // Vitest 2.1.9 omits the JSON file on empty selection. Keep only a bounded exact marker.
     let notice = "";

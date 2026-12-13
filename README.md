@@ -10,6 +10,17 @@ codeblast supplement . --base origin/main --project frontend
 
 Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
 
+For dynamically computed paths, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
+
+```sh
+codeblast supplement . --base origin/main --record-reads reads.json --test src/catalog.test.ts --run
+codeblast supplement . --base origin/main --auto-dirs --reads reads.json --json
+```
+
+See [observed reads](docs/audit-selection.md#observed-reads) for limits and evidence.
+
+With `--compare-list`, tracked sibling files within the repository appear in `listed_outside_project`. They are excluded from `compared_files` and overlap. This applies only to list comparison. Execution reports still require in-project paths.
+
 [Selection guide](docs/audit-selection.md) · [Report-only GitHub Action](actions/selection/README.md) · [Experimental narrowing](docs/audit-selection.md#review-scope-and-cost)
 
 <details><summary>Inspect selection without running tests</summary>

@@ -45,7 +45,7 @@ usage: codeblast <command> [args]
             [--repo-url <url>]                    names the page and its JSON-LD (already used above)
   pr-comment <repo> <base-sha> <head-sha>       PR review comment (silent if no change)
   check-change <repo> <base-sha> <head-sha>     machine-readable merge safety decision
-  supplement [repo] --base REF [--run]         add tests that read changed files directly
+  supplement [repo] --base REF [--run]         add file readers, optionally with --auto-dirs or --reads
   inspect-ci [repo] [--json] [--html new.html] inspect GitHub Actions selection hints without executing tests
   audit-selection [repo] --base <ref>           compare Vitest --changed against repeated full runs
   audit-selection [repo] --demo                 replay controlled regressions (--help for options)

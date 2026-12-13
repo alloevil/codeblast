@@ -3,6 +3,17 @@ set -euo pipefail
 tool="$GITHUB_ACTION_PATH/../../dist/bin.js"
 out=$(mktemp "$RUNNER_TEMP/selection-XXXXXXXX.json")
 args=(supplement "$GITHUB_WORKSPACE" "--base=$CB_BASE" "--head=$CB_HEAD" "--project=$CB_PROJECT" --json)
+case "${CB_AUTO_DIRS:-false}" in
+  true) args+=(--auto-dirs) ;;
+  false) ;;
+  *) exit 2 ;;
+esac
+if [[ -n "${CB_READS:-}" ]]; then
+  [[ "$CB_READS" = /* ]] || exit 2
+  reads=$(realpath -e -- "$CB_READS")
+  [[ "$reads" = "$(realpath -e -- "$RUNNER_TEMP")/"* && -f "$reads" ]] || exit 2
+  args+=("--reads=$reads")
+fi
 if [[ -n "$CB_LIST" ]]; then
   list=$(realpath -e -- "$CB_LIST")
   [[ "$list" = "$(realpath -e -- "$RUNNER_TEMP")/"* && -f "$list" ]] || exit 2
@@ -20,10 +31,11 @@ const unchanged=result.projections.filter(p=>p.unchanged&&result.remaining.inclu
 const text=[
 "## Codeblast · Test selection",
 "",
-"| Direct readers | Already listed | Candidates to review | Manual |",
+"| Eligible readers | Already listed | Candidates to review | Manual |",
 "| ---: | ---: | ---: | ---: |",
 "| "+base+" | "+(result.comparison==="listed"?matched:"No list")+" | "+additional+" | "+result.manual.length+" |",
 "",
+...(result.observed?["Observed readers matched: "+result.observed.matched.length+". Added before list comparison: "+result.observed.added.length+". New project files without read history: "+result.observed.new_files.length+".",""]:[]),
 "Unchanged recognized slices among candidates: "+unchanged+". No files excluded by this hint.",
 "",
 "Planning only. Confirm actual execution and inspect fallback jobs before calling a gap.",

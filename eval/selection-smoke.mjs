@@ -167,6 +167,65 @@ try {
   assert.deepEqual(moved.inferred.evidence.find(m=>m.patterns).files, ["content/info.txt"]);
   fs.writeFileSync(file, JSON.stringify([{file:"catalog.test.ts"}]));
   assert.deepEqual(extra(0,"--base",globBase,"--auto-dirs","--compare-list",file).remaining,[]);
+  fs.writeFileSync(file,JSON.stringify([{file:"../a.test.ts"},{file:"../a.test.ts"}]));
+  const sibling = extra(0,"--base",globBase,"--project","content","--compare-list",file);
+  assert.deepEqual(sibling.listed_outside_project,["a.test.ts"]);
+  assert.equal(sibling.compared_files,0);
+  for (const name of ["../not-tracked.test.ts","../../escape.test.ts"]) {
+    fs.writeFileSync(file,JSON.stringify([{file:name}]));
+    assert.equal(extra(2,"--base",globBase,"--project","content","--compare-list",file).status,"error");
+  }
+  const reads = path.join(tmp, "reads.json");
+  save("de.json", "original-value");
+  save("dynamic.test.ts", `
+    import { test, expect } from "vitest";
+    import { readFile, readFileSync } from "node:fs";
+    import { readFile as read } from "node:fs/promises";
+    import { promisify } from "node:util";
+    test("dynamic reads", async () => {
+      const file = ["de", "json"].join(".");
+      const expected = "original-value";
+      readFileSync("package.json","utf8");
+      try { readFileSync("absent.txt") } catch {}
+      expect(readFileSync(file,"utf8")).toBe(expected);
+      expect(await read(file,"utf8")).toBe(expected);
+      expect(await promisify(readFile)(file,"utf8")).toBe(expected);
+    });
+  `);
+  git("add", "dynamic.test.ts", "de.json");
+  const readBase = commit();
+  const capture = ["--base",readBase,"--record-reads",reads,"--test","dynamic.test.ts"];
+  const reject = (...args) => command([process.execPath, bin, "supplement", repo, "--json", ...args],2);
+  reject(...capture);
+  assert.equal(fs.existsSync(reads),false);
+  const recorded=extra(0,...capture,"--run");
+  assert.equal(recorded.status,"recorded");
+  reject(...capture,"--run");
+  const text=fs.readFileSync(reads,"utf8");
+  assert.ok(!text.includes("original-value")&&!text.includes(tmp)&&!text.includes("absent.txt"));
+  assert.deepEqual(JSON.parse(text).edges.filter(x=>x.file==="de.json").map(x=>x.method).sort(),["callback","promise","sync"]);
+  save("de.json","changed");
+  save("new.json","added");
+  git("add","new.json");
+  const next=commit();
+  reject("--base",next,"--reads",reads);
+  const badReads=path.join(tmp,"bad.json");
+  reject("--base",next,"--test","dynamic.test.ts","--record-reads",badReads,"--run");
+  assert.equal(fs.existsSync(badReads),false);
+  assert.deepEqual(extra(0,"--base",readBase,"--auto-dirs").remaining,[]);
+  const use = ["--base",readBase,"--reads",reads,"--narrow"];
+  const runtimeHit = extra(1,...use,"--run");
+  assert.deepEqual(runtimeHit.observed.added,["dynamic.test.ts"]);
+  assert.deepEqual(runtimeHit.observed.new_files,["new.json"]);
+  assert.deepEqual(runtimeHit.run.failed,["dynamic.test.ts"]);
+  fs.writeFileSync(file,JSON.stringify([{file:"dynamic.test.ts"}]));
+  assert.deepEqual(extra(0,...use,"--compare-list",file).remaining,[]);
+  save("dynamic.test.ts","// changed");
+  commit();
+  assert.deepEqual(extra(0,...use).manual,["dynamic.test.ts"]);
+  git("rm","dynamic.test.ts");
+  commit();
+  assert.deepEqual(extra(0,...use).observed.retired,["dynamic.test.ts"]);
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

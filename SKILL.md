@@ -5,9 +5,13 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
+Use `--reads FILE` only with trusted snapshots matching the exact base and project. Inspect `observed.evidence` (base test location, file and method), `matched`, `added` (before overlap), `new_files`, and `retired`. Recording via `--record-reads NEW_FILE --test PATH --run` executes explicitly named project-relative tests on the base commit. Only do this with permission to execute trusted code in a disposable environment. Check `recorded_edges`, `run` and `without_reads`. Never infer independence from missing reads.
+
 Use `--auto-dirs` on a single supplement diff to infer Node directory readers. Inspect `inferred.evidence` and `inferred.forced`. Check patterns for glob scans. Empty roots without patterns are unresolved. Review filter_candidates when using --narrow. Matches may include extra files. Keep full controls.
 
 Use `--rules rules.json` for reviewed, project-relative directory mappings on a single diff. Read `directory.sha256` and `directory.matches` for rule numbers, test targets and changed paths. These are declared dependencies.
+
+With `--compare-list`, tracked sibling files within the repository appear in `listed_outside_project`. They are excluded from `compared_files` and overlap. This applies only to list comparison. Execution reports still require in-project paths.
 
 Use `--compare-list <file>` on a static supplement plan only. The caller must match the Vitest file list to the project and commit. Read `comparison`, `compared_files`, `overlap`, `projections`, `narrow`, `deferred`, `remaining` and `timing_ms`. Never equate listed with executed. Default to file-level coverage. Only enable `--narrow` when experimental filtering is explicitly desired. Verify hypotheses against the broad run.
 

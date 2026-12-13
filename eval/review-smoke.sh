@@ -28,4 +28,12 @@ grep -qx 'additional=0' "$GITHUB_OUTPUT"
 grep -q 'Planning only' "$GITHUB_STEP_SUMMARY"
 export CB_LIST="$GITHUB_ACTION_PATH/action.yml"
 if bash "$GITHUB_ACTION_PATH/review.sh"; then exit 1; fi
+export CB_LIST="" CB_AUTO_DIRS=true CB_READS="$d/reads.json"
+printf '{"format":"codeblast-reads-v1","base":"%s","project":".","vitest":"fixture","tests":["check.test.ts"],"edges":[{"file":"data.txt","test":"check.test.ts","method":"sync","line":1}]}' "$CB_BASE" > "$CB_READS"
+bash "$GITHUB_ACTION_PATH/review.sh"
+grep -q 'Observed readers matched: 1. Added before list comparison: 0' "$GITHUB_STEP_SUMMARY"
+export CB_READS="$GITHUB_ACTION_PATH/action.yml"
+if bash "$GITHUB_ACTION_PATH/review.sh"; then exit 1; fi
+export CB_READS="" CB_AUTO_DIRS="bad"
+if bash "$GITHUB_ACTION_PATH/review.sh"; then exit 1; fi
 echo "selection action smoke passed"

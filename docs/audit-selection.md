@@ -150,6 +150,8 @@ node node_modules/vitest/vitest.mjs list --changed "$base" --filesOnly --json > 
 codeblast supplement . --base "$base" --compare-list /tmp/selected.json --json
 ```
 
+With `--compare-list`, tracked sibling files within the repository appear in `listed_outside_project`. They are excluded from `compared_files` and overlap. This applies only to list comparison. Execution reports still require in-project paths.
+
 The list must be a JSON array of objects with a file property. Relative paths are project-relative. The caller is responsible for the revision, directory, shard coverage and project configuration. A list shows scheduling intent. It cannot confirm execution. Codeblast rejects this option with execution and history flags. Vitest list itself loads the project's configuration. Never run it on untrusted inputs with secrets.
 
 The report distinguishes `listed`, `executed` and `none` in `comparison`. Check `compared_files` and `overlap` before sizing the additional work. `timing_ms` measures analysis, selected run, supplemental run and total inside the command. The run phases include checkout setup and report processing. Timing omits process startup and can vary with host load.
@@ -229,3 +231,21 @@ globs and project-root scans may be missed. The expression evaluator bounds
 depth, evaluation work and alternative values. Even nonempty roots may be
 partial. Keep full checks. For a tighter, reviewed mapping, omit --auto-dirs
 and pass --rules instead. With both flags their candidates are combined.
+
+## Observed reads
+
+Use this for computed paths such as locale files assembled from language codes. Pick test files you trust, then capture them at the exact base. Repeat `--test` for additional files relative to the project. Use installed dependencies compatible with that revision. The checkout is temporary but shares dependencies and inherits the environment. Use a disposable worker without credentials. The read hook is instrumentation and provides no isolation.
+
+```sh
+base=$(git rev-parse origin/main)
+codeblast supplement . --base "$base" --project frontend --test src/catalog.test.ts \
+  --record-reads reads.json --run --json
+codeblast supplement . --base "$base" --project frontend --head HEAD \
+  --reads reads.json --auto-dirs --json
+```
+
+The destination must be new. Recording requires a successful run of exactly the named files without skips and at least one attributable read. The result includes `recorded_edges`, `without_reads` and `run`. Keep the snapshot private. It contains commit, project, Vitest version, repository-relative paths, methods and stack line numbers. It omits file contents and full stacks. Lines can reflect transformed code. Never accept an untrusted snapshot. The base and project are checked but the producer and dependency environment are not authenticated.
+
+Only successful Node file reads through sync, callback and promise readFile APIs with an identifiable test frame and tracked path are observed. Streams, file descriptors, missing files, native code, deep stacks and paths hidden behind asynchronous boundaries may be missed. Imported modules and helpers can also produce incidental reads. A hit means the test read a file at base. It says nothing about which part mattered.
+
+In a plan, `observed.evidence` contains test, base line, method and changed path. `matched` counts distinct readers as a list. `added` lists candidates beyond the other enabled analyses before comparison with Vitest. Previously unseen tests with changed source go to manual review. Deleted tests appear in `retired`. `new_files` flags new tracked project files with no possible base history. Keep directory discovery and ordinary CI for those. Observed matches prevent experimental slice deferral. Missing observations never remove tests. Use `--compare-list` for a dry comparison or `--run --with-changed` on trusted code to establish execution. A list alone cannot confirm execution.
