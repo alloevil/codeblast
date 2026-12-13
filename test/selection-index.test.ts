@@ -63,3 +63,15 @@ test("a comparison shares trees across direct and directory readers without mixi
     fs.rmSync(repo, { recursive: true, force: true });
   }
 });
+
+test("escaped directory methods remain discoverable even without a literal method name", () => {
+  const suite = "paths.test.ts";
+  const index = {
+    files: () => new Map([[suite, "suite"], ["data/items", "asset"]]),
+    sources: (ids: string[]) => ids.map(() =>
+      'import { it } from "vitest"; import * as fs from "node:fs"; fs.read\\u0064irSync("data")'),
+  };
+  const plan = fileImpact(".", "base", "head", ["data/items"], ".", index);
+  addAuto(".", ".", "base", "head", ["data/items"], plan, false, index);
+  expect(plan.eligible).toEqual([suite]);
+});

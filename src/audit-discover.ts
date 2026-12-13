@@ -53,6 +53,12 @@ function staticPath(input: ts.Expression, source: string, cwd: string, depth = 0
 
 /** Recognize hints, not proven dependencies. A miss still needs the full experiment. */
 export function references(source: string, code: string, cwd = "."): Candidate[] {
+  return scanReader(source, code, cwd).refs;
+}
+
+// The matching imports and paths belong to the same revision. Return small
+// facts together so the file index need not parse or retain a second tree.
+export function scanReader(source: string, code: string, cwd: string) {
   const ts = compiler();
   const tree = ts.createSourceFile(source, code, ts.ScriptTarget.Latest, true);
   const found: Candidate[] = [];
@@ -116,6 +122,7 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
     ts.forEachChild(node, visit);
   }
   visit(tree);
+  let vitest = false;
   for (const stmt of tree.statements) {
     if (
       !ts.isImportDeclaration(stmt) ||
@@ -124,13 +131,14 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
     )
       continue;
     const name = stmt.moduleSpecifier.text;
+    if (name === "vitest") vitest = true;
     if (["node:test", "bun:test", "@playwright/test", "@jest/globals"].includes(name)) {
       for (const c of found)
         c.other_runner = { module: name, line: tree.getLineAndCharacterOfPosition(stmt.getStart(tree)).line + 1 };
       break;
     }
   }
-  return found;
+  return { refs: found, vitest: vitest && found.length > 0 };
 }
 
 export function discover(repo: string, base: string, limit: number): Candidate[] {

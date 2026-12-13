@@ -45,7 +45,7 @@ try {
   save("a.ts", "export function value(){return 1}\n");
   save(
     "a.test.ts",
-    "import {expect,test} from 'vitest';import {value} from './a';test('value',()=>expect(value()).toBe(1))",
+    "import {expect,test} from 'vitest';import {value} from './a';void globalThis;test('value',()=>expect(value()).toBe(1))",
   );
   // Verify the packaged CLI's module loading without a wall-clock threshold.
   const probe = path.join(tmp, "compiler.cjs");

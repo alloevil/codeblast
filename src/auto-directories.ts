@@ -285,7 +285,9 @@ export function addAuto(
       const sources = index.sources(part.map(([, id]) => id));
       for (const [j, [f, id]] of part.entries()) {
         const code = sources[j];
-        const result = /readdir|glob/.test(code)
+        // "global" and "globalThis" are not glob APIs. Escaped identifiers
+        // can hide an entire method name, so always parse Unicode escapes.
+        const result = /readdir|glob(?!al)|\\u/.test(code)
           ? inferDirectories(f, code, project)
           : { vitest: false, scans: [] };
         cache.set(id + ":" + f, result);

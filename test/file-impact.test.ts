@@ -62,3 +62,29 @@ test("unchanged snapshot owners follow additions and deletions in either scan or
     expect(fileImpact(".", base, head, ["other/" + asset], "pkg", index).paths).toEqual([]);
   }
 });
+
+test("one scan retains the first competing runner and ignores type-only imports", () => {
+  const run = (imports: string) => {
+    const index = {
+      files: () => new Map([[a, "test"], [model, "asset"]]),
+      sources: () => [imports + '\nreadFileSync("backend/model.py")'],
+    };
+    return fileImpact(".", "base", "head", [model], ".", index);
+  };
+  expect(run('import type { Test } from "vitest"').manual).toEqual([a]);
+  expect(run('import type { Test } from "bun:test"; import { test } from "vitest"').eligible).toEqual([a]);
+  for (const v of ['import "vitest";\n', '']) {
+    const mixed = run(v + 'import "node:test";\nimport "bun:test";\nimport "vitest"');
+    expect(mixed.manual).toEqual([a]);
+    expect(mixed.evidence[0].other_runner).toEqual({ module: "node:test", line: v ? 2 : 1 });
+  }
+});
+
+test("a removed read does not turn a surviving reader into an automatic run", () => {
+  const index = {
+    files: (sha: string) => new Map([[a, sha], [model, "asset"]]),
+    sources: (ids: string[]) => ids.map(id => 'import "vitest";' +
+      (id === "base" ? 'readFileSync("backend/model.py")' : "readFileSync(dynamic)")),
+  };
+  expect(fileImpact(".", "base", "head", [model], ".", index).manual).toEqual([a]);
+});
