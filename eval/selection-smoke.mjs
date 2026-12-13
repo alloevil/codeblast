@@ -137,6 +137,17 @@ try {
   assert.equal(extra(2, ...scopeArgs, "--run", "--compare-list", file).status, "error");
   fs.writeFileSync(file, JSON.stringify([{ file: "../escape" }]));
   assert.equal(extra(2, ...scopeArgs, "--compare-list", file).status, "error");
+  const rules = path.join(tmp, "rules.json");
+  fs.writeFileSync(rules, JSON.stringify([{test:"options.test.ts",roots:["content"]}]));
+  fs.mkdirSync(path.join(repo,"content"));
+  save("content/info.txt", "change");
+  git("add","content/info.txt");
+  commit();
+  const forced = extra(0, ...scopeArgs, "--rules", rules, "--run");
+  assert.deepEqual(forced.remaining, ["options.test.ts"]);
+  assert.deepEqual(forced.run.active, ["options.test.ts"]);
+  fs.writeFileSync(file, JSON.stringify([{ file: "options.test.ts" }]));
+  assert.deepEqual(extra(0,...scopeArgs,"--rules",rules,"--compare-list",file).remaining, []);
   save("options.json", JSON.stringify({ ui: { enabled: false }, other: 2 }));
   commit();
   const broken = extra(1, ...scopeArgs, "--run");

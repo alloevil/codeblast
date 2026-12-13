@@ -1,3 +1,4 @@
+import { addRules } from "./directory-rules";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -8,7 +9,7 @@ import { changedPaths } from "./change-tests";
 import { runTimed } from "./proc";
 import { emptySelection, parseReport } from "./audit-result";
 
-const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--narrow] [--run [--with-changed]] [--compare-list path.json] [--json]
+const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
 --narrow is experimental. Omit supplemental files whose recognized slice is unchanged.
@@ -110,6 +111,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      rules: { type: "string" },
       narrow: { type: "boolean" },
       "compare-list": { type: "string" },
       base: { type: "string" },
@@ -131,6 +133,7 @@ async function main() {
     timeout = Number(v.timeout ?? 120);
   if (
     positionals.length > 1 ||
+    (v.rules !== undefined && (!v.rules || v.history !== undefined)) ||
     Boolean(v.base) === (v.history !== undefined) ||
     (v.history !== undefined && (v.run || v.narrow)) ||
     (v["compare-list"] !== undefined && (!v["compare-list"] || v.run || v.history !== undefined)) ||
@@ -169,6 +172,7 @@ async function main() {
   const changes = changedPaths(repo, base, head);
   const plan = fileImpact(repo, base, head, changes, project);
   const projections = assess(repo, base, head, plan);
+  const directory = v.rules ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
   const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, base) : undefined;
@@ -176,6 +180,7 @@ async function main() {
   const done = list ?? new Set(selected?.active ?? []);
   const overlap = plan.eligible.filter((f) => done.has(path.posix.relative(project, f)));
   const unchanged = new Set(projections.filter((p) => p.unchanged).map((p) => p.source));
+  for (const match of directory?.matches ?? []) unchanged.delete(match.test);
   const extra = plan.eligible.filter((f) => !done.has(path.posix.relative(project, f)));
   const deferred = v.narrow ? extra.filter((f) => unchanged.has(f)) : [];
   const remaining = extra.filter((f) => !v.narrow || !unchanged.has(f));
@@ -197,6 +202,7 @@ async function main() {
     ...common,
     base,
     ...plan,
+    ...(directory ? { scope: "direct-and-declared", directory } : {}),
     comparison: list ? "listed" : selected ? "executed" : "none",
     compared_files: done.size,
     overlap,
@@ -241,6 +247,8 @@ async function main() {
     );
     if (deferred.length && !run && !selected) console.log("No tests executed.");
     for (const file of deferred) console.log("Deferred by --narrow: " + file);
+    for (const m of directory?.matches ?? [])
+      console.log("Directory rule " + m.rule + ": " + m.files.join(", ") + " -> " + m.test);
     for (const e of plan.evidence)
       console.log(e.file + " -> " + e.source + ":" + e.line + " (" + e.revision + ")");
     for (const f of plan.manual) console.log("Review manually: " + f);

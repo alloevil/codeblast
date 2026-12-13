@@ -5,6 +5,8 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
+Use `--rules rules.json` for reviewed, project-relative directory mappings on a single diff. Read `directory.sha256` and `directory.matches` for rule numbers, test targets and changed paths. These are declared dependencies.
+
 Use `--compare-list <file>` on a static supplement plan only. The caller must match the Vitest file list to the project and commit. Read `comparison`, `compared_files`, `overlap`, `projections`, `narrow`, `deferred`, `remaining` and `timing_ms`. Never equate listed with executed. Default to file-level coverage. Only enable `--narrow` when experimental filtering is explicitly desired. Verify hypotheses against the broad run.
 
 Use `codeblast supplement . --base <ref> --project <dir> --json` for a static plan or `--history <count>` instead of a base for first-parent replay. Read `paths`, `eligible`, `manual`, `evidence` and `remaining`. For trusted tests only, `--run --with-changed` first records `selected`, then `run` for remaining files. Check `status`, `exit`, `executed` and `missing_or_inactive`. A plan or empty match proves nothing about test success. `check-change` now includes `file_read_evidence` for static direct readers, with source, line, asset, revision and read kind.

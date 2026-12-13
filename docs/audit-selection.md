@@ -157,3 +157,34 @@ The report distinguishes `listed`, `executed` and `none` in `comparison`. Check 
 By default, the entire file counts as a dependency. `projections` adds advisory comparisons with source lines, blob IDs and an unchanged flag. The opt-in `--narrow` experiment defers only extra files with a recognized unchanged slice. It never changes the native selection. Inspect `deferred`, `remaining`, `executed` and each run independently. If everything was deferred without execution, status is `deferred`. Exit success for this state does not mean tests passed.
 
 The matcher handles specific syntax only. It recognizes a synchronous Node filesystem UTF-8 read with an immediate scalar JSON property chain, a fixed pair of literal split delimiters selecting a text section, or a restricted class-block regular expression applied to Python source. The class matcher is textual. No repository expressions are evaluated to compute a slice. Changed test sources, ambiguous boundaries, unsupported values, multiple recognized reads and missing blobs keep the file-level candidate. Indirect reads, mocks, lexical shadowing and side effects may escape the analysis. Always validate the broad run first and keep full-suite controls. Narrowing remains experimental and should stay off for required jobs.
+
+## Directory rules
+
+Some checks walk a directory recursively and read files discovered at runtime.
+Pass a reviewed JSON file explicitly. The path to the JSON file is relative to the invoking shell.
+Tests and roots are relative to the selected project.
+
+```json
+[{
+  "test": "tests/design.test.ts",
+  "roots": ["src/components", "src/pages"],
+  "extensions": [".ts", ".tsx"],
+  "excludeNameContains": [".test."]
+}]
+```
+
+```sh
+codeblast supplement . --base origin/main --project frontend --rules rules.json --json
+```
+
+Use literal subdirectories, without glob syntax or trailing slashes. Both filters are optional.
+Extension checks use case-sensitive suffixes and exclusions match substrings of the basename.
+Additions, edits, deletions and either side of a move can match. Use a tracked Vitest test or spec
+at the new revision. Review rules when tests or source folders move. A missing test fails planning.
+A misspelled source folder can silently match nothing because deleted directories are allowed.
+
+The report sets scope to direct-and-declared. It records the rule file hash and the matching rule
+positions (starting at one), changed paths and tests under directory.matches. Rules add candidates.
+A matching rule overrides experimental narrowing. Already selected files still count as overlap.
+Manual entries remain manual. History mode does not accept rules. Keep full checks and only run
+trusted code. The caller supplies these mappings and must verify that they reflect the scanner.
