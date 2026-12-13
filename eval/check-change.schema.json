@@ -17,6 +17,7 @@
     "structural_changes": {"type": "integer", "minimum": 0},
     "affected_test_files": {"type": "integer", "minimum": 0},
     "affected_test_file_paths": {"type": "array", "items": {"type": "string"}},
+    "unindexed_paths": {"type": "array", "items": {"type": "string"}},
     "blind_spot_count": {"type": "integer", "minimum": 0},
     "truncated": {"type": "boolean"},
     "graph_health": {
