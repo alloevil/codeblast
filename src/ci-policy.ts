@@ -2,7 +2,35 @@ import { parseDocument, LineCounter, isScalar } from "yaml";
 import path from "node:path";
 import type { Candidate } from "./audit-discover";
 
+// Static routing hints only. Never evaluate Actions expressions or infer a CI result.
+function expression(value: unknown) {
+  const raw = typeof value === "string" ? value.trim() : "";
+  return raw.startsWith("${{") && raw.endsWith("}}") ? raw.slice(3, -2).trim() : raw;
+}
+function pushGuard(value: unknown) {
+  // A disjunction can admit PRs. Accept only a simple conjunction.
+  return /^github\.event_name\s*==\s*'push'(?:\s*&&\s*!?[\w.]+(?:\s*==\s*'[^']*')?)*$/.test(expression(value));
+}
+function routing(on: unknown, job: any, step: any) {
+  const events = typeof on === "string" ? [on] : Array.isArray(on) ? on
+    : on && typeof on === "object" ? Object.keys(on) : [];
+  if (events.length === 1 && events[0] === "push") return "workflow-push";
+  if (pushGuard(job.if)) return "job-push";
+  if (pushGuard(step.if)) return "step-push";
+  const flag = /^env\.([A-Za-z_]\w*)\s*==\s*'true'$/.exec(expression(step.if));
+  if (flag && pushGuard(job.env?.[flag[1]])) {
+    const env = step.env;
+    if (env == null || (typeof env === "object" && !Array.isArray(env) &&
+        Object.keys(env).every(k => !k.includes("$") && k.toLowerCase() !== flag[1].toLowerCase())))
+      return "env-push";
+  }
+  if (events.includes("pull_request") || events.includes("pull_request_target")) return "pr-trigger";
+  return "unknown";
+}
+
 type Entry = {
+  event_hint: "push-only" | "pr-trigger" | "unknown";
+  event_basis: ReturnType<typeof routing>;
   file: string;
   job: string;
   step: number;
@@ -72,7 +100,10 @@ export function workflow(file: string, text: string, scripts: ScriptHint[] = [])
       const raw = text.slice(node.range[0], node.range[1]).split("\n");
       const offset = raw.findIndex((s) => !/^\s*(#|echo\b|printf\b)/.test(s) && s.includes("--changed"));
       const args = flags.join(" ");
+      const basis = routing(root.on, j, step);
       entries.push({
+        event_hint: basis.endsWith("-push") ? "push-only" : basis === "pr-trigger" ? "pr-trigger" : "unknown",
+        event_basis: basis,
         file,
         job,
         step: i + 1,
