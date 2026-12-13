@@ -1,0 +1,92 @@
+name: Codeblast Vitest reuse
+description: Prepare and publish passing Vitest shards, or plan and run missing file readers in the same workflow.
+inputs:
+  mode:
+    description: prepare before Vitest, publish after success, plan for review, or run on trusted code
+    required: true
+  suite:
+    description: Unique label for one configuration within the workflow (prepare, plan, run)
+    default: vitest
+  project:
+    description: Test working directory relative to the Git root (prepare, plan, run)
+    default: "."
+  shard:
+    description: One-based shard index (prepare)
+    default: "1"
+  shards:
+    description: Expected number of file shards (prepare, plan, run)
+    default: "1"
+  outcome:
+    description: Actual Vitest step outcome, required for publish
+    default: ""
+  base:
+    description: Base commit or ref available locally, required for plan and run
+    default: ""
+  auto-dirs:
+    description: Include inferred directory readers in plan and run
+    default: "false"
+  reads:
+    description: Absolute path to a trusted base read snapshot under the runner temporary directory
+    default: ""
+outputs:
+  report:
+    description: Local JSON receipt from plan or run
+    value: ${{ steps.compare.outputs.report }}
+  status:
+    description: Supplement status from plan or run
+    value: ${{ steps.compare.outputs.status }}
+  overlap:
+    description: Eligible files already covered
+    value: ${{ steps.compare.outputs.overlap }}
+  remaining:
+    description: Files requested for supplemental execution
+    value: ${{ steps.compare.outputs.remaining }}
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+    - id: stage
+      shell: bash
+      env:
+        CB_MODE: ${{ inputs.mode }}
+        CB_SUITE: ${{ inputs.suite }}
+        CB_PROJECT: ${{ inputs.project }}
+        CB_SHARD: ${{ inputs.shard }}
+        CB_SHARDS: ${{ inputs.shards }}
+        CB_OUTCOME: ${{ inputs.outcome }}
+        CB_BASE: ${{ inputs.base }}
+      run: |
+        cd "$GITHUB_ACTION_PATH"
+        bun --no-env-file bridge.ts stage
+    - if: steps.stage.outputs.upload != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: ${{ steps.stage.outputs.name }}
+        path: ${{ steps.stage.outputs.upload }}
+        if-no-files-found: error
+        retention-days: 1
+    - if: steps.stage.outputs.download != ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      with:
+        pattern: ${{ steps.stage.outputs.pattern }}
+        path: ${{ steps.stage.outputs.download }}
+        merge-multiple: false
+        digest-mismatch: error
+    - id: compare
+      if: steps.stage.outputs.download != ''
+      shell: bash
+      env:
+        CB_MODE: ${{ inputs.mode }}
+        CB_SUITE: ${{ inputs.suite }}
+        CB_PROJECT: ${{ inputs.project }}
+        CB_SHARDS: ${{ inputs.shards }}
+        CB_BASE: ${{ inputs.base }}
+        CB_AUTO_DIRS: ${{ inputs.auto-dirs }}
+        CB_READS: ${{ inputs.reads }}
+        CB_DOWNLOAD: ${{ steps.stage.outputs.download }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH/../.."
+        bun install --frozen-lockfile --ignore-scripts
+        bun run build
+        bun --no-env-file actions/vitest/bridge.ts compare
