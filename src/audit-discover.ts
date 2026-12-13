@@ -21,7 +21,33 @@ export function references(source: string, code: string): Candidate[] {
         : ts.isIdentifier(callee)
           ? callee.text
           : "";
-      const arg = node.arguments[0];
+      const input = node.arguments[0];
+      const snapshot = name === "toMatchFileSnapshot";
+      let local = snapshot;
+      let arg = input;
+      if (
+        !snapshot &&
+        input &&
+        ts.isNewExpression(input) &&
+        input.expression.getText(tree) === "URL" &&
+        input.arguments?.length === 2 &&
+        input.arguments[1].getText(tree) === "import.meta.url"
+      ) {
+        arg = input.arguments[0];
+        if (!ts.isStringLiteralLike(arg) || /[:?#%]/.test(arg.text)) return;
+        local = true;
+      }
+      if (
+        !snapshot &&
+        input &&
+        ts.isCallExpression(input) &&
+        /^(path\.)?(join|resolve)$/.test(input.expression.getText(tree)) &&
+        input.arguments.length === 2 &&
+        input.arguments[0].getText(tree) === "__dirname"
+      ) {
+        arg = input.arguments[1];
+        local = true;
+      }
       if (
         arg &&
         ts.isStringLiteralLike(arg) &&
@@ -29,11 +55,8 @@ export function references(source: string, code: string): Candidate[] {
         !path.posix.isAbsolute(arg.text) &&
         !arg.text.includes("\\")
       ) {
-        const snapshot = name === "toMatchFileSnapshot";
         if (snapshot || name === "readFileSync" || name === "readFile") {
-          const file = path.posix.normalize(
-            path.posix.join(snapshot ? path.posix.dirname(source) : ".", arg.text),
-          );
+          const file = path.posix.normalize(path.posix.join(local ? path.posix.dirname(source) : ".", arg.text));
           if (!file.startsWith("../") && file !== ".." && file !== source) {
             const line = tree.getLineAndCharacterOfPosition(arg.getStart(tree)).line + 1;
             found.push({ file, source, line, kind: snapshot ? "snapshot" : "file-read" });

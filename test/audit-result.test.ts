@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { classify, parseReport, type Run, type Trial } from "../src/audit-result";
+import { emptySelection, classify, parseReport, type Run, type Trial } from "../src/audit-result";
 import path from "node:path";
 
 const root = path.resolve("fixture");
@@ -87,4 +87,12 @@ test("reject malformed, contradictory, duplicate, outside and truncated reports"
   ])
     expect(() => parseReport(data, root, 0)).toThrow();
   expect(() => parseReport(valid, root, 1)).toThrow();
+});
+
+test("only a verified legacy empty selection can omit its report", () => {
+  expect(emptySelection("2.1.9", "selected", 0, true).files).toEqual([]);
+  expect(() => emptySelection("2.1.9", "selected", 0, false)).toThrow();
+  expect(() => emptySelection("2.1.9", "full", 0, true)).toThrow();
+  expect(() => emptySelection("2.1.9", "selected", 1, true)).toThrow();
+  expect(() => emptySelection("5.1.2", "selected", 0, true)).toThrow();
 });

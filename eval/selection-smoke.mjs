@@ -56,6 +56,13 @@ try {
   const base = commit();
   save("a.ts", "export function value(){return 2}\n");
   const head = commit();
+  const plan = audit(0, repo, "--discover", "--plan");
+  assert.equal(plan.executed, false);
+  assert.deepEqual(
+    plan.candidates.map((c) => c.file),
+    ["fixture.txt"],
+  );
+  assert.equal(audit(2, repo, "--plan", "--base", base).exit, 2);
   fs.symlinkSync(path.join(pkg, "node_modules"), path.join(repo, "node_modules"), "junction");
   save("a.ts", "// local change must survive\n");
   const before = git("status", "--porcelain");

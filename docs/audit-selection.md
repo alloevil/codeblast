@@ -94,3 +94,13 @@ jobs:
 ```
 
 If there are no discoverable assets, replace discovery with a tracked `--probe` file. A stopped or timed-out job needs follow-up.
+
+## Read-only triage before installing a project
+
+```sh
+codeblast audit-selection . --discover --plan --limit 3 --json
+```
+
+The plan reads committed Git blobs. It never invokes Vitest. The CLI itself must be installed. Inspect the returned base revision, candidate source paths and lines. A successful plan with no candidates only means discovery had no matches. Direct file reads using literal paths with `new URL(..., import.meta.url)`, `join(__dirname, ...)` and `resolve(__dirname, ...)` are also considered. Confirm paths against the job's working directory, filters, shard settings and fallback rules. Some CI jobs explicitly run extra checks that already cover these files.
+
+For Vitest `2.1.9`, an empty changed run can exit successfully without writing a JSON report. Only for that exact version and the selected phase, Codeblast recognizes the exact standalone stdout notice `No test files found, exiting with code 0` with successful exit. The run carries `evidence: "vitest-empty-notice"`. Missing reports otherwise remain inconclusive. Verify the runner output independently before reporting an upstream issue.

@@ -35,12 +35,17 @@ export function selfCommand(cmd: string, ...args: string[]): string[] {
 }
 
 /** Bounded, non-interactive command. Keep arbitrary runner output out of audit reports. */
-export async function runTimed(cmd: string[], cwd: string, timeout: number): Promise<number> {
+export async function runTimed(cmd: string[], cwd: string, timeout: number): Promise<{exit:number, emptyNotice:boolean}> {
   const { spawn } = await import("node:child_process");
   return new Promise((resolve, reject) => {
     const child = spawn(cmd[0], cmd.slice(1), {
-      cwd, shell: false, detached: process.platform !== "win32", stdio: "ignore",
+      cwd, shell: false, detached: process.platform !== "win32", stdio: ["ignore","pipe","ignore"],
       env: { ...process.env, CI: "true", NO_COLOR: "1" },
+    });
+    // Vitest 2.1.9 omits the JSON file on empty selection. Keep only a bounded exact marker.
+    let notice = "";
+    child.stdout.on("data", (chunk:Buffer) => {
+      if (notice.length < 128) notice += chunk.subarray(0,128).toString();
     });
     let expired = false;
     const timer = setTimeout(() => {
@@ -53,7 +58,7 @@ export async function runTimed(cmd: string[], cwd: string, timeout: number): Pro
     child.once("close", (code, signal) => {
       clearTimeout(timer);
       if (expired || code == null) reject(new Error(expired ? "Vitest timed out" : "Vitest interrupted: " + signal));
-      else resolve(code);
+      else resolve({exit:code,emptyNotice:notice.trim()==="No test files found, exiting with code 0"});
     });
   });
 }

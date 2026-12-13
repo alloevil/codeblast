@@ -2,6 +2,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 
 export type Run = {
+  evidence?: "vitest-empty-notice";
   exit: number;
   files: string[];
   failed: string[];
@@ -95,4 +96,18 @@ export function classify({ baseline, selected, full, repeat, restored }: Trial):
   return selected.exit === 0
     ? { verdict: "missed", omitted, reason: "selection exited zero and omitted repeatably failing files" }
     : { verdict: "partial", omitted, reason: "selection failed but omitted other failing files" };
+}
+
+export function emptySelection(version: string, step: string, exit: number, emptyNotice: boolean): Run {
+  if (version !== "2.1.9" || step !== "selected" || exit !== 0 || !emptyNotice)
+    throw new Error("Vitest produced no JSON report (exit " + exit + ")");
+  return {
+    exit,
+    files: [],
+    failed: [],
+    passed: 0,
+    skipped: 0,
+    failures: createHash("sha256").update("[]").digest("hex"),
+    evidence: "vitest-empty-notice",
+  };
 }

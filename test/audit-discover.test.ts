@@ -31,3 +31,18 @@ test("computed names, outside paths, absolute paths and self references are igno
     ),
   ).toEqual([]);
 });
+test("test-local URL and dirname references are relative to the test file", () => {
+  const refs = references(
+    "src/a.test.ts",
+    `
+    readFileSync(new URL('./file.txt', import.meta.url));
+    fs.readFile(path.join(__dirname, '../data/a.txt'));
+    readFile(resolve(__dirname, 'b.txt'));
+    readFile(new URL('https://example.org', import.meta.url));
+    readFile(path.join(__dirname, 'nested', name));
+    readFile(new URL('../secret', other));
+    readFile(new URL('./bad%20name', import.meta.url));
+  `,
+  );
+  expect(refs.map((x) => x.file)).toEqual(["src/file.txt", "data/a.txt", "src/b.txt"]);
+});

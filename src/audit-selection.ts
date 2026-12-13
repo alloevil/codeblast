@@ -5,19 +5,20 @@ import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import { spawnSync, runTimed } from "./proc";
 import { cases, demoFiles } from "./audit-cases";
-import { classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
+import { emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
 import { discover, type Candidate } from "./audit-discover";
 import { changedPaths } from "./change-tests";
 
 const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD]
 codeblast audit-selection [repo] --probe <file> [--from <old-ref>] [--base HEAD]
 codeblast audit-selection [repo] --demo [--case <name>]
-codeblast audit-selection [repo] --discover [--limit 3] [--base HEAD]
+codeblast audit-selection [repo] --discover [--plan] [--limit 3] [--base HEAD]
 
 Run the project's installed Vitest --changed and compare it with repeated full runs.
 --probe deletes one tracked file in a temporary checkout, or restores its old version with --from.
 --demo runs built-in cases using an installed Vitest. Cases: ${Object.keys(cases).join(", ")}
 --discover           probe literal file reads and Vitest file snapshots in tracked tests
+--plan               with --discover, list candidates without installing dependencies or running tests
 --selection <json>   also compare a file list or check-change JSON with observed failures
 --timeout <seconds>  each Vitest invocation (default 120)
 --json               emit one machine-readable report
@@ -102,6 +103,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      plan: { type: "boolean" },
       discover: { type: "boolean" },
       limit: { type: "string" },
       base: { type: "string" },
@@ -126,6 +128,7 @@ async function main() {
   if (!Number.isInteger(limit) || limit < 1 || limit > 30 || (!v.discover && v.limit !== undefined))
     throw new Error("--limit requires --discover and a number in 1..30");
   if (
+    (v.plan && !v.discover) ||
     positionals.length > 1 ||
     v.runner !== "vitest" ||
     v.strategy !== "changed" ||
@@ -141,6 +144,23 @@ async function main() {
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > 1800)
     throw new Error("timeout must be 1..1800 seconds");
   const origin = fs.realpathSync(positionals[0] ?? ".");
+  if (v.plan) {
+    if (fs.realpathSync(git(origin, "rev-parse", "--show-toplevel")) !== origin)
+      throw new Error("use a Git repository root");
+    const base = resolve(origin, v.base ?? "HEAD");
+    const candidates = discover(origin, base, limit);
+    if (v.json)
+      console.log(
+        JSON.stringify({ schema_version: "1", mode: "plan", base, candidates, executed: false, exit: 0 }),
+      );
+    else {
+      console.log("Plan only. No tests executed. Candidate paths are unverified.");
+      for (const row of candidates) console.log(row.source + ":" + row.line + "  " + row.kind + "  " + row.file);
+      if (!candidates.length)
+        console.log("No supported literal references found. This does not establish coverage.");
+    }
+    return;
+  }
   const deps = path.join(origin, "node_modules");
   const vitest = path.join(deps, "vitest", "vitest.mjs");
   if (!fs.existsSync(vitest)) throw new Error("missing local Vitest. Install Vitest in the target project first.");
@@ -242,11 +262,14 @@ async function main() {
             "--reporter=json",
             "--outputFile=" + report,
           ];
-          const exit = await runTimed(args, cwd, timeout * 1000);
-          if (!fs.existsSync(report)) throw new Error("Vitest produced no JSON report (exit " + exit + ")");
-          if (fs.statSync(report).size > 64 * 1024 * 1024) throw new Error("Vitest report exceeds 64 MiB");
-          runs[step] = parseReport(JSON.parse(fs.readFileSync(report, "utf8")), cwd, exit);
-          fs.unlinkSync(report);
+          const { exit, emptyNotice } = await runTimed(args, cwd, timeout * 1000);
+          if (!fs.existsSync(report)) {
+            runs[step] = emptySelection(version, step, exit, emptyNotice);
+          } else {
+            if (fs.statSync(report).size > 64 * 1024 * 1024) throw new Error("Vitest report exceeds 64 MiB");
+            runs[step] = parseReport(JSON.parse(fs.readFileSync(report, "utf8")), cwd, exit);
+            fs.unlinkSync(report);
+          }
           fs.rmSync(cwd, { recursive: true, force: true });
           if (step === "baseline" && (exit || !runs.baseline?.passed))
             throw new Error("baseline must pass with active tests");
