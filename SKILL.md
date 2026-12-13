@@ -11,6 +11,8 @@ Use `codeblast capture . --project DIR --json` to inspect `candidates` at HEAD. 
 
 Use `--reads FILE` only with trusted snapshots matching the exact base and project. Inspect `observed.evidence` (base test location, file and method), `matched`, `added` (before overlap), `new_files`, and `retired`. Recording via `--record-reads NEW_FILE --test PATH --run` executes explicitly named project-relative tests on the base commit. Only do this with permission to execute trusted code in a disposable environment. Check `recorded_edges`, `run` and `without_reads`. Never infer independence from missing reads.
 
+For file snapshots derived from Vite glob keys, inspect `inferred.evidence` entries with `snapshot`. Check `snapshot.glob_line`, `line` (the matcher), `snapshot.pattern`, `snapshot.replacements` and `pairs` (tracked input and changed output file). Literal rewrites give candidates only. Keep required checks enabled.
+
 Use `--auto-dirs` on a single supplement diff to infer Node directory readers. Inspect `inferred.evidence` and `inferred.forced`. Check patterns for glob scans. Empty roots without patterns are unresolved. Review filter_candidates when using --narrow. Matches may include extra files. Keep full controls.
 
 Use `--rules rules.json` for reviewed, project-relative directory mappings on a single diff. Read `directory.sha256` and `directory.matches` for rule numbers, test targets and changed paths. These are declared dependencies.

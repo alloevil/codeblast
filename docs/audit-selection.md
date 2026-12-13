@@ -219,6 +219,19 @@ stars and bounded literal brace alternatives. Inspect patterns.include,
 patterns.exclude and patterns.partial. Unsupported syntax and custom module
 resolution may lose candidates. Suites importing @effect/vitest can be eligible.
 
+With `--auto-dirs`, an input glob can also identify a changed output snapshot. The following test derives its snapshot path from each input key.
+
+```ts
+const files = import.meta.glob('./input/*.md', { eager: true, query: '?raw', import: 'default' })
+Object.entries(files).forEach(([key, value]) => {
+  it(key, async () => {
+    await expect(render(value)).toMatchFileSnapshot(key.replace('input', 'output').replace('.md', '.html'))
+  })
+})
+```
+
+A change to `output/example.html` can select the suite if `input/example.md` exists in either tree. Look for `snapshot.glob_line`, the matcher `line`, literal `snapshot.replacements` and matching `pairs` in `inferred.evidence`. This is a possible dependency. The analysis binds the destructured key, tracks direct or constant-bound Vite globs with a single test-relative directory pattern and applies short chains of literal string replacements in order. It skips regex replacements, custom glob bases and computed names. Use a read snapshot or explicit rules for other layouts and retain normal CI.
+
 The default directory analysis treats every descendant as a possible dependency.
 With --auto-dirs --narrow a limited set of file collection branches can exclude
 paths by literal suffix, a fixed TypeScript suffix check or a literal substring

@@ -325,6 +325,32 @@ try {
   fs.writeFileSync(left, JSON.stringify(relocatedReport));
   assert.equal(extra(2, ...one).status, "error");
   assert.deepEqual(extra(0, ...one.slice(0, -1), "--report-root", oldRoot).remaining, ["right.test.ts"]);
+  // A changed golden file has no Vite import edge back to its input.
+  fs.mkdirSync(path.join(repo, "input"));
+  fs.mkdirSync(path.join(repo, "output"));
+  save("input/a.md", "expected");
+  save("output/a.html", "expected");
+  save("golden.test.ts", `
+    import { it, expect } from 'vitest'
+    const files = import.meta.glob('./input/*.md', { query: '?raw', eager: true, import: 'default' })
+    Object.entries(files).forEach(([key, content]) => {
+      it(key, async () => {
+        await expect(content).toMatchFileSnapshot(key.replace('input', 'output').replace('.md', '.html'))
+      })
+    })`);
+  git("add", "input", "output", "golden.test.ts");
+  const goldBase = commit();
+  save("output/a.html", "stale");
+  commit();
+  assert.deepEqual(extra(0, "--base", goldBase).remaining, []);
+  const gold = extra(1, "--base", goldBase, "--auto-dirs", "--run");
+  assert.deepEqual(gold.run.failed, ["golden.test.ts"]);
+  assert.deepEqual(gold.inferred.evidence.find(e => e.snapshot).pairs,
+    [{ input: "input/a.md", file: "output/a.html" }]);
+  git("rm", "input/a.md");
+  commit();
+  assert.deepEqual(extra(0, "--base", goldBase, "--auto-dirs").inferred.evidence.find(e => e.snapshot).pairs,
+    [{ input: "input/a.md", file: "output/a.html" }]);
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

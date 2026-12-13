@@ -1,3 +1,4 @@
+import { snapshotGlob, snapshotHits } from "./snapshot-glob";
 import { globPatterns, globHit, walkerFilter } from "./scan-patterns";
 import ts from "typescript";
 import { posix as path } from "node:path";
@@ -123,6 +124,11 @@ export function inferDirectories(file: string, code: string, project: string) {
   }
   const scans = [];
   for (const call of calls) {
+    const snapshot = snapshotGlob(call, checker);
+    if (snapshot) {
+      scans.push({ test: file, line: snapshot.line, roots: [] as string[], snapshot });
+      continue;
+    }
     if (
       ts.isPropertyAccessExpression(call.expression) &&
       call.expression.name.text === "glob" &&
@@ -198,6 +204,9 @@ export function addAuto(
   index = selectionIndex(repo),
 ) {
   const current = index.files(head);
+  const changed = new Set(changes);
+  // Identical test sources are scanned once. Include inputs removed at head.
+  let tracked: Set<string> | undefined;
   const cache = new Map<string, ReturnType<typeof inferDirectories>>();
   const evidence = [];
   const prefix = project === "." ? "" : project + "/";
@@ -223,7 +232,10 @@ export function addAuto(
           : { vitest: false, scans: [] };
         cache.set(id + ":" + f, result);
         for (const scan of result.scans) {
-          const filesInScope = changes.filter((c) =>
+          const pairs = scan.snapshot
+            ? snapshotHits(f, scan.snapshot, tracked ??= new Set([...current.keys(), ...index.files(base).keys()]), changed)
+            : undefined;
+          const filesInScope = pairs ? [...new Set(pairs.map(p => p.file))].sort() : changes.filter((c) =>
             scan.patterns ? globHit(c, scan.patterns) : scan.roots.some((r) => c.startsWith(r + "/")),
           );
           const filter = scan.filter;
@@ -236,7 +248,7 @@ export function addAuto(
             : [];
           const hits = narrow ? filesInScope.filter((c) => !excluded.includes(c)) : filesInScope;
           const eligible = result.vitest && current.get(f) === id && !plan.manual.includes(f);
-          evidence.push({ ...scan, revision, files: hits, eligible, filter_candidates: excluded });
+          evidence.push({ ...scan, ...(pairs ? { pairs } : {}), revision, files: hits, eligible, filter_candidates: excluded });
           if (!hits.length) continue;
           forced.add(f);
           if (!plan.paths.includes(f)) {
