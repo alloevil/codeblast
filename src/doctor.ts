@@ -146,6 +146,17 @@ async function main() {
         "<-", JSON.stringify(c.reads[0]?.file ?? c.direct[0]?.file ?? c.directories[0].files[0]),
         c.eligible ? c.priority.kind : "manual", ...(v.ci ? [ci[c.head].scope] : []));
     }
+    if (v.ci) {
+      for (const sha of new Set(candidates.slice(0, 10).map(c => c.head))) {
+        for (const entry of ci[sha].entries) {
+          if (!entry.input && !entry.alternatives.length) continue;
+          const hints = entry.alternatives.map(a => a.relation + " " + a.kind + (a.shard ? " (shard)" : "") + " L" + a.line);
+          console.log(sha.slice(0, 10), JSON.stringify(entry.file) + ":" + entry.line,
+            entry.input ? "input " + JSON.stringify(entry.input) : "selection",
+            hints.length ? "· other commands " + hints.join(", ") : "");
+        }
+      }
+    }
     for (const r of results) console.log(r.verdict, r.head.slice(0,10), JSON.stringify(r.test), r.reason);
     if (!v.verify && targets.length) console.log("Candidates only. On trusted code, rerun with --verify.");
     if (!targets.length) console.log("No eligible targets. Keep normal CI enabled.");

@@ -115,7 +115,7 @@ This command reads committed GitHub Actions YAML and test source blobs. It never
 
 Follow the step line and inspect the branch conditions. A second Vitest run in the same step might be a fallback only on failure. A clean empty selection may skip that fallback. For a test reading a file outside its step directory, reproduce the change in a disposable checkout. Compare the selected tests with an explicit run of the affected file. Then check every relevant required job on the same change, including checks with separate scripts. A failing independent job can prevent the regression even if the selector omitted the test.
 
-Scope is GitHub Actions steps containing recognizable Vitest commands, selected-list invocations and a TEST_AFFECTED_ARGS environment hint. Check scripts are inferred from common package-manager run commands. Job and step conditions, path filtering, error handling and sharding are hints. Shell expansions, reusable workflows, composite actions, test inclusion rules, dynamic directories and branch protection are not fully resolved. File discovery uses repository-relative literal paths unless the syntax explicitly makes them test-relative. Results are always unverified. Inspect the actual project before recommending a policy change.
+Scope includes recognizable Vitest commands in GitHub Actions steps and reusable workflow inputs, selected-list invocations and a TEST_AFFECTED_ARGS environment hint. Check scripts are inferred from common package-manager run commands. Job and step conditions, path filtering, error handling and sharding are hints. Shell expansions, reusable workflows, composite actions, test inclusion rules, dynamic directories and branch protection are not fully resolved. File discovery uses repository-relative literal paths unless the syntax explicitly makes them test-relative. Results are always unverified. Inspect the actual project before recommending a policy change.
 
 In `inspect-ci --json`, `other_runner` gives the module and source line of a recognized alternate test import. Check suite membership before treating a cross-directory pair as a Vitest probe.
 
@@ -313,10 +313,22 @@ Add `--ci` to inspect the committed GitHub Actions files at each candidate’s h
 
 - `push-only` means all recognized selection steps have a push trigger or a supported push guard. The parser recognizes simple job or step conditions and a positive step check against a job environment flag. Step overrides can invalidate that hint.
 - `pr-trigger` means a selection step belongs to a workflow with a pull request trigger and no recognized push guard on that step. Check paths, other conditions and shard coverage before drawing conclusions.
-- `no-direct-step` means no supported selection step was found. Package scripts and inputs to reusable workflows may still enable incremental testing.
+- `reusable-input` means all detected selection hints are command inputs to jobs that call reusable workflows. Inspect the input name and source line. The step is null and the working directory unknown. Codeblast reads the caller at the scanned revision and never downloads or executes a called workflow. The callee may ignore an input.
+- `no-direct-step` means no supported selection hint was found. Package scripts, dynamic commands or unrecognized inputs may still enable incremental testing.
 - `unknown` covers unreadable workflows and ambiguous routing. Review the unreadable paths and matched entries.
 
 These are repository-wide hints. They cannot establish which tests a job actually ran. Shell branches, environment changes in earlier steps, custom scripts, merge ranges and project filters can change the result. Use a trusted report from the same revision to check actual coverage.
+
+### Review possible fallback commands
+
+Look at each entry’s `alternatives` in `doctor --ci --json` or the other commands column in `inspect-ci`. For example, a job might run `vitest run --changed` for ordinary changes and `vitest run --shard` in an alternate branch. Check whether that branch ran for this commit, which project it used, and whether every shard finished.
+
+- `shell-else` identifies the other arm of a simple multiline shell conditional. `opposite-if` indicates opposing flag expressions or equality checks on separate steps.
+- `same-step` and `same-job` indicate proximity only. The declared working directories must match. A shell command can still switch directories at runtime.
+- `other-input` identifies a sibling test command on a reusable workflow call. Inputs are inspected by command-like names such as `affected-test-command` and `test-command`.
+- `vitest-run` denotes a recognizable run without a file filter. A shard is flagged separately. `package-test` denotes a package manager test script with unknown scope. Neither establishes coverage. Custom arguments, composed shell expressions and multiline commands may be missed.
+
+No hint suppresses a test. To subtract passing files, supply the trusted Vitest JSON and exact tested revision to `supplement --compare-report` with `--report-head`.
 
 ### Candidate ordering and replay
 
