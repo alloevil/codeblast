@@ -1,0 +1,96 @@
+# Can your incremental run miss a failing test?
+
+Use the preview CLI on a trusted Git checkout with Vitest installed at its root. Keep the full suite enabled. Start with the fixture to see what evidence a counterexample needs.
+
+```sh
+codeblast audit-selection --demo --case runtime-file
+codeblast audit-selection --discover --limit 3 --json > audit.json
+codeblast audit-selection --probe test/fixtures/example.txt
+codeblast audit-selection --probe src/parser.ts --from HEAD~1
+codeblast audit-selection --base "$(git merge-base origin/main HEAD)" --head HEAD --runner vitest --strategy changed --json
+```
+
+Pass the repository root immediately after the subcommand when running from another directory. For a source checkout of codeblast, run `bun install --frozen-lockfile && bun run build`, then `npm ci --prefix eval/selection --ignore-scripts` and `node dist/bin.js audit-selection eval/selection --demo --case runtime-file`. A reported miss deliberately exits with status 1.
+
+## Choose an experiment
+
+* **Demo** uses a small temporary Git repository and the target's installed Vitest. The cases cover imports, file reads, globs and controls. Run `--help` to list them.
+* **Discover** reads tracked JS/TS test files at the base commit. It looks for literal arguments to `toMatchFileSnapshot` relative to the test file, and `readFileSync` or `readFile` relative to the project root. Each unique regular file becomes a separate deletion experiment with a source line. These are hints. Aliases, computed names, helpers, nonstandard test paths and custom resolution can defeat discovery. Start with a small limit.
+* **Probe** deletes a single tracked regular file, or replaces it with the version at `--from`. Set `--base` to choose the starting commit. A probe is a simulated regression. Check whether the change makes sense in your project.
+* **Commits** compares an ancestor with its descendant. Only committed content is included. The same dependencies must work at both commits.
+* **Optional plan** adds `--selection plan.json` to a probe or commit audit. Supply a JSON array of repo-relative test paths. For commits, the complete `check-change --json` output for the exact same range is also accepted if free of warnings and blind spots. This compares file membership against full-run failures. Only Vitest's changed strategy actually runs as the selector.
+
+Each attempt uses fresh local checkouts in order. Run the base suite, run Vitest with `--changed <base>` on the edit, run the full edited suite twice, then run the base suite again. The last run is a fresh control. Failure digests include file and failed test names where available. Collection failures have only file identity. Repeated results reduce flakiness without establishing causality.
+
+## Interpret the report
+
+| Verdict | Meaning | Next action |
+|---|---|---|
+| missed | Changed run exited successfully and omitted a consistently failing file | Re-run with the named probe, then widen selection |
+| partial | Changed run failed but omitted another failing file | Inspect the missing files |
+| detected | All observed failing files were selected and failed | Retain the case as a control |
+| no-failure | Full suite showed no failure | Find a stronger probe |
+| inconclusive | Broken baseline, changing test file inventory, timeout, invalid output or disagreement | Fix setup or stabilize tests and retry |
+
+JSON contains the Node and Vitest versions, resolved refs, strategy, mode, available dependency fingerprints, planned count, verdict counts, results and exit code. Per-case results give the edited files, discovery reference when available, runs, reason, omitted files and optional manifest omissions. The lockfile fingerprint describes the invoking target checkout. It does not prove dependency parity. Setup failures may return only schema version, exit and error. Compare planned count against returned results after an interruption.
+
+Exit 0 means no omission observed. Exit 1 means an omission in the selection or supplied plan. Exit 2 takes precedence for invalid or inconclusive runs. Inspect every result. Never use a clean audit to justify skipping full checks.
+
+## Boundaries and rollout
+
+Tests and project configuration execute with your permissions, environment, network and shared writable dependencies. Temporary clones isolate tracked edits only. Use a disposable runner without credentials and with trusted code at every ref. Never run on untrusted pull requests with privileged tokens. Review paths and errors before sharing reports. There is no automatic posting.
+
+The initial target is a single-root Vitest project on Linux with Git and Node. Generated local build output, nested dependency installs, submodules and custom package-manager launchers are not reproduced. Duplicate test paths across Vitest projects are rejected. Per-command timeout is adjustable via `--timeout` in seconds. Bound the whole job separately.
+
+Begin with a manual or scheduled non-blocking experiment. Reproduce a miss in the project's own pinned environment. Try an explicit fallback to a full run when the implicated assets change. Repeat the same probe after any runner or policy change. A project using a custom CI selector needs a separate check of that actual command.
+
+## Turn a finding into a regression check
+
+For a file snapshot that escaped selection, try the following Vitest configuration in a temporary branch. Preserve any existing project patterns too.
+
+```ts
+import { configDefaults, defineConfig } from 'vitest/config'
+
+export default defineConfig({
+  test: {
+    forceRerunTriggers: [...configDefaults.forceRerunTriggers, '**/__snapshots__/**'],
+  },
+})
+```
+
+Commit the config locally, re-run the same deletion probe on the new HEAD and check that the selected run now fails in the same file as the full runs. A matching path triggers a broader run. Use the narrowest pattern that covers the affected assets. Roll back if the change creates excessive work. Codeblast never edits configuration automatically.
+
+## Optional scheduled experiment
+
+This template assumes an npm project with a lockfile containing the preview CLI and Vitest. Pin a reviewed build in your project first. The workflow only reports and is intended for a trusted default branch. Review report contents before retaining logs. Set a job timeout according to the cost of a full suite.
+
+```yaml
+name: selection-audit
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Report selection gaps
+        continue-on-error: true
+        run: |
+          code=0
+          ./node_modules/.bin/codeblast audit-selection --discover --limit 3 --json > "$RUNNER_TEMP/audit.json" || code=$?
+          node -e 'const r=require(process.argv[1]);console.log(r.summary || r.error, r.results?.map(x=>[x.files,x.verdict,x.omitted]))' "$RUNNER_TEMP/audit.json"
+          exit "$code"
+```
+
+If there are no discoverable assets, replace discovery with a tracked `--probe` file. A stopped or timed-out job needs follow-up.

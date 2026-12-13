@@ -1,5 +1,9 @@
 **codeblast** is the pre-merge blast-radius check for TypeScript monorepos and AI coding agents. It tells you what to review, which tests to run, and when the graph is incomplete — with a source line for every reported edge.
 
+**Preview in this branch** · [Audit Vitest test selection](docs/audit-selection.md). Try `codeblast audit-selection --demo --case runtime-file` in a trusted project with Vitest installed. Run `codeblast audit-selection --discover --json` to search for file dependencies and probe them in temporary clones. Tests execute with local permissions. Keep full checks enabled.
+
+`check-change --json` now lists `affected_test_file_paths` across both revisions, including consumers of deleted sources and body-only edits. Treat `unindexed_paths` as a reason to widen verification.
+
 <p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="codeblast — deterministic code graph: know what breaks before you merge"/>
 </p>

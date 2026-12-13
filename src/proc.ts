@@ -33,3 +33,27 @@ export function spawnInherit(cmd: string[], cwd?: string): number {
 export function selfCommand(cmd: string, ...args: string[]): string[] {
   return [process.execPath, process.argv[1], cmd, ...args];
 }
+
+/** Bounded, non-interactive command. Keep arbitrary runner output out of audit reports. */
+export async function runTimed(cmd: string[], cwd: string, timeout: number): Promise<number> {
+  const { spawn } = await import("node:child_process");
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd[0], cmd.slice(1), {
+      cwd, shell: false, detached: process.platform !== "win32", stdio: "ignore",
+      env: { ...process.env, CI: "true", NO_COLOR: "1" },
+    });
+    let expired = false;
+    const timer = setTimeout(() => {
+      expired = true;
+      if (child.pid && process.platform !== "win32") {
+        try { process.kill(-child.pid, "SIGKILL"); } catch { child.kill("SIGKILL"); }
+      } else child.kill("SIGKILL");
+    }, timeout);
+    child.once("error", err => { clearTimeout(timer); reject(err); });
+    child.once("close", (code, signal) => {
+      clearTimeout(timer);
+      if (expired || code == null) reject(new Error(expired ? "Vitest timed out" : "Vitest interrupted: " + signal));
+      else resolve(code);
+    });
+  });
+}

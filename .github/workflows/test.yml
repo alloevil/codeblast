@@ -36,3 +36,7 @@ jobs:
           print(f'ok: {len(a)} edges identical across runtimes')
           "
           node dist/bin.js impact /tmp/node.db openDatabase --json | python3 -c "import json,sys; d=json.load(sys.stdin); assert d['items'], 'empty impact'"
+      - name: Audit test selection in disposable Git fixtures
+        run: |
+          npm ci --prefix eval/selection --ignore-scripts --no-audit --no-fund
+          node eval/selection-smoke.mjs

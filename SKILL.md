@@ -21,6 +21,10 @@ Prerequisites: Node ≥ 22.13 or Bun ≥ 1.0 (`npx codeblast` works with no inst
 repos; the target repo's dependencies installed (missing `node_modules` turns external calls into blind spots).
 
 
+For `check-change`, `affected_test_files` is a count and `affected_test_file_paths` is the sorted union of surviving tests reachable from changed files on either revision. Treat `unindexed_paths` and graph warnings as reasons to widen checks.
+
+For an explicit selection audit on trusted projects only, use `codeblast audit-selection <repo> --discover --json` or `--base <ancestor> --head HEAD`. This executes tests with local permissions and shared dependencies. Review `results[].reference`, `files`, `runs`, `verdict`, `omitted`, optional `manifest_omitted` and `reason`. Exit 1 flags an omission. Exit 2 flags uncertainty or invalid setup. Exit 0 never proves safety. Keep full checks enabled. See [audit guide](docs/audit-selection.md).
+
 Recommended agent loop:
 
 ```text
@@ -28,7 +32,7 @@ Recommended agent loop:
 2. before editing: read `impact --json` and start with `guidance.review_first`
 3. make the change
 4. run `check-change --json` against base and head
-5. run distinct files from `guidance.run_tests` / `affected_test_files`
+5. run distinct files from `guidance.run_tests` / `affected_test_file_paths`
 6. report `warnings`, blind spots, and every `via_file:via_line` evidence location
 ```
 

@@ -1,0 +1,91 @@
+// Integration test for the packaged Node entrypoint, including the Git range path.
+import { strict as assert } from "node:assert";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
+
+const pkg = path.resolve("eval/selection");
+const bin = path.resolve("dist/bin.js");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeblast-smoke-"));
+const repo = path.join(tmp, "project");
+fs.mkdirSync(repo);
+function command(args, expected = 0) {
+  const r = spawnSync(args[0], args.slice(1), { cwd: repo, encoding: "utf8" });
+  assert.equal(r.status, expected, JSON.stringify({ args, stdout: r.stdout, stderr: r.stderr }));
+  return r.stdout.trim();
+}
+const git = (...args) => command(["git", "-c", "core.hooksPath=/dev/null", ...args]);
+const save = (file, value) => fs.writeFileSync(path.join(repo, file), value);
+const commit = () => {
+  git("add", "-u");
+  git(
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.invalid",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "-qm",
+    "fixture",
+  );
+  return git("rev-parse", "HEAD");
+};
+function audit(exit, ...args) {
+  const result = JSON.parse(command([process.execPath, bin, "audit-selection", ...args, "--json"], exit));
+  assert.equal(result.exit, exit);
+  return result;
+}
+try {
+  git("init", "-q");
+  save(".gitignore", "node_modules\n");
+  save("package.json", '{"type":"module"}');
+  save("tsconfig.json", '{"compilerOptions":{"module":"ESNext","moduleResolution":"Bundler"}}');
+  save("a.ts", "export function value(){return 1}\n");
+  save(
+    "a.test.ts",
+    "import {expect,test} from 'vitest';import {value} from './a';test('value',()=>expect(value()).toBe(1))",
+  );
+  save("fixture.txt", "hello");
+  save(
+    "b.test.ts",
+    "import {test,expect} from 'vitest';import {readFileSync} from 'node:fs';test('read',()=>expect(readFileSync('fixture.txt','utf8')).toBe('hello'))",
+  );
+  git("add", ".");
+  const base = commit();
+  save("a.ts", "export function value(){return 2}\n");
+  const head = commit();
+  fs.symlinkSync(path.join(pkg, "node_modules"), path.join(repo, "node_modules"), "junction");
+  save("a.ts", "// local change must survive\n");
+  const before = git("status", "--porcelain");
+  const check = (from, to, code) =>
+    JSON.parse(command([process.execPath, bin, "check-change", repo, from, to, "--json"], code));
+  const guidance = check(base, head, 0);
+  assert.deepEqual(guidance.affected_test_file_paths, ["a.test.ts"]);
+  const file = path.join(tmp, "plan.json");
+  fs.writeFileSync(file, JSON.stringify(guidance));
+  const hit = audit(0, repo, "--base", base, "--head", head, "--selection", file);
+  assert.equal(hit.summary.detected, 1);
+  assert.deepEqual(hit.results[0].manifest_omitted, []);
+  fs.writeFileSync(file, JSON.stringify({ ...guidance, range: head + ".." + base }));
+  assert.equal(audit(2, repo, "--base", base, "--head", head, "--selection", file).exit, 2);
+  const discovery = audit(1, repo, "--discover", "--base", base);
+  assert.equal(discovery.results[0].reference.file, "fixture.txt");
+  assert.deepEqual(discovery.results[0].omitted, ["b.test.ts"]);
+  const miss = audit(1, pkg, "--demo", "--case", "runtime-file");
+  assert.equal(miss.summary.missed, 1);
+  assert.deepEqual(miss.results[0].omitted, ["file.test.ts"]);
+  assert.equal(audit(2, repo, "--probe", "../escape").exit, 2);
+  assert.equal(git("status", "--porcelain"), before);
+  assert.equal(fs.readFileSync(path.join(repo, "a.ts"), "utf8"), "// local change must survive\n");
+  git("rm", "-f", "a.ts");
+  const deletion = commit();
+  assert.deepEqual(check(base, deletion, 1).affected_test_file_paths, ["a.test.ts"]);
+  save("data.txt", "data");
+  git("add", "data.txt");
+  assert.deepEqual(check(deletion, commit(), 1).unindexed_paths, ["data.txt"]);
+  console.log("selection smoke passed");
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
