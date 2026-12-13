@@ -1,3 +1,4 @@
+import { addAuto } from "./auto-directories";
 import { addRules } from "./directory-rules";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,10 +10,11 @@ import { changedPaths } from "./change-tests";
 import { runTimed } from "./proc";
 import { emptySelection, parseReport } from "./audit-result";
 
-const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json] [--json]
+const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
 --narrow is experimental. Omit supplemental files whose recognized slice is unchanged.
+--auto-dirs adds possible directory readers without loading a rules file.
 --compare-list reads Vitest list --filesOnly --json for planning only.
 Only --run executes tests, in a fresh checkout sharing installed dependencies.
 Use trusted repositories and a disposable environment. Working tree edits are ignored.
@@ -37,7 +39,18 @@ async function execute(
   try {
     const tree = path.join(tmp, "repo"),
       report = path.join(tmp, "report.json");
-    gitText(tmp, "-c", "core.hooksPath=/dev/null", "clone", "-q", "--shared", "--no-checkout", "--", repo, tree);
+    gitText(
+      tmp,
+      "-c",
+      "core.hooksPath=/dev/null",
+      "clone",
+      "-q",
+      "--shared",
+      "--no-checkout",
+      "--",
+      repo,
+      tree,
+    );
     gitText(tree, "-c", "core.hooksPath=/dev/null", "checkout", "--detach", "-q", head);
     const cwd = path.join(tree, project);
     if (fs.realpathSync(cwd) !== fs.realpathSync(tree) + (project === "." ? "" : path.sep + project))
@@ -111,6 +124,7 @@ async function main() {
   const { values: v, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      "auto-dirs": { type: "boolean" },
       rules: { type: "string" },
       narrow: { type: "boolean" },
       "compare-list": { type: "string" },
@@ -135,7 +149,7 @@ async function main() {
     positionals.length > 1 ||
     (v.rules !== undefined && (!v.rules || v.history !== undefined)) ||
     Boolean(v.base) === (v.history !== undefined) ||
-    (v.history !== undefined && (v.run || v.narrow)) ||
+    (v.history !== undefined && (v.run || v.narrow || v["auto-dirs"])) ||
     (v["compare-list"] !== undefined && (!v["compare-list"] || v.run || v.history !== undefined)) ||
     (!v.run && v["with-changed"]) ||
     (!v.run && v.timeout !== undefined) ||
@@ -150,7 +164,8 @@ async function main() {
   )
     throw Error("Expected a repository-relative project directory");
   const repo = fs.realpathSync(positionals[0] ?? ".");
-  if (fs.realpathSync(gitText(repo, "rev-parse", "--show-toplevel")) !== repo) throw Error("Expected Git root");
+  if (fs.realpathSync(gitText(repo, "rev-parse", "--show-toplevel")) !== repo)
+    throw Error("Expected Git root");
   const head = revision(repo, v.head ?? "HEAD");
   if (project !== "." && gitText(repo, "cat-file", "-t", head + ":" + project) !== "tree")
     throw Error("Project directory not tracked");
@@ -163,7 +178,12 @@ async function main() {
     console.log(
       v.json
         ? JSON.stringify({ ...common, ...h, executed: false, exit: code })
-        : h.matched + " matched among " + h.compared + " of " + n + " requested first-parent pairs. No tests run.",
+        : h.matched +
+            " matched among " +
+            h.compared +
+            " of " +
+            n +
+            " requested first-parent pairs. No tests run.",
     );
     process.exitCode = code;
     return;
@@ -172,7 +192,10 @@ async function main() {
   const changes = changedPaths(repo, base, head);
   const plan = fileImpact(repo, base, head, changes, project);
   const projections = assess(repo, base, head, plan);
-  const directory = v.rules ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan) : undefined;
+  const directory = v.rules
+    ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan)
+    : undefined;
+  const inferred = v["auto-dirs"] ? addAuto(repo, project, base, head, changes, plan) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
   const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, base) : undefined;
@@ -181,6 +204,7 @@ async function main() {
   const overlap = plan.eligible.filter((f) => done.has(path.posix.relative(project, f)));
   const unchanged = new Set(projections.filter((p) => p.unchanged).map((p) => p.source));
   for (const match of directory?.matches ?? []) unchanged.delete(match.test);
+  for (const test of inferred?.forced ?? []) unchanged.delete(test);
   const extra = plan.eligible.filter((f) => !done.has(path.posix.relative(project, f)));
   const deferred = v.narrow ? extra.filter((f) => unchanged.has(f)) : [];
   const remaining = extra.filter((f) => !v.narrow || !unchanged.has(f));
@@ -203,6 +227,7 @@ async function main() {
     base,
     ...plan,
     ...(directory ? { scope: "direct-and-declared", directory } : {}),
+    ...(inferred ? { scope: "with-inferred-directories", inferred } : {}),
     comparison: list ? "listed" : selected ? "executed" : "none",
     compared_files: done.size,
     overlap,
@@ -247,6 +272,16 @@ async function main() {
     );
     if (deferred.length && !run && !selected) console.log("No tests executed.");
     for (const file of deferred) console.log("Deferred by --narrow: " + file);
+    for (const m of inferred?.evidence ?? [])
+      console.log(
+        m.test +
+          ":" +
+          m.line +
+          " roots " +
+          (m.roots.join(", ") || "unresolved") +
+          " matches " +
+          m.files.length,
+      );
     for (const m of directory?.matches ?? [])
       console.log("Directory rule " + m.rule + ": " + m.files.join(", ") + " -> " + m.test);
     for (const e of plan.evidence)

@@ -188,3 +188,31 @@ positions (starting at one), changed paths and tests under directory.matches. Ru
 A matching rule overrides experimental narrowing. Already selected files still count as overlap.
 Manual entries remain manual. History mode does not accept rules. Keep full checks and only run
 trusted code. The caller supplies these mappings and must verify that they reflect the scanner.
+
+## Discover directory readers
+
+```sh
+codeblast supplement . --base origin/main --project frontend --auto-dirs --json
+```
+
+Use this opt-in flag on a single diff. No directory rule file is required.
+The planner uses the TypeScript parser and lexical bindings on committed test files.
+It follows selected Node filesystem imports, literal paths, local constants,
+loop values and calls to local walkers. It does not execute project code during planning.
+
+Read inferred.evidence for test, revision, scan line, possible roots,
+changed paths under those roots and runner eligibility. An unchanged blob
+appears only once. An empty roots array indicates an unresolved scan.
+inferred.forced lists matching test paths before subtracting native coverage.
+The tool keeps matches out of experimental narrowing. You can combine this
+with --compare-list, or use --run --with-changed on trusted code.
+Review manual entries separately. Use the correct working directory for each
+workspace. The report-only action and history mode do not enable inference.
+
+The analysis treats every descendant as a possible dependency. It does not
+model runtime filters, branch conditions, symlinks or shallow-only traversal.
+Expect extra candidates. Dynamic names, imported helpers, CommonJS requires,
+globs and project-root scans may be missed. The expression evaluator bounds
+depth, evaluation work and alternative values. Even nonempty roots may be
+partial. Keep full checks. For a tighter, reviewed mapping, omit --auto-dirs
+and pass --rules instead. With both flags their candidates are combined.
