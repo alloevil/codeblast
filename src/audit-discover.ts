@@ -6,6 +6,7 @@ export interface Candidate {
   file: string;
   source: string;
   line: number;
+  other_runner?: { module: string; line: number };
   kind: "snapshot" | "file-read";
 }
 
@@ -67,6 +68,20 @@ export function references(source: string, code: string): Candidate[] {
     ts.forEachChild(node, visit);
   }
   visit(tree);
+  for (const stmt of tree.statements) {
+    if (
+      !ts.isImportDeclaration(stmt) ||
+      stmt.importClause?.isTypeOnly ||
+      !ts.isStringLiteral(stmt.moduleSpecifier)
+    )
+      continue;
+    const name = stmt.moduleSpecifier.text;
+    if (["node:test", "bun:test", "@playwright/test", "@jest/globals"].includes(name)) {
+      for (const c of found)
+        c.other_runner = { module: name, line: tree.getLineAndCharacterOfPosition(stmt.getStart(tree)).line + 1 };
+      break;
+    }
+  }
   return found;
 }
 

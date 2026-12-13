@@ -105,6 +105,7 @@ export function crossDirectory(entries: Entry[], candidates: Candidate[]) {
           source: c.source,
           source_line: c.line,
           asset: c.file,
+          other_runner: c.other_runner,
         });
   }
   return findings;

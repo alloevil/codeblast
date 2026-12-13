@@ -240,3 +240,5 @@ Replayed over 50 real commits: 42 stayed silent, 87.5% of the comments posted we
 - Conservative edges over-approximate on purpose (an interface method call fans out to every implementer).
 - Python: file-level; typed calls (`b = Builder(); b.method()`, annotated parameters) are function-level;
   untyped attribute chains fall back to file level and are recorded as blind spots.
+
+In `inspect-ci --json`, `other_runner` gives the module and source line of a recognized alternate test import. Check suite membership before treating a cross-directory pair as a Vitest probe.

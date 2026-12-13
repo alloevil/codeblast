@@ -46,3 +46,10 @@ test("test-local URL and dirname references are relative to the test file", () =
   );
   expect(refs.map((x) => x.file)).toEqual(["src/file.txt", "data/a.txt", "src/b.txt"]);
 });
+test("alternate test runner imports are evidence, not exclusions", () => {
+  const refs = references("a.test.ts", 'import { it } from "node:test";\nreadFileSync("data.txt")');
+  expect(refs[0].other_runner).toEqual({ module: "node:test", line: 1 });
+  expect(
+    references("a.test.ts", '// import "node:test"\nreadFileSync("data.txt")')[0].other_runner,
+  ).toBeUndefined();
+});
