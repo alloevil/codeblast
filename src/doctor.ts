@@ -1,3 +1,4 @@
+import { historicalCI } from "./doctor-ci";
 import { priority, byPriority, replayBudget } from "./doctor-priority";
 import fs from "node:fs";
 import path from "node:path";
@@ -9,7 +10,8 @@ import { fileIndex, gitText, matchAssets, revision } from "./file-impact";
 import { selectionIndex } from "./selection-index";
 import { execute } from "./selection-run";
 
-const usage = `codeblast doctor [repo] [--head REF] [--project DIR] [--limit N] [--reads FILE] [--json]
+const usage = `codeblast doctor [repo] [--head REF] [--project DIR] [--limit N] [--reads FILE] [--ci] [--json]
+  --ci shows historical GitHub Actions trigger hints without changing replay selection.
   Scan recent first-parent changes without running tests. --reads applies to HEAD's parent only.
   --verify [--max-replays N] [--timeout SECONDS] [--budget SECONDS] executes historical code with installed
   dependencies. Only use trusted history in a disposable environment without secrets.
@@ -60,7 +62,7 @@ function count(value: string, max: number) {
 async function main() {
   const { values: v, positionals } = parseArgs({ allowPositionals: true, options: {
     head: { type: "string" }, project: { type: "string" }, limit: { type: "string" },
-    reads: { type: "string" }, verify: { type: "boolean" }, timeout: { type: "string" },
+    ci: { type: "boolean" }, reads: { type: "string" }, verify: { type: "boolean" }, timeout: { type: "string" },
     budget: { type: "string" }, "max-replays": { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
   }});
   if (v.help) return console.log(usage);
@@ -85,6 +87,8 @@ async function main() {
   if (v.verify && !v.project && projects.length > 1) throw Error("Choose --project from " + JSON.stringify(projects));
   const read = fileIndex(repo, project, index);
   let after = read(head);
+  const inspect = historicalCI(repo);
+  const ci: Record<string, ReturnType<typeof inspect>> = {};
   const candidates = [];
   for (let i = 1; i < commits.length; i++) {
     const base = commits[i], tip = commits[i-1], before = read(base);
@@ -95,6 +99,7 @@ async function main() {
       ? applyReads(repo, base, tip, project, v.reads, files, plan, index).evidence : [];
     for (const test of plan.paths) {
       if (before.tracked.get(test) !== after.tracked.get(test)) continue;
+      if (v.ci) ci[tip] ??= inspect(after.tracked);
       const reads = observed.filter(e => e.test === test);
       const direct = plan.evidence.filter(e => e.source === test);
       const directories = dirs.evidence.filter(e => e.test === test && e.files.length);
@@ -125,11 +130,13 @@ async function main() {
   const incomplete = exhausted || truncated || results.some(r => r.verdict === "inconclusive") || (v.verify && !targets.length);
   const exit = incomplete ? 2 : results.some(r => r.verdict === "missed") ? 1 : 0;
   const report = { schema_version: "1", head, project, projects, compared: commits.length-1, truncated,
+    ...(v.ci ? { ci } : {}),
     ...(v.verify ? { budget_seconds: seconds, budget_exhausted: exhausted } : {}),
     candidates, attempted: results.length, unverified: candidates.length-results.length, results, exit };
   if (v.json) console.log(JSON.stringify(report));
   else {
     console.log(`Doctor · ${project} · ${report.compared} changes · ${candidates.length} unchanged reader candidates · ${results.length} attempted`);
+    if (v.ci) console.log("Historical workflow hints only. Job execution and coverage unknown.");
     if (exhausted) console.log("Replay budget exhausted. Remaining candidates were not attempted.");
     if (truncated) console.log("Shallow history: fetch more commits.");
     if (projects.length > 1) console.log("Vitest projects:", JSON.stringify(projects));
@@ -137,7 +144,7 @@ async function main() {
       const e = c.reads[0] ?? c.direct[0] ?? c.directories[0];
       console.log(c.head.slice(0,10), JSON.stringify(c.test) + ":" + e.line,
         "<-", JSON.stringify(c.reads[0]?.file ?? c.direct[0]?.file ?? c.directories[0].files[0]),
-        c.eligible ? c.priority.kind : "manual");
+        c.eligible ? c.priority.kind : "manual", ...(v.ci ? [ci[c.head].scope] : []));
     }
     for (const r of results) console.log(r.verdict, r.head.slice(0,10), JSON.stringify(r.test), r.reason);
     if (!v.verify && targets.length) console.log("Candidates only. On trusted code, rerun with --verify.");

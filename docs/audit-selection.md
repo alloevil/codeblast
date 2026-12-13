@@ -307,6 +307,19 @@ This is a plan with `executed: false`. Review `remaining` and `manual`. It accep
 
 Run `codeblast doctor .` in a Git root. Supply `--head REF` to start at a historical commit and `--limit N` to bound the first-parent walk. The preview reads committed files without loading Vitest or executing the project. It ignores uncommitted edits. A single detected Vitest config directory becomes the default project. For multiple directories, preview scans from the root and verification requires an explicit `--project DIR` (use `.` for root). Config paths are hints. Check that the chosen directory runs the intended suite.
 
+### Historical CI hints
+
+Add `--ci` to inspect the committed GitHub Actions files at each candidate’s head revision. The JSON `ci` object is keyed by commit ID. Each entry lists recognized selection steps with their file, line, working directory, conditions and event hints. Use `inspect-ci --base REF` for an individual revision. These annotations leave candidate order, verification budget and exit codes unchanged.
+
+- `push-only` means all recognized selection steps have a push trigger or a supported push guard. The parser recognizes simple job or step conditions and a positive step check against a job environment flag. Step overrides can invalidate that hint.
+- `pr-trigger` means a selection step belongs to a workflow with a pull request trigger and no recognized push guard on that step. Check paths, other conditions and shard coverage before drawing conclusions.
+- `no-direct-step` means no supported selection step was found. Package scripts and inputs to reusable workflows may still enable incremental testing.
+- `unknown` covers unreadable workflows and ambiguous routing. Review the unreadable paths and matched entries.
+
+These are repository-wide hints. They cannot establish which tests a job actually ran. Shell branches, environment changes in earlier steps, custom scripts, merge ranges and project filters can change the result. Use a trusted report from the same revision to check actual coverage.
+
+### Candidate ordering and replay
+
 Each candidate pairs a change with an unchanged reader. Results prioritize observed file reads, then direct references, then inferred directories, newest first within a group. Within a change and evidence class, prioritize matches containing files outside JS and TS, then a larger share of the test’s statically recognized read paths, then more distinct changed files. Directory filter mismatches reduce the count without removing the candidate. The JSON priority fields report the source of evidence, distinct matches outside JS and TS, matched paths and total paths used in this comparison. This heuristic estimates review order, not failure probability. Use `--json` for full paths, revision IDs and evidence lines. Directory matches can include unrelated files. Dynamic reads can be missed without a snapshot. An optional `--reads FILE` must match the immediate parent of the requested head and the same project. It is never reused for older comparisons.
 
 For trusted history only, use a disposable environment without secrets. Replay executes historical code in fresh checkouts sharing installed dependencies. It does not install dependencies or sandbox the tests. Dependency drift may affect the result.

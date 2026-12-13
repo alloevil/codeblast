@@ -67,6 +67,7 @@ function inspect() {
     e.job,
     e.directory,
     e.mode,
+    e.event_hint,
     ["conditional", "shard", "allow_empty", "config", "other_run", "path_filter"]
       .filter((k) => e[k as keyof typeof e])
       .join(", ") || "—",
@@ -106,7 +107,7 @@ function inspect() {
       "</table></div>";
     writeFileSync(
       v.html,
-      `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Codeblast | CI review</title><style>body{max-width:1150px;margin:5% auto;padding:0 4%;font:16px/1.55 system-ui;background:#f5f8fa;color:#162d41;overflow-wrap:anywhere}h1,th{color:#00665d}div{overflow:auto}table{width:100%;border-collapse:collapse;background:white;text-align:left}td,th{padding:12px;border-bottom:1px solid #dae4e8}td{font:14px/1.5 monospace}h2{margin-top:2em}</style><h1>Codeblast / CI review</h1>${notes.map((t) => "<p>" + esc(t) + "</p>").join("")}<h2>Selection steps</h2>${table(["Workflow", "Job", "Directory", "Mode", "Signals"], rows)}<h2>Test dependencies</h2>${table(["Test", "Asset", "Kind", "Other import", "Scope"], assets)}<h2>Other checks to examine</h2>${table(["Workflow", "Job", "Script", "Enforcement"], checks)}<p>Script names only. Verify each check on the same change before drawing conclusions.</p><p>An alternate runner import warrants checking the active test suite. Review scope marks a file outside a matching step directory. Confirm suite inclusion and independent checks. Other run means another invocation in the step, with no guarantee it runs on success.</p></html>`,
+      `<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Codeblast | CI review</title><style>body{max-width:1150px;margin:5% auto;padding:0 4%;font:16px/1.55 system-ui;background:#f5f8fa;color:#162d41;overflow-wrap:anywhere}h1,th{color:#00665d}div{overflow:auto}table{width:100%;border-collapse:collapse;background:white;text-align:left}td,th{padding:12px;border-bottom:1px solid #dae4e8}td{font:14px/1.5 monospace}h2{margin-top:2em}</style><h1>Codeblast / CI review</h1>${notes.map((t) => "<p>" + esc(t) + "</p>").join("")}<h2>Selection steps</h2>${table(["Workflow", "Job", "Directory", "Mode", "Event hint", "Signals"], rows)}<h2>Test dependencies</h2>${table(["Test", "Asset", "Kind", "Other import", "Scope"], assets)}<h2>Other checks to examine</h2>${table(["Workflow", "Job", "Script", "Enforcement"], checks)}<p>Script names only. Verify each check on the same change before drawing conclusions.</p><p>An alternate runner import warrants checking the active test suite. Review scope marks a file outside a matching step directory. Confirm suite inclusion and independent checks. Other run means another invocation in the step, with no guarantee it runs on success.</p></html>`,
       { flag: "wx" },
     );
   }

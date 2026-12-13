@@ -10,6 +10,8 @@ codeblast doctor . --json
 codeblast doctor . --verify
 ```
 
+Use `codeblast doctor . --ci` to see whether each change’s GitHub Actions workflows contain push-only selection hints or PR triggers. The hints never remove candidates.
+
 [How replay works](docs/audit-selection.md#doctor) · Keep your normal checks enabled.
 
 ## Did the changed run miss a test?

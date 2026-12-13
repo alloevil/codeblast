@@ -10,6 +10,8 @@ codeblast doctor . --json
 codeblast doctor . --verify
 ```
 
+用 `codeblast doctor . --ci` 查看每次变更当时的 GitHub Actions 选测条件。标记只说明工作流中可识别的触发条件，所有候选仍会保留。
+
 [回放机制](docs/audit-selection.md#doctor) · 请保留原有 CI。
 
 ## 增量测试有没有漏跑？

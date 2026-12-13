@@ -263,6 +263,22 @@ try {
   git("rm","dynamic.test.ts");
   commit();
   assert.deepEqual(extra(0,...use).observed.retired,["dynamic.test.ts"]);
+  // Workflow routing belongs to the candidate commit, not today's checkout.
+  const wf = ".github/workflows/check.yml";
+  fs.mkdirSync(path.join(repo, ".github/workflows"), { recursive: true });
+  const yaml = event => "on: " + event + "\njobs:\n  unit:\n    steps:\n      - run: vitest run --changed main\n";
+  save(wf, yaml("push"));
+  git("add", wf);
+  save("options.json", "{}");
+  const pushHead = commit();
+  save(wf, yaml("pull_request"));
+  save("options.json", '{"changed":true}');
+  const prHead = commit();
+  const ci = JSON.parse(command([process.execPath, bin, "doctor", repo, "--ci", "--limit", "2", "--json"]));
+  assert.equal(ci.ci[pushHead].scope, "push-only");
+  assert.equal(ci.ci[prHead].scope, "pr-trigger");
+  assert.equal(ci.ci[prHead].entries[0].line, 5);
+  assert.equal(ci.attempted, 0);
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
