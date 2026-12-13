@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { selectionIndex } from "./selection-index";
 import { reportCoverage } from "./report-coverage";
 import { checkTests, instrument, applyReads, saveSnapshot } from "./runtime-reads";
 import { trackedFiles } from "./audit-discover";
@@ -119,7 +120,7 @@ async function execute(
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 }
-function listPaths(file: string, root: string, repo: string, head: string) {
+function listPaths(file: string, root: string, repo: string, head: string, index: ReturnType<typeof selectionIndex>) {
   const siblings = new Set<string>();
   let tracked: Map<string, string> | undefined;
   const raw = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -132,7 +133,7 @@ function listPaths(file: string, root: string, repo: string, head: string) {
     if (!rel) throw Error("Expected a file in Vitest list");
     if (rel === ".." || rel.startsWith("../")) {
       const sibling = path.relative(repo, path.resolve(root, name)).split(path.sep).join("/");
-      tracked ??= trackedFiles(repo, head);
+      tracked ??= index.files(head);
       if (!tracked.has(sibling)) throw Error("Expected a tracked sibling file inside the repository");
       siblings.add(sibling);
       continue;
@@ -273,6 +274,7 @@ async function main() {
     );
     return;
   }
+  const index = selectionIndex(repo);
   const reported = (() => {
     const file = v["compare-report"];
     if (!file) return;
@@ -280,23 +282,23 @@ async function main() {
     const stat = fs.statSync(file);
     if (!stat.isFile() || stat.size > 64 * 1024 * 1024) throw Error("Invalid Vitest report size");
     const raw = fs.readFileSync(file);
-    const coverage = reportCoverage(JSON.parse(raw.toString("utf8")), repo, project, trackedFiles(repo, head));
+    const coverage = reportCoverage(JSON.parse(raw.toString("utf8")), repo, project, index.files(head));
     const { paths, ...summary } = coverage;
     return { paths, receipt: { head, sha256: createHash("sha256").update(raw).digest("hex"), ...summary } };
   })();
   const changes = changedPaths(repo, base, head);
-  const plan = fileImpact(repo, base, head, changes, project);
-  const projections = assess(repo, base, head, plan);
+  const plan = fileImpact(repo, base, head, changes, project, index);
+  const projections = assess(repo, base, head, plan, index);
   const directory = v.rules
-    ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan)
+    ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan, index)
     : undefined;
-  const inferred = v["auto-dirs"] ? addAuto(repo, project, base, head, changes, plan, !!v.narrow) : undefined;
-  const observed = v.reads ? applyReads(repo, base, head, project, v.reads, changes, plan) : undefined;
+  const inferred = v["auto-dirs"] ? addAuto(repo, project, base, head, changes, plan, !!v.narrow, index) : undefined;
+  const observed = v.reads ? applyReads(repo, base, head, project, v.reads, changes, plan, index) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
   const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, base) : undefined;
   const list = v["compare-list"]
-    ? listPaths(v["compare-list"], path.resolve(repo, project), repo, head)
+    ? listPaths(v["compare-list"], path.resolve(repo, project), repo, head, index)
     : undefined;
   const done = reported?.paths ?? list?.paths ?? new Set(selected?.active ?? []);
   const overlap = plan.eligible.filter((f) => done.has(path.posix.relative(project, f)));

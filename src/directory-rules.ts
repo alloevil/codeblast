@@ -1,6 +1,6 @@
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { trackedFiles } from "./audit-discover";
+import { selectionIndex } from "./selection-index";
 import type { fileImpact } from "./file-impact";
 
 type Rule = { test: string; roots: string[]; extensions?: string[]; excludeNameContains?: string[] };
@@ -60,8 +60,9 @@ export function addRules(
   raw: string,
   changes: string[],
   plan: ReturnType<typeof fileImpact>,
+  index = selectionIndex(repo),
 ) {
-  const result = directoryMatches(raw, project, changes, trackedFiles(repo, head));
+  const result = directoryMatches(raw, project, changes, index.files(head));
   const tests = result.matches.map((m) => m.test);
   plan.paths = [...new Set([...plan.paths, ...tests])].sort();
   plan.eligible = [...new Set([...plan.eligible, ...tests.filter((t) => !plan.manual.includes(t))])].sort();

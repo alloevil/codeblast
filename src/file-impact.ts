@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { references, trackedFiles, type Candidate } from "./audit-discover";
 import { gitBlobs } from "./proc";
+import type { selectionIndex } from "./selection-index";
 import { changedPaths } from "./change-tests";
 
 import { gitText } from "./git-tree";
@@ -8,11 +9,11 @@ export { gitText, revision } from "./git-tree";
 
 type Reader = { refs: Candidate[]; vitest: boolean };
 type Snapshot = { tracked: Map<string, string>; readers: Map<string, Reader> };
-export function fileIndex(repo: string, project = ".") {
+export function fileIndex(repo: string, project = ".", index?: ReturnType<typeof selectionIndex>) {
   const cache = new Map<string, Reader>();
   const prefix = project === "." ? "" : project + "/";
   return (sha: string): Snapshot => {
-    const tracked = trackedFiles(repo, sha),
+    const tracked = index ? index.files(sha) : trackedFiles(repo, sha),
       readers = new Map<string, Reader>();
     const files = [...tracked].filter(
       ([f]) =>
@@ -23,10 +24,8 @@ export function fileIndex(repo: string, project = ".") {
     const pending = files.filter(([f, id]) => !cache.has(id + ":" + f));
     for (let i = 0; i < pending.length; i += 64) {
       const group = pending.slice(i, i + 64);
-      const blobs = gitBlobs(
-        repo,
-        group.map(([, id]) => id),
-      );
+      const ids = group.map(([, id]) => id);
+      const blobs = index ? index.sources(ids) : gitBlobs(repo, ids);
       for (const [j, [f, id]] of group.entries()) {
         const code = blobs[j];
         const refs = /readFile|toMatchFileSnapshot|\\u/.test(code) ? references(f, code, project) : [];
@@ -78,8 +77,8 @@ export function matchAssets(before: Snapshot, after: Snapshot, files: string[]) 
   return { paths, eligible, manual: paths.filter((f) => !eligible.includes(f)), evidence };
 }
 
-export function fileImpact(repo: string, base: string, head: string, files: string[], project = ".") {
-  const read = fileIndex(repo, project);
+export function fileImpact(repo: string, base: string, head: string, files: string[], project = ".", index?: ReturnType<typeof selectionIndex>) {
+  const read = fileIndex(repo, project, index);
   return matchAssets(read(base), read(head), files);
 }
 export function history(repo: string, head: string, count: number, project: string) {

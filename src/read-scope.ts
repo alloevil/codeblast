@@ -1,6 +1,6 @@
 import ts from "typescript";
 import { gitBlobs } from "./proc";
-import { trackedFiles } from "./audit-discover";
+import { selectionIndex } from "./selection-index";
 import type { fileImpact } from "./file-impact";
 
 // Only interpret the small AST forms below. Never run repository expressions.
@@ -183,11 +183,11 @@ export function equivalent(scope: Scope, old: string, current: string) {
     b = value(scope, current);
   return a !== undefined && b !== undefined && Object.is(a, b);
 }
-export function assess(repo: string, base: string, head: string, plan: ReturnType<typeof fileImpact>) {
+export function assess(repo: string, base: string, head: string, plan: ReturnType<typeof fileImpact>, index = selectionIndex(repo)) {
   const findings = [];
   if (!plan.eligible.length) return [];
-  const before = trackedFiles(repo, base),
-    after = trackedFiles(repo, head);
+  const before = index.files(base),
+    after = index.files(head);
   const cache = new Map<string, string>();
   function read(id: string) {
     if (!cache.has(id)) cache.set(id, gitBlobs(repo, [id], true)[0]);

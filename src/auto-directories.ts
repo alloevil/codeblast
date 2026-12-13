@@ -1,8 +1,7 @@
 import { globPatterns, globHit, walkerFilter } from "./scan-patterns";
 import ts from "typescript";
 import { posix as path } from "node:path";
-import { gitBlobs } from "./proc";
-import { trackedFiles } from "./audit-discover";
+import { selectionIndex } from "./selection-index";
 import type { fileImpact } from "./file-impact";
 
 // Bind a single virtual source file. No tsconfig, module resolution or project execution.
@@ -196,15 +195,16 @@ export function addAuto(
   changes: string[],
   plan: ReturnType<typeof fileImpact>,
   narrow = false,
+  index = selectionIndex(repo),
 ) {
-  const current = trackedFiles(repo, head);
+  const current = index.files(head);
   const cache = new Map<string, ReturnType<typeof inferDirectories>>();
   const evidence = [];
   const prefix = project === "." ? "" : project + "/";
   const forced = new Set<string>();
   for (const [revision, files] of [
     ["head", current],
-    ["base", trackedFiles(repo, base)],
+    ["base", index.files(base)],
   ] as const) {
     const entries = [...files].filter(
       ([f]) =>
@@ -215,10 +215,7 @@ export function addAuto(
     );
     for (let i = 0; i < entries.length; i += 64) {
       const part = entries.slice(i, i + 64).filter(([f, id]) => !cache.has(id + ":" + f));
-      const sources = gitBlobs(
-        repo,
-        part.map(([, id]) => id),
-      );
+      const sources = index.sources(part.map(([, id]) => id));
       for (const [j, [f, id]] of part.entries()) {
         const code = sources[j];
         const result = /readdir|glob/.test(code)
