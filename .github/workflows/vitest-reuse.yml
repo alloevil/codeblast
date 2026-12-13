@@ -1,0 +1,92 @@
+name: Vitest artifact reuse
+on:
+  pull_request:
+    paths:
+      - actions/vitest/**
+      - eval/vitest-action-*.sh
+      - src/report-coverage.ts
+      - src/supplement.ts
+      - .github/workflows/vitest-reuse.yml
+  push:
+    branches: [main]
+    paths:
+      - actions/vitest/**
+      - eval/vitest-action-*.sh
+      - src/report-coverage.ts
+      - src/supplement.ts
+      - .github/workflows/vitest-reuse.yml
+permissions:
+  contents: read
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      matrix:
+        include:
+          - shard: 1
+            file: left.test.ts
+          - shard: 2
+            file: right.test.ts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: tool
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: |
+          npm ci --prefix tool/eval/selection --ignore-scripts --no-audit --no-fund
+          bash tool/eval/vitest-action-fixture.sh
+      - uses: ./tool/actions/vitest
+        with:
+          mode: prepare
+          project: web
+          shards: 2
+          shard: ${{ matrix.shard }}
+      - id: tests
+        working-directory: web
+        env:
+          TEST_FILE: ${{ matrix.file }}
+        run: node node_modules/vitest/vitest.mjs run "$TEST_FILE" --reporter=default --reporter=json --outputFile.json="$CODEBLAST_REPORT"
+      - uses: ./tool/actions/vitest
+        with:
+          mode: publish
+          outcome: ${{ steps.tests.outcome }}
+  consume:
+    needs: produce
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: tool
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - run: |
+          npm ci --prefix tool/eval/selection --ignore-scripts --no-audit --no-fund
+          bash tool/eval/vitest-action-fixture.sh
+      - id: reuse
+        uses: ./tool/actions/vitest
+        with:
+          mode: run
+          base: HEAD^
+          project: web
+          shards: 2
+      - name: Assert that only the missing reader ran
+        env:
+          RECEIPT: ${{ steps.reuse.outputs.report }}
+        run: |
+          node - <<'NODE'
+          const d = require(process.env.RECEIPT);
+          const assert = require('node:assert/strict');
+          assert.deepEqual(d.overlap, ['web/left.test.ts', 'web/right.test.ts']);
+          assert.deepEqual(d.run.files, ['extra.test.ts']);
+          assert.equal(d.status, 'passed');
+          NODE
+      - name: Check missing, stale and failed reports locally
+        working-directory: tool
+        run: bash eval/vitest-action-smoke.sh

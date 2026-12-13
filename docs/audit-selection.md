@@ -286,6 +286,8 @@ On a successful run, Codeblast keeps reads only for fully passing tracked test m
 
 ## Compare a completed run
 
+For trusted GitHub Actions workflows, [automate report collection](../actions/vitest/README.md) from successful jobs in the same run attempt. The following CLI flow also works locally.
+
 When an existing Vitest job succeeds, pass its JSON reporter output and the full Git commit recorded at run time. The following example uses the default console reporter alongside JSON. Preserve all of your existing options, checks and reporters. Run only trusted code in an isolated environment.
 
 ```sh

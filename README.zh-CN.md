@@ -2,6 +2,8 @@
 
 ## 复用已通过的 Vitest 结果
 
+GitHub Actions 用户可以[自动汇总 Vitest 分片报告](actions/vitest/README.md)。在原测试前后分别添加 `prepare` 和 `publish`，下游任务用 `plan` 查看缺口。确认运行环境可信且依赖齐全后，用 `run` 补测。
+
 确认每份报告来自同一提交、同一配置且成功退出的可信任务。Vitest JSON 本身无法证明提交来源。保留原有 CI，避免使用按用例名筛选的报告。
 
 ```sh
