@@ -1,7 +1,6 @@
 import { execute } from "./selection-run";
-import { createHash } from "node:crypto";
 import { selectionIndex } from "./selection-index";
-import { reportCoverage } from "./report-coverage";
+import { readReports } from "./report-coverage";
 import { checkTests, applyReads, saveSnapshot } from "./runtime-reads";
 import { trackedFiles } from "./audit-discover";
 import { addAuto } from "./auto-directories";
@@ -13,7 +12,7 @@ import { fileImpact, gitText, history, revision } from "./file-impact";
 import { assess } from "./read-scope";
 import { changedPaths } from "./change-tests";
 
-const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json | --compare-report result.json --report-head SHA] [--json]
+const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json | --compare-report result.json ... --report-head SHA [--report-root DIR]] [--json]
 codeblast supplement [repo] --base REF --record-reads NEW_FILE --test PATH [--test PATH] --run [--project DIR] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
@@ -22,7 +21,9 @@ Add direct file readers to your existing checks. Never use this to skip other te
 --reads adds tests observed reading changed files at that exact base and project.
 --auto-dirs adds possible directory readers without loading a rules file.
 --compare-list reads Vitest list --filesOnly --json for planning only.
---compare-report uses only fully passing files from trusted Vitest JSON. Supply the full run SHA.
+--compare-report uses only fully passing files from trusted Vitest JSON. Repeat for disjoint shards with one full run SHA.
+--report-root specifies the absolute repository root on the reporting runner.
+With reports, --run executes only remaining readers. Do not use --with-changed.
 Only --run executes tests, in a fresh checkout sharing installed dependencies.
 Use trusted repositories and a disposable environment. Working tree edits are ignored.
 0 = plan, no matches or passed. 1 = test failure. 2 = incomplete or invalid.`;
@@ -61,8 +62,9 @@ async function main() {
       rules: { type: "string" },
       narrow: { type: "boolean" },
       "compare-list": { type: "string" },
-      "compare-report": { type: "string" },
-      "report-head": { type: "string" },
+      "compare-report": { type: "string", multiple: true },
+      "report-root": { type: "string", multiple: true },
+      "report-head": { type: "string", multiple: true },
       base: { type: "string" },
       head: { type: "string" },
       project: { type: "string" },
@@ -100,9 +102,9 @@ async function main() {
     (v.history !== undefined && (v.run || v.narrow || v["auto-dirs"])) ||
     (v["compare-list"] !== undefined && (!v["compare-list"] || v.run || v.history !== undefined)) ||
     (!v.run && v["with-changed"]) ||
-    ((v["compare-report"] !== undefined || v["report-head"] !== undefined) &&
-      (!v["compare-report"] || !v["report-head"] || v["compare-list"] !== undefined ||
-       v.run || v.history !== undefined || v.narrow)) ||
+    ((v["compare-report"] !== undefined || v["report-head"] !== undefined || v["report-root"] !== undefined) &&
+      (!v["compare-report"] || v["report-head"]?.length !== 1 || (v["report-root"]?.length ?? 0) > 1 || v["compare-list"] !== undefined ||
+       v["with-changed"] || v["record-reads"] !== undefined || v.history !== undefined || v.narrow)) ||
     (!v.run && v.timeout !== undefined) ||
     !Number.isInteger(timeout) ||
     timeout < 1 ||
@@ -183,15 +185,10 @@ async function main() {
   }
   const index = selectionIndex(repo);
   const reported = (() => {
-    const file = v["compare-report"];
-    if (!file) return;
-    if (v["report-head"] !== head) throw Error("Report SHA must match the full candidate commit");
-    const stat = fs.statSync(file);
-    if (!stat.isFile() || stat.size > 64 * 1024 * 1024) throw Error("Invalid Vitest report size");
-    const raw = fs.readFileSync(file);
-    const coverage = reportCoverage(JSON.parse(raw.toString("utf8")), repo, project, index.files(head));
-    const { paths, ...summary } = coverage;
-    return { paths, receipt: { head, sha256: createHash("sha256").update(raw).digest("hex"), ...summary } };
+    const files = v["compare-report"];
+    if (!files) return;
+    if (v["report-head"]?.[0] !== head) throw Error("Report SHA must match the full candidate commit");
+    return readReports(files, head, v["report-root"]?.[0] ?? repo, project, index.files(head));
   })();
   const changes = changedPaths(repo, base, head);
   const plan = fileImpact(repo, base, head, changes, project, index);
@@ -229,7 +226,9 @@ async function main() {
           ? "deferred"
           : !plan.paths.length
             ? "no-match"
-            : "planned";
+            : reported && v.run && overlap.length && !remaining.length
+              ? "covered"
+              : "planned";
   const result = {
     ...common,
     base,
@@ -284,7 +283,7 @@ async function main() {
     if (reported)
       console.log("Vitest report " + reported.receipt.sha256 + " at " + head +
         " · " + reported.receipt.inactive.length + " incomplete · " +
-        reported.receipt.siblings.length + " outside the project. No tests executed.");
+        reported.receipt.siblings.length + " outside the project." + (run ? "" : " No tests executed."));
     if (list?.siblings.length)
       console.log(list.siblings.length + " listed files outside this project are reported separately.");
     if (deferred.length && !run && !selected) console.log("No tests executed.");

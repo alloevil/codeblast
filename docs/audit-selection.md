@@ -301,7 +301,21 @@ Use a fresh artifact from the same project and checkout. The JSON cannot authent
 
 `comparison: reported` means only tracked, fully passing in-project files with assertions count toward `overlap`. `report.inactive` lists empty, skipped and partially skipped files excluded from coverage. `report.siblings` lists tracked files outside the project. Both use repository-relative paths. `report.passed` and `report.skipped` count assertions across the supplied report. Duplicate module paths, untracked paths, inconsistent counts and failures invalidate the comparison. A name filter can hide tests entirely, so only supply jobs without test-name filtering.
 
-This is a plan with `executed: false`. Review `remaining` and `manual`. It accepts `--reads` and directory inference. It cannot be combined with `--compare-list`, `--run`, `--history` or `--narrow`. Keep independent checks enabled.
+Without `--run`, review the plan with `executed: false`. To supplement a sharded job, wait for all required jobs to succeed. Collect fresh reports from disjoint file shards of the same suite, configuration and tested commit. Verify each artifact against the producing job before passing one shared SHA. Never combine retries or matrix variants. A missing artifact cannot prove its job succeeded.
+
+```sh
+codeblast supplement . --base "$base" --head "$tested_sha" --auto-dirs \
+  --compare-report "$left" --compare-report "$right" \
+  --report-head "$tested_sha" --report-root "$producer_git_root" --run --json
+```
+
+Omit `--report-root` when checkout locations agree. Otherwise supply the absolute Git root recorded by the producers, using the same path style as the consumer. All reports must share that root. Codeblast resolves paths under it and checks repository-relative names against the candidate tree. It never guesses a prefix or loads files from the producer checkout.
+
+Each entry in `report.artifacts` is the SHA-256 digest of a raw input in argument order. For a single input `report.sha256` remains its digest. For multiple inputs it hashes the UTF-8 bytes of `JSON.stringify(report.artifacts)`. Counts span all inputs. Duplicate digests, repeated normalized files (including skipped or sibling files), invalid shards and oversized sets stop execution with exit code 2. The limits are 64 reports and 64 MiB total.
+
+With `--run`, Codeblast passes only `remaining` to Vitest in a fresh checkout with installed dependencies. Check `run.additional` for extra matches from Vitest file filters. If every eligible reader is covered and none needs manual review, `status: covered` and `executed: false` indicate no new run. An empty selection remains `no-match`. Review `manual` and `run.missing_or_inactive`. Neither reuse nor a successful supplement establishes the overall CI verdict. Keep independent checks enabled.
+
+Reports work with `--reads`, directory rules and inference. They exclude `--compare-list`, `--with-changed`, `--record-reads`, `--history` and `--narrow`.
 
 ## Doctor
 

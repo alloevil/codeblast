@@ -156,7 +156,13 @@ try {
   assert.equal(fromReport.executed, false);
   assert.equal(fromReport.report.head, candidate);
   assert.equal(fromReport.report.sha256.length, 64);
-  for (const flag of [["--run"], ["--compare-list", file], ["--narrow"]])
+  const reuse = extra(0, ...reportArgs, "--run");
+  assert.equal(reuse.status, "covered");
+  assert.equal(reuse.executed, false);
+  assert.equal(reuse.ci_verdict, "unknown");
+  assert.deepEqual(reuse.report.artifacts, [fromReport.report.sha256]);
+  for (const flag of [["--run", "--with-changed"], ["--compare-report", file],
+    ["--report-head", candidate], ["--report-root", "."], ["--compare-list", file], ["--narrow"]])
     assert.equal(extra(2, ...reportArgs, ...flag).status, "error");
   assert.equal(extra(2, ...reportArgs.slice(0, -1), configBase).status, "error");
   assert.equal(extra(2, ...reportArgs.slice(0, -2)).status, "error");
@@ -279,6 +285,46 @@ try {
   assert.equal(ci.ci[prHead].scope, "pr-trigger");
   assert.equal(ci.ci[prHead].entries[0].line, 5);
   assert.equal(ci.attempted, 0);
+  // Two real Vitest outputs from one commit. One shard leaves a reader to run.
+  save("sharded.txt", "before");
+  for (const name of ["left", "right"]) {
+    save(name + ".test.ts",
+      "import {test,expect} from 'vitest';import {readFileSync} from 'node:fs';test('read',()=>expect(readFileSync('sharded.txt','utf8')).toBe('after'))");
+  }
+  git("add", "left.test.ts", "right.test.ts", "sharded.txt");
+  const shardBase = commit();
+  save("sharded.txt", "after");
+  const shardHead = commit();
+  const [left, right] = ["left", "right"].map(name => {
+    const output = path.join(tmp, name + ".json");
+    command([process.execPath, path.join(pkg, "node_modules/vitest/vitest.mjs"),
+      "run", name + ".test.ts", "--reporter=json", "--outputFile=" + output]);
+    return output;
+  });
+  const one = ["--base", shardBase, "--report-head", shardHead, "--compare-report", left, "--run"];
+  const partial = extra(0, ...one);
+  assert.deepEqual(partial.overlap, ["left.test.ts"]);
+  assert.deepEqual(partial.run.files, ["right.test.ts"]);
+  assert.equal(partial.selected, undefined);
+  const both = [...one, "--compare-report", right];
+  const all = extra(0, ...both);
+  assert.equal(all.status, "covered");
+  assert.equal(all.executed, false);
+  assert.equal(all.report.passed, 2);
+  assert.equal(all.report.artifacts.length, 2);
+  assert.deepEqual(all.overlap, ["left.test.ts", "right.test.ts"]);
+  const conflicting = JSON.parse(fs.readFileSync(right, "utf8"));
+  conflicting.testResults[0].name = "./left.test.ts";
+  fs.writeFileSync(right, JSON.stringify(conflicting));
+  assert.match(extra(2, ...both).error, /Overlapping/);
+  fs.writeFileSync(right, "{}");
+  assert.equal(extra(2, ...both).status, "error");
+  const relocatedReport = JSON.parse(fs.readFileSync(left, "utf8"));
+  const oldRoot = path.join(tmp, "other-runner");
+  relocatedReport.testResults[0].name = path.join(oldRoot, "left.test.ts");
+  fs.writeFileSync(left, JSON.stringify(relocatedReport));
+  assert.equal(extra(2, ...one).status, "error");
+  assert.deepEqual(extra(0, ...one.slice(0, -1), "--report-root", oldRoot).remaining, ["right.test.ts"]);
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { reportCoverage } from "../src/report-coverage";
+import { readReports, reportCoverage } from "../src/report-coverage";
+import fs from "node:fs";
+import os from "node:os";
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 const root = path.resolve("fixture");
@@ -30,4 +33,33 @@ test("reject failed, duplicate, inconsistent and foreign results", () => {
 test("a successful empty report contributes no overlap", () => {
   const result = coverage({...report,testResults:[],numTotalTests:0,numPassedTests:0});
   expect(result.paths.size).toBe(0);
+});
+
+test("disjoint shards preserve digests, project scope and partial skips", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeblast-reports-"));
+  try {
+    const files = ["first", "second"].map(name => path.join(tmp, name));
+    const read = () => readReports(files, "head", root, "ui", tracked);
+    fs.writeFileSync(files[0], JSON.stringify(report));
+    const next = (name: string) => fs.writeFileSync(files[1], JSON.stringify({
+      ...report, numTotalTests: 1, numPassedTests: 1, testResults: [row(name, "passed")],
+    }));
+    for (const name of ["./mixed.ts", "../lib/other.ts", "empty.ts", "./ok.ts"]) {
+      next(name);
+      expect(read).toThrow("Overlapping");
+    }
+    next("new.ts");
+    const result = readReports(files, "head", root, "ui", new Map([...tracked, ["ui/new.ts", "blob"]]));
+    expect([...result.paths].sort()).toEqual(["new.ts", "ok.ts"]);
+    const artifacts = files.map(f => createHash("sha256").update(fs.readFileSync(f)).digest("hex"));
+    expect(result.receipt).toEqual({
+      head: "head", artifacts, passed: 4, skipped: 1, inactive: ["ui/empty.ts", "ui/mixed.ts"],
+      siblings: ["lib/other.ts"], sha256: createHash("sha256").update(JSON.stringify(artifacts)).digest("hex"),
+    });
+    fs.truncateSync(files[1], 64 * 1024 * 1024);
+    expect(read).toThrow("size");
+    expect(() => readReports(Array(65).fill(files[0]), "head", root, "ui", tracked)).toThrow("64");
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

@@ -1,5 +1,15 @@
 **codeblast** 是面向 TypeScript monorepo 和 AI coding agent 的合并前变更安全检查器：告诉你该看哪里、该跑哪些测试，以及图谱是否完整。
 
+## 复用已通过的 Vitest 结果
+
+确认每份报告来自同一提交、同一配置且成功退出的可信任务。Vitest JSON 本身无法证明提交来源。保留原有 CI，避免使用按用例名筛选的报告。
+
+```sh
+codeblast supplement . --base origin/main --compare-report "$left" --compare-report "$right" --report-head "$tested_sha" --run --json
+```
+
+每个分片的测试文件应互不重叠。去掉 `--run` 可预览计划。补跑时只向 Vitest 传入 `remaining` 中的文件，全部覆盖时返回 `covered` 和 `executed: false`。跨工作目录复用时，用 `--report-root` 指定生成报告时的 Git 根目录。[使用说明](docs/audit-selection.md#compare-a-completed-run)
+
 ## 检查历史提交中的漏测
 
 使用源码构建的 CLI，在 Git 根目录执行 `codeblast doctor .`。默认只读已提交的历史，查找测试本身未变、读取的文件或目录发生变化的情况。结果是待验证的候选。
