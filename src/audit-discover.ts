@@ -26,6 +26,7 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
       const snapshot = name === "toMatchFileSnapshot";
       let local = snapshot;
       let arg = input;
+      let relative: string | undefined;
       if (
         !snapshot &&
         input &&
@@ -43,11 +44,22 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
         input &&
         ts.isCallExpression(input) &&
         /^(path\.)?(join|resolve)$/.test(input.expression.getText(tree)) &&
-        input.arguments.length === 2 &&
+        input.arguments.length >= 2 &&
         input.arguments[0].getText(tree) === "__dirname"
       ) {
-        arg = input.arguments[1];
-        local = true;
+        // Only fold complete literal paths. A partial prefix can point at
+        // an unrelated tracked file, especially for resolve() with an absolute tail.
+        const parts = input.arguments.slice(1);
+        if (
+          parts.every(
+            (p): p is ts.StringLiteralLike =>
+              ts.isStringLiteralLike(p) && !!p.text && !/^(?:[/]|[a-z]:)|[\\\0]/i.test(p.text),
+          )
+        ) {
+          arg = parts[0];
+          relative = parts.map((part) => part.text).join("/");
+          local = true;
+        }
       }
       if (
         arg &&
@@ -57,7 +69,7 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
         !arg.text.includes("\\")
       ) {
         if (snapshot || name === "readFileSync" || name === "readFile") {
-          const file = path.posix.normalize(path.posix.join(local ? path.posix.dirname(source) : cwd, arg.text));
+          const file = path.posix.normalize(path.posix.join(local ? path.posix.dirname(source) : cwd, relative ?? arg.text));
           if (!file.startsWith("../") && file !== ".." && file !== source) {
             const line = tree.getLineAndCharacterOfPosition(arg.getStart(tree)).line + 1;
             found.push({ file, source, line, kind: snapshot ? "snapshot" : "file-read" });

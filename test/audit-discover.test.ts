@@ -53,3 +53,34 @@ test("alternate test runner imports are evidence, not exclusions", () => {
     references("a.test.ts", '// import "node:test"\nreadFileSync("data.txt")')[0].other_runner,
   ).toBeUndefined();
 });
+test("literal dirname paths compose all segments from the suite directory", () => {
+  const refs = references(
+    "frontend/src/styles/a.test.ts",
+    [
+      "readFileSync(",
+      '  join(__dirname, "..", "..", "index.html"), "utf-8");',
+      'fs.readFile(path.resolve(__dirname, "..", "fixtures", "item.json"));',
+      'readFile(resolve(__dirname, "a", "../b", `file.txt`));',
+    ].join("\n"),
+    "frontend",
+  );
+  expect(refs.map(({ file, line }) => [file, line])).toEqual([
+    ["frontend/index.html", 2],
+    ["frontend/src/fixtures/item.json", 3],
+    ["frontend/src/styles/b/file.txt", 4],
+  ]);
+});
+test("do not fold a prefix when any path component is unsupported", () => {
+  const refs = references(
+    "ui/test/a.test.ts",
+    [
+      'readFileSync(join(__dirname, "../file", dynamic));',
+      'readFileSync(resolve(__dirname, "a", "/absolute"));',
+      'readFileSync(path.join(__dirname, "..", "..", "..", "outside"));',
+      'readFileSync(join(__dirname, "a", "C:/root"));',
+      'readFileSync(resolve(__dirname, "a", "..\\\\b"));',
+      'readFileSync(join(__dirname, "a", ...parts));',
+    ].join("\n"),
+  );
+  expect(refs).toEqual([]);
+});
