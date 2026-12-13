@@ -13,12 +13,13 @@ import { assess } from "./read-scope";
 import { changedPaths } from "./change-tests";
 
 const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json | --compare-report result.json ... --report-head SHA [--report-root DIR]] [--json]
-codeblast supplement [repo] --base REF --record-reads NEW_FILE --test PATH [--test PATH] --run [--project DIR] [--json]
+codeblast supplement [repo] --base REF --record-reads NEW_FILE [--record-dirs] --test PATH [--test PATH] --run [--project DIR] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
 --narrow is experimental. Omit supplemental files whose recognized slice is unchanged.
 --record-reads runs explicitly named project-relative tests at base and creates a new file.
---reads adds tests observed reading changed files at that exact base and project.
+--record-dirs also records successful directory listings below the repository root.
+--reads adds observed readers at the exact base and project, including directory descendants.
 --auto-dirs adds possible directory readers without loading a rules file.
 --compare-list reads Vitest list --filesOnly --json for planning only.
 --compare-report uses only fully passing files from trusted Vitest JSON. Repeat for disjoint shards with one full run SHA.
@@ -56,6 +57,7 @@ async function main() {
     allowPositionals: true,
     options: {
       "record-reads": { type: "string" },
+      "record-dirs": { type: "boolean" },
       test: { type: "string", multiple: true },
       reads: { type: "string" },
       "auto-dirs": { type: "boolean" },
@@ -85,7 +87,7 @@ async function main() {
   if (
     positionals.length > 1 ||
     (v.reads !== undefined && (!v.reads || !v.base)) ||
-    (v.test !== undefined && !v["record-reads"]) ||
+    ((v.test !== undefined || v["record-dirs"]) && !v["record-reads"]) ||
     (v["record-reads"] !== undefined &&
       (!v["record-reads"] ||
         !v.run ||
@@ -148,7 +150,7 @@ async function main() {
     const tracked = trackedFiles(repo, base);
     const tests = v.test!.map((t) => (project === "." ? t : project + "/" + t)).sort();
     checkTests(tests, project, tracked);
-    const { edges, ...result } = await execute(repo, base, project, tests, timeout, { tracking: tracked });
+    const { edges, ...result } = await execute(repo, base, project, tests, timeout, { tracking: tracked, recordDirs: v["record-dirs"] });
     if (
       !edges ||
       result.exit ||
@@ -163,7 +165,7 @@ async function main() {
     if (!edges.length) throw Error("No attributable tracked reads. No baseline written.");
     saveSnapshot(
       destination,
-      { format: "codeblast-reads-v1", project, base, vitest: result.version, tests, edges },
+      { format: v["record-dirs"] ? "codeblast-reads-v2" : "codeblast-reads-v1", project, base, vitest: result.version, tests, edges },
       tracked,
     );
     console.log(
@@ -313,10 +315,10 @@ async function main() {
     if (observed?.new_files.length)
       console.log(
         observed.new_files.length +
-          " new project files have no base read history. Check --auto-dirs and keep full checks.",
+          " new project files lack exact file reads at base. Check --auto-dirs and keep full checks.",
       );
     for (const e of observed?.evidence ?? [])
-      console.log(e.file + " -> " + e.test + ":" + e.line + " (observed at base)");
+      console.log(e.file + " -> " + e.test + ":" + e.line + (e.directory ? " (directory listed at base: " + e.directory + ")" : " (observed at base)"));
     for (const m of directory?.matches ?? [])
       console.log("Directory rule " + m.rule + ": " + m.files.join(", ") + " -> " + m.test);
     for (const e of plan.evidence)

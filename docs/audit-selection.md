@@ -280,9 +280,35 @@ codeblast supplement . --base "$base" --project frontend --head HEAD \
 
 The destination must be new. Recording requires a successful run of exactly the named files without skips and at least one attributable read. The result includes `recorded_edges`, `without_reads` and `run`. Keep the snapshot private. It contains commit, project, Vitest version, repository-relative paths, methods and stack line numbers. It omits file contents and full stacks. Lines can reflect transformed code. Never accept an untrusted snapshot. The base and project are checked but the producer and dependency environment are not authenticated.
 
-Only successful Node file reads through sync, callback and promise readFile APIs with an identifiable test frame and tracked path are observed. Streams, file descriptors, missing files, native code, deep stacks and paths hidden behind asynchronous boundaries may be missed. Imported modules and helpers can also produce incidental reads. A hit means the test read a file at base. It says nothing about which part mattered.
+By default, only successful Node file reads through sync, callback and promise readFile APIs with an identifiable test frame and tracked path are observed. Streams, file descriptors, missing files, native code, deep stacks and paths hidden behind asynchronous boundaries may be missed. Imported modules and helpers can also produce incidental reads. A hit means the test read a file at base. It says nothing about which part mattered.
 
 In a plan, `observed.evidence` contains test, base line, method and changed path. `matched` counts distinct readers as a list. `added` lists candidates beyond the other enabled analyses before comparison with Vitest. Previously unseen tests with changed source go to manual review. Deleted tests appear in `retired`. `new_files` flags new tracked project files with no possible base history. Keep directory discovery and ordinary CI for those. Observed matches prevent experimental slice deferral. Missing observations never remove tests. Use `--compare-list` for a dry comparison or `--run --with-changed` on trusted code to establish execution. A list alone cannot confirm execution.
+
+### Observe directory listings through helpers
+
+When a named test discovers files through a helper, add `--record-dirs` to
+`supplement --record-reads`. Use a fresh file in a disposable environment.
+
+```sh
+codeblast supplement . --base origin/main --test test/search.test.ts --record-reads listings.json --record-dirs --run --json
+codeblast supplement . --base origin/main --reads listings.json --auto-dirs --json
+```
+
+This opts into a `codeblast-reads-v2` baseline. The normal recording path,
+capture command and Vitest reporter still write file-only `codeblast-reads-v1`
+snapshots. Both versions can be used with `supplement --reads` and
+`doctor --reads` on this build. Older builds reject the new format.
+
+A successful Node `readdirSync`, `readdir` or `promises.readdir` can be
+attributed to a named test on the stack. A listing edge stores the directory
+in `file`, without entry names or contents. Only non-root directories
+containing a tracked regular file at base qualify. A change anywhere below
+that directory can add the test, including new files, removed files and
+both sides of moves. In `observed.evidence`, `directory` names the listing
+and `file` gives one example changed descendant per edge. This can include
+paths the test never opened. Watch for extra work from filters, unrelated
+edits and shallow listings. Native code, alternate APIs and asynchronous
+boundaries can hide reads. Keep full checks and explicit rules where needed.
 
 ## Capture during a Vitest run
 

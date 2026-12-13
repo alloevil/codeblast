@@ -447,6 +447,50 @@ try {
     assert.deepEqual(result.runs.direct, result.runs.repeat);
     assert.deepEqual(result.runs.baseline, result.runs.restored);
   }
+  // Separate helper module with a deeper stack than Error.stackTraceLimit.
+  fs.mkdirSync(path.join(repo, "catalog"));
+  save("catalog/initial.txt", "never serialize this value");
+  save("listing.ts", `
+    import { readdirSync, readdir } from "node:fs";
+    import { readdir as list } from "node:fs/promises";
+    import { promisify } from "node:util";
+    export function inspect(dir, depth) {
+      if (depth) return inspect(dir, depth - 1);
+      return [readdirSync(dir), promisify(readdir)(dir), list(dir)];
+    }
+  `);
+  save("catalog.test.ts", `
+    import { test, expect } from "vitest";
+    import { inspect } from "./listing";
+    import { readdirSync } from "node:fs";
+    test("only the original entry", async () => {
+      readdirSync(".");
+      try { readdirSync("missing") } catch {}
+      const dir = new URL("./catalog", import.meta.url);
+      for (const names of await Promise.all(inspect(dir, 15)))
+        expect(names).toEqual(["initial.txt"]);
+    });
+  `);
+  git("add", "catalog", "catalog.test.ts", "listing.ts");
+  const catalogBase = commit();
+  const listings = path.join(tmp, "directories.json");
+  const record = ["--base", catalogBase, "--record-reads", listings, "--test", "catalog.test.ts", "--run"];
+  reject("--base", catalogBase, "--record-dirs");
+  reject(...record);
+  assert.equal(fs.existsSync(listings), false);
+  extra(0, ...record, "--record-dirs");
+  const rawListings = fs.readFileSync(listings, "utf8");
+  const captured = JSON.parse(rawListings);
+  assert.equal(captured.format, "codeblast-reads-v2");
+  assert.ok(!rawListings.includes("initial.txt") && !rawListings.includes(tmp));
+  assert.deepEqual(captured.edges.map(e => e.method).sort(), ["promises.readdir", "readdir", "readdirSync"]);
+  assert.ok(captured.edges.every(e => e.file === "catalog" && e.test === "catalog.test.ts" && e.line > 0));
+  save("catalog/extra.txt", "extra");
+  git("add", "catalog");
+  commit();
+  const replay = extra(1, "--base", catalogBase, "--reads", listings, "--run", "--narrow");
+  assert.deepEqual(replay.run.failed, ["catalog.test.ts"]);
+  assert.ok(replay.observed.evidence.every(e => e.file === "catalog/extra.txt" && e.directory === "catalog"));
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -59,6 +59,8 @@ codeblast capture . --project frontend --run --out ../reads.json --json
 
 On a later change, use `codeblast supplement . --project frontend --base origin/main --reads ../reads.json --auto-dirs` if the recorded revision is still the exact base. See [capture](docs/audit-selection.md#capture-during-a-vitest-run) for filters, report fields and limits.
 
+When a helper scans a directory, add `--record-dirs` to the trusted recording command below. Inspect `observed.evidence[].directory` for a [listing that led to a candidate](docs/audit-selection.md#observe-directory-listings-through-helpers). Changes below a listed directory can include unrelated files.
+
 For a separate baseline with explicitly named tests, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
 
 ```sh
