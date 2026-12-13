@@ -201,6 +201,33 @@ describe("extract (integration-lite)", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  test("import.meta.glob handles exact files and exclusions without walking a file as a directory", () => {
+    const dir = path.join(root, "src", "posts");
+    const user = path.join(root, "src", "blog.ts");
+    fs.mkdirSync(dir, { recursive: true });
+    try {
+      for (const name of ["post.md", "README.md", "extra.txt"]) fs.writeFileSync(path.join(dir, name), name);
+      fs.writeFileSync(user, [
+        'const posts = import.meta.glob(["./posts/*.md", "!./posts/README.md"]);',
+        'const extra = import.meta.glob("./posts/extra.txt");',
+        'const missing = import.meta.glob("./posts/missing.txt");',
+        'const directory = import.meta.glob("./posts");',
+        'const prefixed = import.meta.glob("./posts/post*.md");',
+      ].join("\n"));
+      const extractor = new Extractor(path.join(root, "tsconfig.json"), root);
+      const source = extractor.sourceFiles().find((file) => extractor.rel(file.fileName) === "src/blog.ts");
+      const imports = extractor.extractFile(source!).edges.filter((edge) => edge.kind === "imports");
+      expect(imports.map(({ dst, line, confidence }) => [dst, line, confidence])).toEqual([
+        ["src/posts/post.md", 1, "conservative"],
+        ["src/posts/extra.txt", 2, "conservative"],
+        ["src/posts/post.md", 5, "conservative"],
+      ]);
+    } finally {
+      fs.rmSync(user, { force: true });
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("literal package subpath import resolves to workspace source when package is unlinked", () => {
     const subpath = path.join(root, "packages/core/src/subpath.ts");
     fs.writeFileSync(subpath, "export const core = 1;\n");
