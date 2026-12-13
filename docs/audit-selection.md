@@ -154,7 +154,7 @@ With `--compare-list`, tracked sibling files within the repository appear in `li
 
 The list must be a JSON array of objects with a file property. Relative paths are project-relative. The caller is responsible for the revision, directory, shard coverage and project configuration. A list shows scheduling intent. It cannot confirm execution. Codeblast rejects this option with execution and history flags. Vitest list itself loads the project's configuration. Never run it on untrusted inputs with secrets.
 
-The report distinguishes `listed`, `executed` and `none` in `comparison`. Check `compared_files` and `overlap` before sizing the additional work. `timing_ms` measures analysis, selected run, supplemental run and total inside the command. The run phases include checkout setup and report processing. Timing omits process startup and can vary with host load.
+The report distinguishes `listed`, `reported`, `executed` and `none` in `comparison`. Check `compared_files` and `overlap` before sizing the additional work. `timing_ms` measures analysis, selected run, supplemental run and total inside the command. The run phases include checkout setup and report processing. Timing omits process startup and can vary with host load.
 
 By default, the entire file counts as a dependency. `projections` adds advisory comparisons with source lines, blob IDs and an unchanged flag. The opt-in `--narrow` experiment defers only extra files with a recognized unchanged slice. It never changes the native selection. Inspect `deferred`, `remaining`, `executed` and each run independently. If everything was deferred without execution, status is `deferred`. Exit success for this state does not mean tests passed.
 
@@ -283,3 +283,22 @@ CODEBLAST_READS="$out/reads.json" npx vitest run \
 A CLI reporter list can supersede configured reporters. Preserve custom ones explicitly. With a reporter configured permanently, leaving CODEBLAST_READS unset disables collection. Use a unique absolute path for every job outside the checkout. Never rely on a leftover file. The reporter is intended for Node forks and threads in a single run. It installs a preload in worker arguments during initialization. It depends on Vitest's advanced lifecycle and worker configuration, so check it when changing Vitest versions. Do not combine it with capture in the same job.
 
 On a successful run, Codeblast keeps reads only for fully passing tracked test modules under the configured root. Duplicate module paths across projects, skips and unobserved reads cannot supply positive evidence. The snapshot is written at process exit after checking the checkout. Dirty workspaces, a failing suite, unsupported pools and an existing file prevent recording. Capture is advisory. Confirm that the job succeeded and the artifact was created before using it with `supplement --reads`. Upload only to a trusted location. Snapshots contain repository paths. See the observed reads section for remaining blind spots.
+
+## Compare a completed run
+
+When an existing Vitest job succeeds, pass its JSON reporter output and the full Git commit recorded at run time. The following example uses the default console reporter alongside JSON. Preserve all of your existing options, checks and reporters. Run only trusted code in an isolated environment.
+
+```sh
+set -e
+base=$(git merge-base origin/main HEAD)
+tested_sha=$(git rev-parse HEAD)
+result=$(mktemp -d)/vitest.json
+npx vitest run --changed "$base" --reporter=default --reporter=json --outputFile.json="$result"
+codeblast supplement . --base "$base" --auto-dirs --compare-report "$result" --report-head "$tested_sha" --json
+```
+
+Use a fresh artifact from the same project and checkout. The JSON cannot authenticate its own revision. Codeblast verifies that the supplied SHA equals the resolved head and includes the input digest in `report.sha256`. The caller must establish the artifact's provenance and preserve the runner exit status. Do not reuse failed or stale runs. Absolute paths must resolve inside the same repository. Relative paths are project-relative.
+
+`comparison: reported` means only tracked, fully passing in-project files with assertions count toward `overlap`. `report.inactive` lists empty, skipped and partially skipped files excluded from coverage. `report.siblings` lists tracked files outside the project. Both use repository-relative paths. `report.passed` and `report.skipped` count assertions across the supplied report. Duplicate module paths, untracked paths, inconsistent counts and failures invalidate the comparison. A name filter can hide tests entirely, so only supply jobs without test-name filtering.
+
+This is a plan with `executed: false`. Review `remaining` and `manual`. It accepts `--reads` and directory inference. It cannot be combined with `--compare-list`, `--run`, `--history` or `--narrow`. Keep independent checks enabled.

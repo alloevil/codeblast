@@ -126,6 +126,21 @@ try {
   const configBase = commit();
   save("options.json", JSON.stringify({ ui: { enabled: true }, other: 2 }));
   commit();
+  const candidate = git("rev-parse", "HEAD");
+  const reportArgs = ["--base", configBase, "--compare-report", file, "--report-head", candidate];
+  command([process.execPath, path.join(pkg, "node_modules/vitest/vitest.mjs"),
+    "run", "options.test.ts", "--reporter=json", "--outputFile=" + file]);
+  const fromReport = extra(0, ...reportArgs);
+  assert.equal(fromReport.comparison, "reported");
+  assert.deepEqual(fromReport.overlap, ["options.test.ts"]);
+  assert.deepEqual(fromReport.remaining, []);
+  assert.equal(fromReport.executed, false);
+  assert.equal(fromReport.report.head, candidate);
+  assert.equal(fromReport.report.sha256.length, 64);
+  for (const flag of [["--run"], ["--compare-list", file], ["--narrow"]])
+    assert.equal(extra(2, ...reportArgs, ...flag).status, "error");
+  assert.equal(extra(2, ...reportArgs.slice(0, -1), configBase).status, "error");
+  assert.equal(extra(2, ...reportArgs.slice(0, -2)).status, "error");
   const scopeArgs = ["--base", configBase, "--narrow"];
   assert.deepEqual(extra(0, "--base", configBase).remaining, ["options.test.ts"]);
   const deferred = extra(0, ...scopeArgs, "--run");

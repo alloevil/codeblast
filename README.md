@@ -10,6 +10,12 @@ codeblast supplement . --base origin/main --project frontend
 
 Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
 
+If a trusted Vitest job has already passed, reuse its [JSON report](docs/audit-selection.md#compare-a-completed-run) and the full commit ID recorded by that job. This plans extra tests without running the original job again.
+
+```sh
+codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --json
+```
+
 To keep the Vitest command and its normal options, add the [experimental Node reporter](docs/audit-selection.md#vitest-reporter) to a trusted non-watch job. Choose a new output file for each job. Keep existing reporters when adding it.
 
 ```sh

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { reportCoverage } from "./report-coverage";
 import { checkTests, instrument, applyReads, saveSnapshot } from "./runtime-reads";
 import { trackedFiles } from "./audit-discover";
 import { addAuto } from "./auto-directories";
@@ -12,7 +14,7 @@ import { changedPaths } from "./change-tests";
 import { runTimed } from "./proc";
 import { emptySelection, parseReport } from "./audit-result";
 
-const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json] [--json]
+const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json | --compare-report result.json --report-head SHA] [--json]
 codeblast supplement [repo] --base REF --record-reads NEW_FILE --test PATH [--test PATH] --run [--project DIR] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
@@ -21,6 +23,7 @@ Add direct file readers to your existing checks. Never use this to skip other te
 --reads adds tests observed reading changed files at that exact base and project.
 --auto-dirs adds possible directory readers without loading a rules file.
 --compare-list reads Vitest list --filesOnly --json for planning only.
+--compare-report uses only fully passing files from trusted Vitest JSON. Supply the full run SHA.
 Only --run executes tests, in a fresh checkout sharing installed dependencies.
 Use trusted repositories and a disposable environment. Working tree edits are ignored.
 0 = plan, no matches or passed. 1 = test failure. 2 = incomplete or invalid.`;
@@ -150,6 +153,8 @@ async function main() {
       rules: { type: "string" },
       narrow: { type: "boolean" },
       "compare-list": { type: "string" },
+      "compare-report": { type: "string" },
+      "report-head": { type: "string" },
       base: { type: "string" },
       head: { type: "string" },
       project: { type: "string" },
@@ -187,6 +192,9 @@ async function main() {
     (v.history !== undefined && (v.run || v.narrow || v["auto-dirs"])) ||
     (v["compare-list"] !== undefined && (!v["compare-list"] || v.run || v.history !== undefined)) ||
     (!v.run && v["with-changed"]) ||
+    ((v["compare-report"] !== undefined || v["report-head"] !== undefined) &&
+      (!v["compare-report"] || !v["report-head"] || v["compare-list"] !== undefined ||
+       v.run || v.history !== undefined || v.narrow)) ||
     (!v.run && v.timeout !== undefined) ||
     !Number.isInteger(timeout) ||
     timeout < 1 ||
@@ -265,6 +273,17 @@ async function main() {
     );
     return;
   }
+  const reported = (() => {
+    const file = v["compare-report"];
+    if (!file) return;
+    if (v["report-head"] !== head) throw Error("Report SHA must match the full candidate commit");
+    const stat = fs.statSync(file);
+    if (!stat.isFile() || stat.size > 64 * 1024 * 1024) throw Error("Invalid Vitest report size");
+    const raw = fs.readFileSync(file);
+    const coverage = reportCoverage(JSON.parse(raw.toString("utf8")), repo, project, trackedFiles(repo, head));
+    const { paths, ...summary } = coverage;
+    return { paths, receipt: { head, sha256: createHash("sha256").update(raw).digest("hex"), ...summary } };
+  })();
   const changes = changedPaths(repo, base, head);
   const plan = fileImpact(repo, base, head, changes, project);
   const projections = assess(repo, base, head, plan);
@@ -279,7 +298,7 @@ async function main() {
   const list = v["compare-list"]
     ? listPaths(v["compare-list"], path.resolve(repo, project), repo, head)
     : undefined;
-  const done = list?.paths ?? new Set(selected?.active ?? []);
+  const done = reported?.paths ?? list?.paths ?? new Set(selected?.active ?? []);
   const overlap = plan.eligible.filter((f) => done.has(path.posix.relative(project, f)));
   const unchanged = new Set(projections.filter((p) => p.unchanged).map((p) => p.source));
   for (const match of directory?.matches ?? []) unchanged.delete(match.test);
@@ -309,7 +328,8 @@ async function main() {
     ...(directory ? { scope: "direct-and-declared", directory } : {}),
     ...(inferred ? { scope: "with-inferred-directories", inferred } : {}),
     ...(observed ? { observed, scope: "with-observed-reads" } : {}),
-    comparison: list ? "listed" : selected ? "executed" : "none",
+    ...(reported ? { report: reported.receipt } : {}),
+    comparison: reported ? "reported" : list ? "listed" : selected ? "executed" : "none",
     compared_files: done.size,
     ...(list ? { listed_outside_project: list.siblings } : {}),
     overlap,
@@ -352,6 +372,10 @@ async function main() {
         result.timing_ms.total +
         " ms",
     );
+    if (reported)
+      console.log("Vitest report " + reported.receipt.sha256 + " at " + head +
+        " · " + reported.receipt.inactive.length + " incomplete · " +
+        reported.receipt.siblings.length + " outside the project. No tests executed.");
     if (list?.siblings.length)
       console.log(list.siblings.length + " listed files outside this project are reported separately.");
     if (deferred.length && !run && !selected) console.log("No tests executed.");
