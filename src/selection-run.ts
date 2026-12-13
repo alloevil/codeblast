@@ -15,6 +15,7 @@ export async function execute(
   changedBase?: string,
   tracking?: Map<string, string>,
   requireAssertions = false,
+  budget?: { remainingMs(timeout: number): number },
 ) {
   const started = performance.now();
   const names = tests.map((t) => path.posix.relative(project, t));
@@ -54,6 +55,8 @@ export async function execute(
     if (!bin) throw Error("Missing installed Vitest in project or root");
     const version = JSON.parse(fs.readFileSync(path.join(path.dirname(bin), "package.json"), "utf8")).version;
     const tracing = tracking ? instrument(tmp, tree, tests, tracking) : undefined;
+    const timeoutMs = budget ? budget.remainingMs(timeout) : timeout * 1000;
+    if (timeoutMs < 1) throw Error("Replay budget exhausted");
     const { exit, emptyNotice } = await runTimed(
       [
         "Bun" in globalThis ? "node" : process.execPath,
@@ -64,7 +67,7 @@ export async function execute(
         "--outputFile=" + report,
       ],
       cwd,
-      timeout * 1000,
+      timeoutMs,
       tracing?.env,
     );
     if (!fs.existsSync(report) && changedBase)

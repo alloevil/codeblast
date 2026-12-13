@@ -103,7 +103,10 @@ try {
   assert.equal(preview.attempted, 0);
   assert.equal(preview.candidates[0].test, "b.test.ts");
   assert.equal(preview.candidates[0].direct[0].file, "fixture.txt");
-  const verified = doctor(1, "--verify");
+  assert.equal(doctor(2, "--budget", "1").exit, 2);
+  assert.equal(doctor(2, "--verify", "--budget", "0").exit, 2);
+  const verified = doctor(1, "--verify", "--budget", "120");
+  assert.equal(verified.budget_exhausted, false);
   assert.equal(verified.results[0].verdict, "missed");
   assert.deepEqual(verified.results[0].runs.selected.files, []);
   assert.deepEqual(verified.results[0].runs.baseline, verified.results[0].runs.restored);

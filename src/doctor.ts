@@ -1,3 +1,4 @@
+import { priority, byPriority, replayBudget } from "./doctor-priority";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -10,19 +11,20 @@ import { execute } from "./selection-run";
 
 const usage = `codeblast doctor [repo] [--head REF] [--project DIR] [--limit N] [--reads FILE] [--json]
   Scan recent first-parent changes without running tests. --reads applies to HEAD's parent only.
-  --verify [--max-replays N] [--timeout SECONDS] executes historical code with installed
+  --verify [--max-replays N] [--timeout SECONDS] [--budget SECONDS] executes historical code with installed
   dependencies. Only use trusted history in a disposable environment without secrets.
-  Default: 10 changes, 1 replay when requested, 120 seconds per Vitest process.
+  Default: 10 changes, 1 replay when requested, 120 seconds per Vitest process, 300 seconds across replays.
   Exit: 0 plan or no confirmed miss, 1 reproduced miss, 2 incomplete or invalid.`;
 
 type Target = { base: string; head: string; test: string };
-async function replay(repo: string, project: string, t: Target, timeout: number) {
+async function replay(repo: string, project: string, t: Target, timeout: number, budget: ReturnType<typeof replayBudget>) {
   const runs: Record<string, unknown> = {};
   let stage = "";
   async function step(name: string, sha: string, native = false) {
     stage = name;
+    if (budget.exhausted()) throw Error("Replay budget exhausted");
     const r = await execute(repo, sha, project, native ? [] : [t.test], timeout,
-      native ? t.base : undefined, undefined, !native);
+      native ? t.base : undefined, undefined, !native, budget);
     const { exit, files, failed, passed, skipped, failures, version } = r;
     const summary = { exit, files, failed, passed, skipped, failures, version };
     runs[name] = summary;
@@ -59,13 +61,14 @@ async function main() {
   const { values: v, positionals } = parseArgs({ allowPositionals: true, options: {
     head: { type: "string" }, project: { type: "string" }, limit: { type: "string" },
     reads: { type: "string" }, verify: { type: "boolean" }, timeout: { type: "string" },
-    "max-replays": { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    budget: { type: "string" }, "max-replays": { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" },
   }});
   if (v.help) return console.log(usage);
-  if (positionals.length > 1 || (!v.verify && (v.timeout !== undefined || v["max-replays"] !== undefined)))
+  if (positionals.length > 1 || (!v.verify && (v.budget !== undefined || v.timeout !== undefined || v["max-replays"] !== undefined)))
     throw Error(usage);
   const limit = count(v.limit ?? "10", 100), max = count(v["max-replays"] ?? "1", 20);
   const timeout = count(v.timeout ?? "120", 1800);
+  const seconds = count(v.budget ?? "300", 7200);
   const repo = fs.realpathSync(positionals[0] ?? ".");
   if (fs.realpathSync(gitText(repo, "rev-parse", "--show-toplevel")) !== repo) throw Error("Expected Git root");
   const head = revision(repo, v.head ?? "HEAD");
@@ -95,33 +98,46 @@ async function main() {
       const reads = observed.filter(e => e.test === test);
       const direct = plan.evidence.filter(e => e.source === test);
       const directories = dirs.evidence.filter(e => e.test === test && e.files.length);
-      candidates.push({ base, head: tip, test, eligible: plan.eligible.includes(test), reads, direct, directories });
+      const evidence = { reads, direct, directories };
+      const refs = after.readers.get(test)?.refs ?? [];
+      candidates.push({ base, head: tip, test, eligible: plan.eligible.includes(test), ...evidence,
+        age: i - 1, priority: priority(evidence, refs) });
     }
     after = before;
   }
-  const rank = (c: { reads: unknown[]; direct: unknown[] }) => c.reads.length ? 0 : c.direct.length ? 1 : 2;
-  candidates.sort((a,b) => rank(a)-rank(b));
+  candidates.sort(byPriority);
   const targets = candidates.filter(c => c.eligible);
   const results = [];
+  const budget = replayBudget(seconds);
+  let exhausted = false;
   if (v.verify) {
-    for (const { base, head, test } of targets.slice(0, max))
-      results.push(await replay(repo, project, { base, head, test }, timeout));
+    for (const { base, head, test } of targets.slice(0, max)) {
+      if (budget.exhausted()) { exhausted = true; break; }
+      const result = await replay(repo, project, { base, head, test }, timeout, budget);
+      results.push(result);
+      if (result.verdict === "inconclusive" && (budget.exhausted() || budget.remainingMs(timeout) < 1)) {
+        exhausted = true;
+        break;
+      }
+    }
   }
   const truncated = commits.length <= limit && gitText(repo, "rev-parse", "--is-shallow-repository") === "true";
-  const incomplete = truncated || results.some(r => r.verdict === "inconclusive") || (v.verify && !targets.length);
+  const incomplete = exhausted || truncated || results.some(r => r.verdict === "inconclusive") || (v.verify && !targets.length);
   const exit = incomplete ? 2 : results.some(r => r.verdict === "missed") ? 1 : 0;
   const report = { schema_version: "1", head, project, projects, compared: commits.length-1, truncated,
+    ...(v.verify ? { budget_seconds: seconds, budget_exhausted: exhausted } : {}),
     candidates, attempted: results.length, unverified: candidates.length-results.length, results, exit };
   if (v.json) console.log(JSON.stringify(report));
   else {
     console.log(`Doctor · ${project} · ${report.compared} changes · ${candidates.length} unchanged reader candidates · ${results.length} attempted`);
+    if (exhausted) console.log("Replay budget exhausted. Remaining candidates were not attempted.");
     if (truncated) console.log("Shallow history: fetch more commits.");
     if (projects.length > 1) console.log("Vitest projects:", JSON.stringify(projects));
     for (const c of candidates.slice(0, 10)) {
       const e = c.reads[0] ?? c.direct[0] ?? c.directories[0];
       console.log(c.head.slice(0,10), JSON.stringify(c.test) + ":" + e.line,
         "<-", JSON.stringify(c.reads[0]?.file ?? c.direct[0]?.file ?? c.directories[0].files[0]),
-        c.eligible ? ["observed","direct","directory"][rank(c)] : "manual");
+        c.eligible ? c.priority.kind : "manual");
     }
     for (const r of results) console.log(r.verdict, r.head.slice(0,10), JSON.stringify(r.test), r.reason);
     if (!v.verify && targets.length) console.log("Candidates only. On trusted code, rerun with --verify.");
