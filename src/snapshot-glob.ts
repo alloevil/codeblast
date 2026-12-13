@@ -1,9 +1,11 @@
 import { posix as path } from "node:path";
-import ts from "typescript";
+import type ts from "typescript";
+import { compiler } from "./compiler";
 
 // Follow the actual key binding through Object.entries(glob).forEach(([key]) => ...).
 // Do not infer output directories from naming conventions or execute user code.
 export function snapshotGlob(call: ts.CallExpression, checker: ts.TypeChecker) {
+  const ts = compiler();
   if (!ts.isPropertyAccessExpression(call.expression) ||
       call.expression.name.text !== "toMatchFileSnapshot" || !call.arguments.length) return;
   let key = call.arguments[0];

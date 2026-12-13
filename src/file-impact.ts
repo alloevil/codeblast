@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { compiler } from "./compiler";
 import { references, trackedFiles, type Candidate } from "./audit-discover";
 import { gitBlobs } from "./proc";
 import type { selectionIndex } from "./selection-index";
@@ -29,8 +29,9 @@ export function fileIndex(repo: string, project = ".", index?: ReturnType<typeof
       for (const [j, [f, id]] of group.entries()) {
         const code = blobs[j];
         const refs = /readFile|toMatchFileSnapshot|\\u/.test(code) ? references(f, code, project) : [];
+        const ts = refs.length ? compiler() : undefined;
         const vitest =
-          refs.length > 0 &&
+          !!ts &&
           ts
             .createSourceFile(f, code, ts.ScriptTarget.Latest)
             .statements.some(

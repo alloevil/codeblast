@@ -47,6 +47,25 @@ try {
     "a.test.ts",
     "import {expect,test} from 'vitest';import {value} from './a';test('value',()=>expect(value()).toBe(1))",
   );
+  // Verify the packaged CLI's module loading without a wall-clock threshold.
+  const probe = path.join(tmp, "compiler.cjs");
+  const trace = path.join(tmp, "compiler.txt");
+  fs.writeFileSync(probe, `
+    process.on("exit", () => {
+      const loaded = Object.keys(require.cache).some(file => file.endsWith("typescript.js"));
+      require("node:fs").writeFileSync(${JSON.stringify(trace)}, String(loaded));
+    });
+  `);
+  function checkCompiler(ref, expected) {
+    const report = JSON.parse(command([process.execPath, "--require", probe, bin, "supplement",
+      "--auto-dirs", "--base", ref, "--head", ref, "--json"]));
+    assert.equal(report.exit, 0);
+    assert.equal(fs.readFileSync(trace, "utf8"), String(expected));
+  }
+  git("add", ".");
+  const simple = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "commit-tree", git("write-tree"), "-m", "no readers");
+  checkCompiler(simple, false);
   save("fixture.txt", "hello");
   save(
     "b.test.ts",
@@ -54,6 +73,7 @@ try {
   );
   git("add", ".");
   const base = commit();
+  checkCompiler(base, true);
   save("a.ts", "export function value(){return 2}\n");
   const head = commit();
   const plan = audit(0, repo, "--discover", "--plan");

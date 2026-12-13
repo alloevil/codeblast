@@ -1,4 +1,5 @@
-import ts from "typescript";
+import type ts from "typescript";
+import { compiler } from "./compiler";
 import { posix as path } from "node:path";
 
 function expand(pattern: string): string[] {
@@ -13,6 +14,7 @@ function expand(pattern: string): string[] {
   return parts.some((p) => /[{}]/.test(p)) ? [] : parts;
 }
 export function globPatterns(call: ts.CallExpression, file: string, project: string, cwd?: string[]) {
+  const ts = compiler();
   const arg = call.arguments[0];
   const inputs = arg && ts.isArrayLiteralExpression(arg) ? [...arg.elements] : [arg];
   return compilePatterns(inputs.map(v => v && ts.isStringLiteralLike(v) ? v.text : undefined), file, project, cwd);
@@ -63,6 +65,7 @@ export function globHit(file: string, patterns: ReturnType<typeof globPatterns>)
 // Restrict hints to simple synchronous walkers with a single file-collection branch.
 // Never compile or evaluate a regex from the test.
 export function walkerFilter(call: ts.CallExpression) {
+  const ts = compiler();
   const loop = call.parent;
   if (
     !ts.isForOfStatement(loop) ||

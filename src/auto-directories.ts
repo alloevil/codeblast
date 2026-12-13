@@ -1,12 +1,14 @@
 import { snapshotGlob, snapshotHits } from "./snapshot-glob";
 import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns";
-import ts from "typescript";
+import type ts from "typescript";
+import { compiler } from "./compiler";
 import { posix as path } from "node:path";
 import { selectionIndex } from "./selection-index";
 import type { fileImpact } from "./file-impact";
 
 // Bind a single virtual source file. No tsconfig, module resolution or project execution.
 export function inferDirectories(file: string, code: string, project: string) {
+  const ts = compiler();
   const opts = { noLib: true, noResolve: true, allowJs: true, target: ts.ScriptTarget.Latest };
   const tree = ts.createSourceFile(file, code, opts.target, true);
   const checker = ts

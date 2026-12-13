@@ -1,7 +1,8 @@
 import { trackedFiles } from "./git-tree";
 export { trackedFiles } from "./git-tree";
 import path from "node:path";
-import ts from "typescript";
+import type ts from "typescript";
+import { compiler } from "./compiler";
 import { spawnSync } from "./proc";
 
 export interface Candidate {
@@ -15,6 +16,7 @@ export interface Candidate {
 // Resolve only complete literal paths. Keep constants in their lexical block,
 // and hide outer bindings when a nested declaration or parameter shadows them.
 function staticPath(input: ts.Expression, source: string, cwd: string, depth = 0): string | undefined {
+  const ts = compiler();
   if (depth > 6) return;
   if (ts.isIdentifier(input)) {
     let child: ts.Node = input;
@@ -51,6 +53,7 @@ function staticPath(input: ts.Expression, source: string, cwd: string, depth = 0
 
 /** Recognize hints, not proven dependencies. A miss still needs the full experiment. */
 export function references(source: string, code: string, cwd = "."): Candidate[] {
+  const ts = compiler();
   const tree = ts.createSourceFile(source, code, ts.ScriptTarget.Latest, true);
   const found: Candidate[] = [];
   function visit(node: ts.Node) {
