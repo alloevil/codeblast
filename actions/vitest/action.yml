@@ -4,6 +4,9 @@ inputs:
   mode:
     description: prepare before Vitest, publish after success, plan for review, or run on trusted code
     required: true
+  source:
+    description: For plan and run, use artifacts from dependent jobs or local for a single in-job report
+    default: artifacts
   suite:
     description: Unique label for one configuration within the workflow (prepare, plan, run)
     default: vitest
@@ -17,7 +20,7 @@ inputs:
     description: Expected number of file shards (prepare, plan, run)
     default: "1"
   outcome:
-    description: Actual Vitest step outcome, required for publish
+    description: Actual Vitest step outcome, required for publish or local comparison
     default: ""
   base:
     description: Base commit or ref available locally, required for plan and run
@@ -49,6 +52,7 @@ runs:
       shell: bash
       env:
         CB_MODE: ${{ inputs.mode }}
+        CB_SOURCE: ${{ inputs.source }}
         CB_SUITE: ${{ inputs.suite }}
         CB_PROJECT: ${{ inputs.project }}
         CB_SHARD: ${{ inputs.shard }}
@@ -73,16 +77,18 @@ runs:
         merge-multiple: false
         digest-mismatch: error
     - id: compare
-      if: steps.stage.outputs.download != ''
+      if: steps.stage.outputs.compare == 'true'
       shell: bash
       env:
         CB_MODE: ${{ inputs.mode }}
+        CB_SOURCE: ${{ inputs.source }}
         CB_SUITE: ${{ inputs.suite }}
         CB_PROJECT: ${{ inputs.project }}
         CB_SHARDS: ${{ inputs.shards }}
         CB_BASE: ${{ inputs.base }}
         CB_AUTO_DIRS: ${{ inputs.auto-dirs }}
         CB_READS: ${{ inputs.reads }}
+        CB_OUTCOME: ${{ inputs.outcome }}
         CB_DOWNLOAD: ${{ steps.stage.outputs.download }}
       run: |
         set -euo pipefail

@@ -2,7 +2,7 @@
 
 ## 复用已通过的 Vitest 结果
 
-GitHub Actions 用户可以[自动汇总 Vitest 分片报告](actions/vitest/README.md)。在原测试前后分别添加 `prepare` 和 `publish`，下游任务用 `plan` 查看缺口。确认运行环境可信且依赖齐全后，用 `run` 补测。
+GitHub Actions 用户可以[在同一个任务中直接复用报告](actions/vitest/README.md#same-job-no-artifact-transfer)。测试前运行 `prepare`，测试后用 `source: local` 和 `mode: plan` 查看缺口，无需上传报告。跨任务时可[自动汇总分片](actions/vitest/README.md#separate-jobs-and-file-shards)。确认环境可信且依赖齐全后，用 `mode: run` 补测。
 
 确认每份报告来自同一提交、同一配置且成功退出的可信任务。Vitest JSON 本身无法证明提交来源。保留原有 CI，避免使用按用例名筛选的报告。
 

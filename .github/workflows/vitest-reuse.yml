@@ -90,3 +90,33 @@ jobs:
       - name: Check missing, stale and failed reports locally
         working-directory: tool
         run: bash eval/vitest-action-smoke.sh
+      - uses: ./tool/actions/vitest
+        with:
+          mode: prepare
+          project: web
+          suite: in-job
+      - id: existing
+        working-directory: web
+        run: node node_modules/vitest/vitest.mjs run left.test.ts --reporter=json --outputFile="$CODEBLAST_REPORT"
+      - id: local
+        uses: ./tool/actions/vitest
+        with:
+          mode: run
+          source: local
+          outcome: ${{ steps.existing.outcome }}
+          base: HEAD^
+          project: web
+          suite: in-job
+      - name: Verify in-job reuse independently of the downloaded shards
+        env:
+          RECEIPT: ${{ steps.local.outputs.report }}
+        run: |
+          node - <<'NODE'
+          const d = require(process.env.RECEIPT);
+          const assert = require('node:assert/strict');
+          assert.deepEqual(d.overlap, ['web/left.test.ts']);
+          assert.deepEqual(d.run.files, ['extra.test.ts', 'right.test.ts']);
+          assert.equal(d.producer.source, 'local');
+          assert.equal(d.producer.sources[0], d.report.sha256);
+          assert.equal(d.status, 'passed');
+          NODE

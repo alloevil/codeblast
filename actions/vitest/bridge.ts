@@ -74,20 +74,30 @@ function prepare() {
   const meta = inputs(), shard = index(env.CB_SHARD);
   check(shard <= meta.shards, "Shard exceeds expected count");
   const dir = scratch();
-  fs.writeFileSync(path.join(dir, "source.json"), JSON.stringify({ ...meta, shard }));
+  // Keep the job and absolute producer checkout inside the runner only.
+  fs.writeFileSync(path.join(dir, "source.json"), JSON.stringify({
+    ...meta, shard, job: required("GITHUB_JOB"), root: fs.realpathSync(required("GITHUB_WORKSPACE")),
+  }));
   output("CODEBLAST_REPORT", path.join(dir, "vitest.json"), "GITHUB_ENV");
 }
 
-function publish() {
-  check(env.CB_OUTCOME === "success", "Publish requires the successful Vitest step outcome");
+function prepared(expected?: Scope) {
+  check(env.CB_OUTCOME === "success", "Expected a successful Vitest step outcome");
   const file = required("CODEBLAST_REPORT");
   check(path.basename(file) === "vitest.json", "Run prepare before Vitest");
   const bytes = read(file, limit);
   const source = JSON.parse(read(path.join(path.dirname(file), "source.json"), 8192).toString());
-  const meta = scope(source.suite, source.project, index(String(source.shards)));
+  check(source.job === required("GITHUB_JOB") && source.root === fs.realpathSync(required("GITHUB_WORKSPACE")),
+    "Expected the same job and checkout as prepare");
+  const meta = expected ?? scope(source.suite, source.project, index(String(source.shards)));
   const shard = index(String(source.shard));
   check(shard <= meta.shards, "Unexpected shard");
   verify(source, { ...meta, shard });
+  return { file, bytes, meta, shard };
+}
+
+function publish() {
+  const { file, bytes, meta, shard } = prepared();
   const repo = fs.realpathSync(required("GITHUB_WORKSPACE"));
   const raw = JSON.parse(bytes.toString());
   try {
@@ -138,8 +148,17 @@ function collect(meta: Scope) {
   });
 }
 
-function compare(meta: Scope, run: boolean) {
-  const reports = collect(meta);
+// In one job the CLI can validate the original bytes directly. No upload,
+// download or compact copy is needed, even when a previous job has artifacts.
+function localReport(meta: Scope) {
+  check(meta.shards === 1, "Use artifact collection for sharded jobs");
+  const { file, bytes } = prepared(meta);
+  const sha256 = digest(bytes);
+  return [{ file, source: sha256, sha256 }];
+}
+
+function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
+  const reports = source === "local" ? localReport(meta) : collect(meta);
   const args = ["node", path.resolve(import.meta.dirname, "../../dist/bin.js"), "supplement", required("GITHUB_WORKSPACE"),
     "--json", "--base=" + required("CB_BASE"), "--head=" + meta.head, "--project=" + meta.project,
     "--report-head=" + meta.head, ...reports.map(r => "--compare-report=" + r.file)];
@@ -154,7 +173,7 @@ function compare(meta: Scope, run: boolean) {
   const result = spawnSync(args, { cwd: required("GITHUB_WORKSPACE") });
   const d = JSON.parse(result.stdout);
   const receipt = path.join(scratch(), "receipt.json");
-  fs.writeFileSync(receipt, JSON.stringify({ ...d, producer: { ...meta, sources: reports.map(r => r.source) } }));
+  fs.writeFileSync(receipt, JSON.stringify({ ...d, producer: { ...meta, source, sources: reports.map(r => r.source) } }));
   output("report", receipt);
   check(d.exit === result.exitCode && d.comparison === "reported" && (run || d.executed === false) &&
     JSON.stringify(d.report.artifacts) === JSON.stringify(reports.map(r => r.sha256)),
@@ -175,17 +194,26 @@ function compare(meta: Scope, run: boolean) {
 
 try {
   const mode = required("CB_MODE");
+  const source = env.CB_SOURCE ?? "artifacts";
+  check(source === "artifacts" || source === "local", "Expected local or artifacts as the source");
+  check(source !== "local" || mode === "plan" || mode === "run", "Use local only with plan or run");
   if (process.argv[2] === "compare") {
     check(mode === "plan" || mode === "run", "Expected plan or run");
-    compare(inputs(), mode === "run");
+    compare(inputs(), mode === "run", source);
   } else if (process.argv[2] === "stage") {
     if (mode === "prepare") prepare();
     else if (mode === "publish") publish();
     else {
       check(mode === "plan" || mode === "run", "Expected prepare, publish, plan or run");
       required("CB_BASE");
-      output("pattern", prefix(inputs()) + "*");
-      output("download", scratch());
+      if (source === "artifacts") {
+        output("pattern", prefix(inputs()) + "*");
+        output("download", scratch());
+      } else {
+        check(env.CB_OUTCOME === "success", "Expected a successful Vitest step outcome");
+        check(index(env.CB_SHARDS) === 1, "Use artifact collection for sharded jobs");
+      }
+      output("compare", "true");
     }
   } else throw new InputError("Invalid action stage");
 } catch (e) {

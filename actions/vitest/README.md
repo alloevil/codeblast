@@ -1,12 +1,39 @@
-# Reuse Vitest results across GitHub Actions jobs
+# Reuse Vitest results in GitHub Actions
 
-Keep the existing test jobs and their exit codes. Add `prepare` before a trusted Vitest step and `publish` immediately after it. A dependent job can then plan extra tests from all file shards without passing around paths or commit IDs.
+Keep your existing test jobs and their exit codes. Use a local report for an unsharded job. For multiple jobs, publish each shard and collect them in a dependent job. Both paths use the actual checked-out commit.
 
 Use disposable Linux runners, a clean checkout at the workspace root, read-only permissions and no secrets. Only use this with trusted jobs and artifacts. Never run untrusted pull request code in a privileged workflow. The separate [selection action](../selection/README.md) remains a static alternative without artifact transfers.
 
-## Start with a plan
+Replace each `REVIEWED_COMMIT` with the same reviewed Codeblast commit containing this action.
 
-Replace each `REVIEWED_COMMIT` with the same reviewed Codeblast commit containing this action. This example uses a root npm project with Vitest, a single configuration and a changed-test job on a trusted branch. Adapt the base to your workflow and keep your existing reporters and filters. Use a runner with a supported Node version for both jobs.
+## Same job, no artifact transfer
+
+In a trusted push workflow after checkout with full history and dependency installation, add the following steps. Keep your normal Vitest flags and add JSON alongside the existing reporters. Supply a reachable base commit.
+
+```yaml
+- uses: alloevil/codeblast/actions/vitest@REVIEWED_COMMIT
+  with:
+    mode: prepare
+- id: tests
+  env:
+    BASE: ${{ github.event.before }}
+  run: |
+    npx vitest run --changed "$BASE" --reporter=default --reporter=json \
+      --outputFile.json="$CODEBLAST_REPORT"
+- id: review
+  uses: alloevil/codeblast/actions/vitest@REVIEWED_COMMIT
+  with:
+    mode: plan
+    source: local
+    outcome: ${{ steps.tests.outcome }}
+    base: ${{ github.event.before }}
+```
+
+Set `source: local` **only** on the plan or run step. Omit publish. For a subproject, pass the same `project` and `suite` on prepare and review and use that working directory for Vitest. Local mode requires the prepared report from the same job and checkout. It never searches for older files or downloads artifacts. The action builds Codeblast and reuses installed target dependencies for `mode: run`.
+
+## Separate jobs and file shards
+
+The default source is `artifacts`. Add `publish` after Vitest and a dependent job to collect reports. This example uses a root npm project with Vitest, a single configuration and a changed-test job on a trusted branch. Adapt the base to your workflow and keep your existing reporters and filters. Use a runner with a supported Node version for both jobs.
 
 ```yaml
 name: Vitest reader review
@@ -78,6 +105,6 @@ Use run mode only when the project works with its default Vitest configuration. 
 
 `prepare` reserves a fresh report path in `CODEBLAST_REPORT`. `publish` checks the step outcome, actual Git HEAD, tracked changes and Vitest report, then uploads a short-lived artifact containing repository-relative context, project-relative test paths, assertion statuses, counts and digests. Original logs, absolute checkout roots, assertion titles and stack traces stay local. File names can still be sensitive. Only use this where your repository may store these artifacts.
 
-The consumer matches repository, run, attempt, actual Git commit, project, suite, shard count and index. The original report digests in `producer.sources` and the compact report digests in `report.artifacts` are ordered by shard. These checks catch accidental mix-ups. They cannot establish that a producer is honest or that untracked inputs, dependencies and configuration are identical.
+The consumer matches repository, run, attempt, actual Git commit, project, suite, shard count and index. `producer.source` records `local` or `artifacts`. For a local report, `producer.sources` and `report.artifacts` both contain the digest of the original file. For transferred reports, the original report digests in `producer.sources` and the compact report digests in `report.artifacts` are ordered by shard. These checks catch accidental mix-ups. They cannot establish that a producer is honest or that untracked inputs, dependencies and configuration are identical.
 
-The action outputs `status`, `overlap` and `remaining` counts or status text, plus `report`, a local JSON receipt path. The job summary contains counts, status and commit only. The receipt can contain project paths and stays local. A successful step never certifies the full CI run.
+The action outputs a `status` string, `overlap` and `remaining` file counts, plus `report`, a local JSON receipt path. The job summary contains counts, status and commit only. The receipt can contain project paths and stays local. A successful step never certifies the full CI run.
