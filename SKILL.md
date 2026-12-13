@@ -5,7 +5,7 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
-Use `--auto-dirs` on a single supplement diff to infer Node directory readers. Inspect `inferred.evidence` and `inferred.forced`. Empty roots are unresolved. Matches may include extra files. Keep full controls.
+Use `--auto-dirs` on a single supplement diff to infer Node directory readers. Inspect `inferred.evidence` and `inferred.forced`. Check patterns for glob scans. Empty roots without patterns are unresolved. Review filter_candidates when using --narrow. Matches may include extra files. Keep full controls.
 
 Use `--rules rules.json` for reviewed, project-relative directory mappings on a single diff. Read `directory.sha256` and `directory.matches` for rule numbers, test targets and changed paths. These are declared dependencies.
 

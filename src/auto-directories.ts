@@ -1,3 +1,4 @@
+import { globPatterns, globHit, walkerFilter } from "./scan-patterns";
 import ts from "typescript";
 import { posix as path } from "node:path";
 import { gitBlobs } from "./proc";
@@ -123,6 +124,45 @@ export function inferDirectories(file: string, code: string, project: string) {
   }
   const scans = [];
   for (const call of calls) {
+    if (
+      ts.isPropertyAccessExpression(call.expression) &&
+      call.expression.name.text === "glob" &&
+      ts.isMetaProperty(call.expression.expression) &&
+      call.expression.expression.getText(tree) === "import.meta"
+    ) {
+      const patterns = globPatterns(call, file, project);
+      scans.push({
+        test: file,
+        line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
+        roots: [] as string[],
+        patterns,
+      });
+      continue;
+    }
+    if (["fs.globSync", "fs.glob", "fs/promises.glob"].includes(builtin(call.expression))) {
+      budget = 0;
+      const options = call.arguments[1];
+      let dirs = [project];
+      if (options && !ts.isArrowFunction(options) && !ts.isFunctionExpression(options)) {
+        dirs = [];
+        if (ts.isObjectLiteralExpression(options) && options.properties.length === 1) {
+          const prop = options.properties[0];
+          if (ts.isPropertyAssignment(prop) && prop.name.getText() === "cwd") {
+            dirs = values(prop.initializer)
+              .map((v) => path.resolve(cwd, v))
+              .filter((v) => v === "/repo" || v.startsWith("/repo/"))
+              .map((v) => v.slice(6) || ".");
+          }
+        }
+      }
+      scans.push({
+        test: file,
+        line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
+        roots: [] as string[],
+        patterns: globPatterns(call, file, project, dirs),
+      });
+      continue;
+    }
     if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(builtin(call.expression))) continue;
     budget = 0;
     const roots = values(call.arguments[0])
@@ -133,6 +173,7 @@ export function inferDirectories(file: string, code: string, project: string) {
       test: file,
       line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
       roots: [...new Set(roots)].sort(),
+      filter: walkerFilter(call),
     });
   }
   const modules = tree.statements
@@ -142,7 +183,7 @@ export function inferDirectories(file: string, code: string, project: string) {
   return {
     scans,
     vitest:
-      modules.includes("vitest") &&
+      (modules.includes("vitest") || modules.includes("@effect/vitest")) &&
       !modules.some((m) => ["node:test", "bun:test", "@playwright/test", "@jest/globals"].includes(m)),
   };
 }
@@ -154,6 +195,7 @@ export function addAuto(
   head: string,
   changes: string[],
   plan: ReturnType<typeof fileImpact>,
+  narrow = false,
 ) {
   const current = trackedFiles(repo, head);
   const cache = new Map<string, ReturnType<typeof inferDirectories>>();
@@ -179,14 +221,25 @@ export function addAuto(
       );
       for (const [j, [f, id]] of part.entries()) {
         const code = sources[j];
-        const result = /readdir/.test(code)
+        const result = /readdir|glob/.test(code)
           ? inferDirectories(f, code, project)
           : { vitest: false, scans: [] };
         cache.set(id + ":" + f, result);
         for (const scan of result.scans) {
-          const hits = changes.filter((c) => scan.roots.some((r) => c.startsWith(r + "/")));
+          const filesInScope = changes.filter((c) =>
+            scan.patterns ? globHit(c, scan.patterns) : scan.roots.some((r) => c.startsWith(r + "/")),
+          );
+          const filter = scan.filter;
+          const excluded = filter
+            ? filesInScope.filter(
+                (c) =>
+                  !filter.suffixes.some((s) => c.endsWith(s)) ||
+                  !!(filter.omit && path.basename(c).includes(filter.omit)),
+              )
+            : [];
+          const hits = narrow ? filesInScope.filter((c) => !excluded.includes(c)) : filesInScope;
           const eligible = result.vitest && current.get(f) === id && !plan.manual.includes(f);
-          evidence.push({ ...scan, revision, files: hits, eligible });
+          evidence.push({ ...scan, revision, files: hits, eligible, filter_candidates: excluded });
           if (!hits.length) continue;
           forced.add(f);
           if (!plan.paths.includes(f)) {

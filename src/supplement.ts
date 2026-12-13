@@ -195,7 +195,7 @@ async function main() {
   const directory = v.rules
     ? addRules(repo, head, project, fs.readFileSync(v.rules, "utf8"), changes, plan)
     : undefined;
-  const inferred = v["auto-dirs"] ? addAuto(repo, project, base, head, changes, plan) : undefined;
+  const inferred = v["auto-dirs"] ? addAuto(repo, project, base, head, changes, plan, !!v.narrow) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
   const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, base) : undefined;
@@ -278,7 +278,7 @@ async function main() {
           ":" +
           m.line +
           " roots " +
-          (m.roots.join(", ") || "unresolved") +
+          ((m.patterns?.include ?? m.roots).join(", ") || "unresolved") +
           " matches " +
           m.files.length,
       );

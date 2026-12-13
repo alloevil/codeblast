@@ -157,6 +157,16 @@ try {
   save("options.test.ts", fs.readFileSync(path.join(repo, "options.test.ts"), "utf8") + "\n// changed");
   commit();
   assert.deepEqual(extra(0, ...scopeArgs).deferred, []);
+  save("catalog.test.ts", 'import {test} from "vitest"; const catalog=import.meta.glob("./content/**/*.txt")');
+  git("add", "catalog.test.ts");
+  const globBase = commit();
+  git("mv","content/info.txt","content/info.md");
+  commit();
+  const moved=extra(0, "--base", globBase, "--auto-dirs");
+  assert.deepEqual(moved.remaining, ["catalog.test.ts"]);
+  assert.deepEqual(moved.inferred.evidence.find(m=>m.patterns).files, ["content/info.txt"]);
+  fs.writeFileSync(file, JSON.stringify([{file:"catalog.test.ts"}]));
+  assert.deepEqual(extra(0,"--base",globBase,"--auto-dirs","--compare-list",file).remaining,[]);
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

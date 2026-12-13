@@ -202,15 +202,28 @@ loop values and calls to local walkers. It does not execute project code during 
 
 Read inferred.evidence for test, revision, scan line, possible roots,
 changed paths under those roots and runner eligibility. An unchanged blob
-appears only once. An empty roots array indicates an unresolved scan.
+appears only once. For directory calls, empty roots indicate an unresolved scan. Glob entries use patterns instead of roots.
 inferred.forced lists matching test paths before subtracting native coverage.
-The tool keeps matches out of experimental narrowing. You can combine this
+The tool retains directory matches unless an experimental walker filter explicitly excludes them. You can combine this
 with --compare-list, or use --run --with-changed on trusted code.
 Review manual entries separately. Use the correct working directory for each
 workspace. The report-only action and history mode do not enable inference.
 
-The analysis treats every descendant as a possible dependency. It does not
-model runtime filters, branch conditions, symlinks or shallow-only traversal.
+For literal import.meta.glob expressions the planner resolves paths from the
+suite or project root, including supported negative entries in arrays. For
+Node fs.globSync, fs.glob and fs/promises.glob, it uses the project directory
+or a resolvable cwd option. Supported forms include simple wildcards, recursive
+stars and bounded literal brace alternatives. Inspect patterns.include,
+patterns.exclude and patterns.partial. Unsupported syntax and custom module
+resolution may lose candidates. Suites importing @effect/vitest can be eligible.
+
+The default directory analysis treats every descendant as a possible dependency.
+With --auto-dirs --narrow a limited set of file collection branches can exclude
+paths by literal suffix, a fixed TypeScript suffix check or a literal substring
+exclusion. Review filter_candidates even on a broad run. A scan with no
+remaining paths contributes no match. Other scans, direct reads and explicit
+rules can still require the test. Never rely on this heuristic for required
+checks. The analyzer does not model general runtime filters, branch conditions, symlinks or shallow-only traversal.
 Expect extra candidates. Dynamic names, imported helpers, CommonJS requires,
 globs and project-root scans may be missed. The expression evaluator bounds
 depth, evaluation work and alternative values. Even nonempty roots may be

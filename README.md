@@ -8,7 +8,7 @@ A TypeScript test can read a Python enum or a Markdown contract without importin
 codeblast supplement . --base origin/main --project frontend
 ```
 
-Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
+Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
 
 [Selection guide](docs/audit-selection.md) · [Report-only GitHub Action](actions/selection/README.md) · [Experimental narrowing](docs/audit-selection.md#review-scope-and-cost)
 
