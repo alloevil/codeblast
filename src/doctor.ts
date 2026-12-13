@@ -25,8 +25,11 @@ async function replay(repo: string, project: string, t: Target, timeout: number,
   async function step(name: string, sha: string, native = false) {
     stage = name;
     if (budget.exhausted()) throw Error("Replay budget exhausted");
-    const r = await execute(repo, sha, project, native ? [] : [t.test], timeout,
-      native ? t.base : undefined, undefined, !native, budget);
+    const r = await execute(repo, sha, project, native ? [] : [t.test], timeout, {
+      changedBase: native ? t.base : undefined,
+      requireAssertions: !native,
+      budget,
+    });
     const { exit, files, failed, passed, skipped, failures, version } = r;
     const summary = { exit, files, failed, passed, skipped, failures, version };
     runs[name] = summary;

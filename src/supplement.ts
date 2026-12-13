@@ -148,7 +148,7 @@ async function main() {
     const tracked = trackedFiles(repo, base);
     const tests = v.test!.map((t) => (project === "." ? t : project + "/" + t)).sort();
     checkTests(tests, project, tracked);
-    const { edges, ...result } = await execute(repo, base, project, tests, timeout, undefined, tracked);
+    const { edges, ...result } = await execute(repo, base, project, tests, timeout, { tracking: tracked });
     if (
       !edges ||
       result.exit ||
@@ -202,7 +202,7 @@ async function main() {
   const observed = v.reads ? applyReads(repo, base, head, project, v.reads, changes, plan, index) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
-  const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, base) : undefined;
+  const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, { changedBase: base }) : undefined;
   const list = v["compare-list"]
     ? listPaths(v["compare-list"], path.resolve(repo, project), repo, head, index)
     : undefined;
@@ -220,7 +220,7 @@ async function main() {
   const inferred = scans && otherReaders
     ? { ...scans, ...directoryContribution(scans.evidence, remaining, otherReaders) }
     : undefined;
-  const run = v.run && remaining.length ? await execute(repo, head, project, remaining, timeout) : undefined;
+  const run = v.run && remaining.length ? await execute(repo, head, project, remaining, timeout, { supplement: true }) : undefined;
   const incomplete = Boolean(v.run && (plan.manual.length || run?.missing_or_inactive.length));
   const code = incomplete ? 2 : selected?.exit || run?.exit || 0;
   const status = incomplete

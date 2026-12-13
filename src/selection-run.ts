@@ -12,11 +12,15 @@ export async function execute(
   project: string,
   tests: string[],
   timeout: number,
-  changedBase?: string,
-  tracking?: Map<string, string>,
-  requireAssertions = false,
-  budget?: { remainingMs(timeout: number): number },
+  options: {
+    changedBase?: string;
+    tracking?: Map<string, string>;
+    requireAssertions?: boolean;
+    budget?: { remainingMs(timeout: number): number };
+    supplement?: boolean;
+  } = {},
 ) {
+  const { changedBase, tracking, requireAssertions, budget } = options;
   const started = performance.now();
   const names = tests.map((t) => path.posix.relative(project, t));
   if (
@@ -63,6 +67,9 @@ export async function execute(
         bin,
         "run",
         ...(changedBase ? ["--changed", changedBase] : names),
+        // A project bail threshold can leave other requested readers inactive.
+        // Only the extra run should collect all failures within its time budget.
+        ...(options.supplement ? ["--bail=0"] : []),
         "--reporter=json",
         "--outputFile=" + report,
       ],
