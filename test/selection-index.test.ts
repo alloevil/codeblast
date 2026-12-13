@@ -5,6 +5,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { selectionIndex } from "../src/selection-index";
 import { fileImpact } from "../src/file-impact";
+import { assess } from "../src/read-scope";
 import { addAuto } from "../src/auto-directories";
 
 test("a comparison shares trees across direct and directory readers without mixing revisions", () => {
@@ -25,11 +26,18 @@ test("a comparison shares trees across direct and directory readers without mixi
       'it("files",()=>{readFileSync("data/a");readdirSync("data")})';
     write("a.test.ts", source);
     write("b.test.ts", source);
+    // A same-line dynamic JSON read must not supply a narrower scope for the snapshot.
+    const snapshot = "__snapshots__/c.test.ts.snap";
+    fs.mkdirSync(path.join(repo, "__snapshots__"));
+    write("c.test.ts", 'import { expect } from "vitest"; import { readFileSync } from "node:fs";\n' +
+      'expect(JSON.parse(readFileSync(dynamic, "utf8")).name).toMatchSnapshot();');
+    write(snapshot, '{"name":"same","other":1}');
     git("add", ".");
     git("commit", "-qm", "base");
     const base = git("rev-parse", "HEAD");
     write("data/a", "文");
     write("data/b", "new");
+    write(snapshot, '{"name":"same","other":2}');
     git("add", ".");
     git("commit", "-qm", "head");
     const head = git("rev-parse", "HEAD");
@@ -46,9 +54,24 @@ test("a comparison shares trees across direct and directory readers without mixi
       expect(plan.paths).toEqual(["a.test.ts", "b.test.ts"]);
       const dirs = addAuto(repo, ".", base, head, ["data/b"], plan, false, view);
       expect(dirs.forced).toEqual(plan.paths);
+      const owner = fileImpact(repo, base, head, [snapshot], ".", view);
+      expect(owner.eligible).toEqual(["c.test.ts"]);
+      expect(assess(repo, base, head, owner, view)).toEqual([]);
     }
     expect(selectionIndex(repo).files(base)).not.toBe(a);
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
   }
+});
+
+test("escaped directory methods remain discoverable even without a literal method name", () => {
+  const suite = "paths.test.ts";
+  const index = {
+    files: () => new Map([[suite, "suite"], ["data/items", "asset"]]),
+    sources: (ids: string[]) => ids.map(() =>
+      'import { it } from "vitest"; import * as fs from "node:fs"; fs.read\\u0064irSync("data")'),
+  };
+  const plan = fileImpact(".", "base", "head", ["data/items"], ".", index);
+  addAuto(".", ".", "base", "head", ["data/items"], plan, false, index);
+  expect(plan.eligible).toEqual([suite]);
 });

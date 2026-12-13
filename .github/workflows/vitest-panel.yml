@@ -24,6 +24,9 @@ jobs:
       matrix:
         strategy: [full, repeat, reuse]
         sample:
+          - id: hookable
+            repo: unjs/hookable
+            sha: 20fc8cd9f9f479693a76bf71b708005941b7e865
           - id: alerts
             repo: antfu/markdown-it-github-alerts
             sha: fc388da324182abd23b5acc5a8e16f93ddf771fe

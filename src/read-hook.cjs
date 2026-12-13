@@ -5,6 +5,7 @@ const { fileURLToPath, pathToFileURL } = require("node:url");
 const { syncBuiltinESMExports } = require("node:module");
 const settings = JSON.parse(fs.readFileSync(process.env.CODEBLAST_READ_CONFIG, "utf8"));
 const tracked = new Set(settings.tracked);
+const { getCallSites } = require("node:util");
 // Index frames once per worker. Capture cost per frame is independent of suite count.
 const tests = new Map();
 const roots = [settings.root + path.sep, pathToFileURL(settings.root).href + "/"];
@@ -15,12 +16,20 @@ for (const test of settings.tests) {
 }
 const seen = new Set();
 const append = fs.appendFileSync;
-function capture(input, method) {
+function capture(input, method, allowed = tracked) {
   try {
     if (input instanceof URL) input = fileURLToPath(input);
     if (typeof input !== "string") return;
     const file = path.relative(settings.root, input).split(path.sep).join("/");
-    if (!tracked.has(file)) return;
+    if (!allowed.has(file)) return;
+    // Glob helpers can be deeper than the default Error stack. Do not
+    // change the suite's stackTraceLimit or prepareStackTrace.
+    if (allowed !== tracked && getCallSites) {
+      for (const frame of getCallSites(64)) {
+        const test = tests.get(frame.scriptName);
+        if (test && frame.lineNumber > 0) return { file, test, method, line: frame.lineNumber };
+      }
+    }
     for (const frame of new Error().stack.split("\n").slice(2)) {
       const location = /:(\d+):\d+\)?$/.exec(frame);
       if (!location) continue;
@@ -64,4 +73,30 @@ fs.promises.readFile = async function (input, ...args) {
   record(row);
   return data;
 };
+if (settings.directories) {
+  const dirs = new Set(settings.directories);
+  const { readdirSync, readdir } = fs;
+  const list = fs.promises.readdir;
+  fs.readdirSync = function (input, ...args) {
+    const data = readdirSync.call(this, input, ...args);
+    record(capture(input, "readdirSync", dirs));
+    return data;
+  };
+  fs.readdir = function (input, ...args) {
+    const row = capture(input, "readdir", dirs);
+    const done = args.at(-1);
+    if (row && typeof done === "function")
+      args[args.length - 1] = function (err, ...rest) {
+        if (!err) record(row);
+        return done.call(this, err, ...rest);
+      };
+    return readdir.call(this, input, ...args);
+  };
+  fs.promises.readdir = async function (input, ...args) {
+    const row = capture(input, "promises.readdir", dirs);
+    const data = await list.call(this, input, ...args);
+    record(row);
+    return data;
+  };
+}
 syncBuiltinESMExports();

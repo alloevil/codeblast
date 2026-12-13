@@ -6,7 +6,8 @@
  * - 接口/抽象方法调用：解析到声明后全连所有已知实现（confidence=conservative）。宁误报不漏报。
  * - 解析失败的调用（any、动态属性访问、eval 类）：写入 blind_spots，绝不静默丢弃。
  */
-import ts from "typescript";
+import type TS from "typescript";
+import { compiler } from "./compiler";
 import path from "node:path";
 import fs from "node:fs";
 import type { Confidence, EdgeRow, NodeRow, BlindSpotRow } from "./schema";
@@ -19,11 +20,12 @@ export interface ExtractResult {
   bindings: ImportBindingRow[];
 }
 
+const ts = compiler();
 const TEST_FILE_RE = /\.(test|spec)\.[cm]?[jt]sx?$|__tests__\//;
 /** node_modules 未链接时，把 workspace 包名映射注入 compilerOptions.paths，让 checker 可跨包解析。 */
-function injectWorkspacePaths(base: ts.CompilerOptions, pkgs: Map<string, string>, rootDir: string): ts.CompilerOptions {
+function injectWorkspacePaths(base: TS.CompilerOptions, pkgs: Map<string, string>, rootDir: string): TS.CompilerOptions {
   if (pkgs.size === 0) return base;
-  const options: ts.CompilerOptions = { ...base, baseUrl: base.baseUrl ?? rootDir, paths: { ...base.paths } };
+  const options: TS.CompilerOptions = { ...base, baseUrl: base.baseUrl ?? rootDir, paths: { ...base.paths } };
   for (const [name, dir] of pkgs) {
     const rel = path.relative(options.baseUrl!, dir) || ".";
     options.paths![name] ??= [`${rel}/src/index.ts`, `${rel}/index.ts`];
@@ -74,9 +76,9 @@ function discoverWorkspacePackages(repoRoot: string): Map<string, string> {
 }
 
 export class Extractor {
-  private program!: ts.Program;
-  private checker!: ts.TypeChecker;
-  private parsedConfig: ts.ParsedCommandLine;
+  private program!: TS.Program;
+  private checker!: TS.TypeChecker;
+  private parsedConfig: TS.ParsedCommandLine;
   private programBuilt = false;
   private rootDir: string;
   /** workspace 包名 → 包内入口目录（node_modules 未链接时的兜底解析）。 */
@@ -124,7 +126,7 @@ export class Extractor {
     return ex;
   }
 
-  sourceFiles(): ts.SourceFile[] {
+  sourceFiles(): TS.SourceFile[] {
     this.ensureProgram();
     return this.program
       .getSourceFiles()
@@ -135,11 +137,11 @@ export class Extractor {
     return path.relative(this.rootDir, fileName);
   }
 
-  private safeSymbolAt(node: ts.Node): ts.Symbol | undefined {
+  private safeSymbolAt(node: TS.Node): TS.Symbol | undefined {
     try { return this.checker.getSymbolAtLocation(node); } catch { return undefined; }
   }
 
-  private safeAliased(symbol: ts.Symbol): ts.Symbol {
+  private safeAliased(symbol: TS.Symbol): TS.Symbol {
     if (!(symbol.flags & ts.SymbolFlags.Alias)) return symbol;
     try { return this.checker.getAliasedSymbol(symbol); } catch { return symbol; }
   }
@@ -147,7 +149,7 @@ export class Extractor {
   /** 第一遍：全仓收集 implements/extends 关系，供保守全连查询。 */
   collectImplementers(): void {
     for (const sf of this.sourceFiles()) {
-      const visit = (node: ts.Node) => {
+      const visit = (node: TS.Node) => {
         if (ts.isClassDeclaration(node) && node.heritageClauses) {
           for (const clause of node.heritageClauses) {
             for (const typeNode of clause.types) {
@@ -172,7 +174,7 @@ export class Extractor {
   }
 
   /** 提取单个文件的节点、边、盲区。 */
-  extractFile(sf: ts.SourceFile): ExtractResult {
+  extractFile(sf: TS.SourceFile): ExtractResult {
     const relPath = this.rel(sf.fileName);
     const isTest = TEST_FILE_RE.test(relPath);
     const nodes: NodeRow[] = [];
@@ -180,8 +182,8 @@ export class Extractor {
     const blindSpots: BlindSpotRow[] = [];
     this.pendingBindings.clear();
 
-    const lineOf = (node: ts.Node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
-    const endLineOf = (node: ts.Node) => sf.getLineAndCharacterOfPosition(node.getEnd()).line + 1;
+    const lineOf = (node: TS.Node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+    const endLineOf = (node: TS.Node) => sf.getLineAndCharacterOfPosition(node.getEnd()).line + 1;
 
     // file 节点
     nodes.push({
@@ -266,7 +268,7 @@ export class Extractor {
     // 可调用声明 → 节点；其函数体 → 调用边
     const enclosing: (string | undefined)[] = [];
 
-    const declKindOf = (node: ts.Node): NodeRow["kind"] | undefined => {
+    const declKindOf = (node: TS.Node): NodeRow["kind"] | undefined => {
       if (ts.isFunctionDeclaration(node)) return isTest ? "test" : "function";
       if (ts.isMethodDeclaration(node)) return "method";
       if (ts.isClassDeclaration(node)) return "class";
@@ -289,7 +291,7 @@ export class Extractor {
     };
     // 类型面签名：接口/类型别名/枚举成员文本（成员增删改 = API 面变化;盲评 bc215fe/7b6e624 漏报根因）
     const norm = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 200);
-    const typeSignature = (node: ts.Node): string => {
+    const typeSignature = (node: TS.Node): string => {
       if (ts.isInterfaceDeclaration(node)) return norm(node.members.map((m) => m.getText(sf)).join(" "));
       if (ts.isTypeAliasDeclaration(node)) return norm(node.type.getText(sf));
       if (ts.isEnumDeclaration(node)) return norm(node.members.map((m) => m.getText(sf)).join(" "));
@@ -297,7 +299,7 @@ export class Extractor {
       return "";
     };
 
-    const visit = (node: ts.Node) => {
+    const visit = (node: TS.Node) => {
       const kind = declKindOf(node);
       const id = kind ? this.nodeIdOfDecl(node) : undefined;
 
@@ -350,7 +352,7 @@ export class Extractor {
           const patterns = arg && ts.isStringLiteral(arg)
             ? [arg.text]
             : arg && ts.isArrayLiteralExpression(arg) && arg.elements.every(ts.isStringLiteral)
-            ? arg.elements.map((element) => (element as ts.StringLiteral).text)
+            ? arg.elements.map((element) => (element as TS.StringLiteral).text)
             : null;
           if (patterns) {
             const excluded = new Set(patterns.filter((pattern) => pattern.startsWith("!")).flatMap((pattern) => this.expandGlob(pattern.slice(1), sf.fileName)));
@@ -396,7 +398,7 @@ export class Extractor {
 
   /** 调用目标解析：exact → conservative（接口全连）→ blind。 */
   private resolveCall(
-    call: ts.CallExpression | ts.NewExpression,
+    call: TS.CallExpression | TS.NewExpression,
     caller: string, relPath: string, line: number,
     edges: EdgeRow[], blindSpots: BlindSpotRow[],
   ): void {
@@ -413,7 +415,7 @@ export class Extractor {
         ts.isElementAccessExpression(expr) ||
         (ts.isPropertyAccessExpression(expr) && ["call", "apply", "bind"].includes(expr.name.text));
       // 测试框架环境注入的全局（vitest/jest）：不指向仓内代码，独立分级，不算源码盲区
-      let leftmost: ts.Node = expr;
+      let leftmost: TS.Node = expr;
       while (ts.isPropertyAccessExpression(leftmost) || ts.isCallExpression(leftmost) || ts.isNonNullExpression(leftmost)) {
         leftmost = leftmost.expression;
       }
@@ -462,7 +464,7 @@ export class Extractor {
     const isAbstractTarget =
       ts.isMethodSignature(decl) ||
       (ts.isMethodDeclaration(decl) && !!(ts.getCombinedModifierFlags(decl) & ts.ModifierFlags.Abstract)) ||
-      ts.isInterfaceDeclaration(decl.parent as ts.Node ?? decl);
+      ts.isInterfaceDeclaration(decl.parent as TS.Node ?? decl);
 
     if (isAbstractTarget && ts.isMethodSignature(decl) && ts.isInterfaceDeclaration(decl.parent)) {
       const ifaceId = this.nodeIdOfDecl(decl.parent);
@@ -539,7 +541,7 @@ export class Extractor {
   }
 
   /** 稳定节点 id：<relpath>#<qualifiedName>。方法 = <relpath>#<Class>.<method>。 */
-  private nodeIdOfDecl(decl: ts.Node): string | undefined {
+  private nodeIdOfDecl(decl: TS.Node): string | undefined {
     const sf = decl.getSourceFile();
     const relPath = this.rel(sf.fileName);
     const name = this.declName(decl);
@@ -551,7 +553,7 @@ export class Extractor {
     return `${relPath}#${name}`;
   }
 
-  private declName(decl: ts.Node): string | undefined {
+  private declName(decl: TS.Node): string | undefined {
     if (
       (ts.isFunctionDeclaration(decl) || ts.isClassDeclaration(decl) || ts.isInterfaceDeclaration(decl) ||
        ts.isMethodDeclaration(decl) || ts.isMethodSignature(decl) || ts.isVariableDeclaration(decl) ||
@@ -561,8 +563,8 @@ export class Extractor {
     return undefined;
   }
 
-  private isExported(node: ts.Node): boolean {
-    return (ts.getCombinedModifierFlags(node as ts.Declaration) & ts.ModifierFlags.Export) !== 0;
+  private isExported(node: TS.Node): boolean {
+    return (ts.getCombinedModifierFlags(node as TS.Declaration) & ts.ModifierFlags.Export) !== 0;
   }
 
   private expandGlob(pattern: string, fromFile: string): string[] {

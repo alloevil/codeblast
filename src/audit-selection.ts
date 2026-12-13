@@ -157,7 +157,7 @@ async function main() {
       console.log("Plan only. No tests executed. Candidate paths are unverified.");
       for (const row of candidates) console.log(row.source + ":" + row.line + "  " + row.kind + "  " + row.file);
       if (!candidates.length)
-        console.log("No supported literal references found. This does not establish coverage.");
+        console.log("No supported references found. This does not establish coverage.");
     }
     return;
   }
@@ -192,7 +192,7 @@ async function main() {
     } else if (v.discover) {
       const candidates = discover(repo, base, limit);
       if (!candidates.length)
-        throw new Error("no tracked literal snapshot or file read found. Try --probe <file>.");
+        throw new Error("no tracked snapshot or supported file read found. Try --probe <file>.");
       for (const reference of candidates) {
         checkFile(reference.file);
         scenarios.push({

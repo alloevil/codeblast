@@ -10,6 +10,8 @@ codeblast doctor . --json
 codeblast doctor . --verify
 ```
 
+For multiple readers of the same change, try `codeblast doctor . --verify --max-replays 3 --reuse-changed --json`. A shared Vitest run points to its first target in `runs.selected.reused_from`. Each reader still gets its own baseline and targeted checks. Use this only for deterministic selection in a disposable checkout.
+
 Use `codeblast doctor . --ci` to see whether each change’s GitHub Actions workflows contain push-only selection hints or PR triggers. The hints never remove candidates.
 
 [How replay works](docs/audit-selection.md#doctor) · Keep your normal checks enabled.
@@ -24,7 +26,13 @@ codeblast supplement . --base origin/main --project frontend
 
 Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
 
-If Vitest snapshots are named from Vite glob keys, use `codeblast supplement . --base origin/main --auto-dirs --json`. Inspect `inferred.evidence` for the input and output `pairs` behind a [snapshot match](docs/audit-selection.md#discover-directory-readers).
+To see which changed files drive extra work after report reuse, run
+`codeblast supplement . --base origin/main --auto-dirs --compare-report vitest.json --report-head "$(git rev-parse HEAD)" --json`
+with a trusted passing report produced at that exact commit. Check `inferred.only_remaining` for tests matched solely by inferred scans and `inferred.by_file` for the inputs behind them. These counts explain the plan and do not establish that any test can be skipped.
+
+For a changed or deleted standard Vitest `__snapshots__/*.snap`, run `codeblast supplement . --base origin/main --json`. Check the owning suite and matcher line in `evidence`. Custom snapshot resolvers may use different paths.
+
+If Vitest snapshots are named from Vite glob keys, use `codeblast supplement . --base origin/main --auto-dirs --json`. Inspect `inferred.evidence` for the input and output `pairs` behind a [snapshot match](docs/audit-selection.md#discover-directory-readers). For snapshots grouped by parser or environment, `snapshot.basename_dirs` lists candidate output folders relative to the test directory.
 
 On GitHub Actions, [reuse a report in the same job](actions/vitest/README.md#same-job-no-artifact-transfer) with `source: local`, or [collect file shards across jobs](actions/vitest/README.md#separate-jobs-and-file-shards). Start with a plan. On trusted code, opt into running missing readers.
 
@@ -50,6 +58,8 @@ codeblast capture . --project frontend --run --out ../reads.json --json
 ```
 
 On a later change, use `codeblast supplement . --project frontend --base origin/main --reads ../reads.json --auto-dirs` if the recorded revision is still the exact base. See [capture](docs/audit-selection.md#capture-during-a-vitest-run) for filters, report fields and limits.
+
+When a helper scans a directory, add `--record-dirs` to the trusted recording command below. Inspect `observed.evidence[].directory` for a [listing that led to a candidate](docs/audit-selection.md#observe-directory-listings-through-helpers). Changes below a listed directory can include unrelated files.
 
 For a separate baseline with explicitly named tests, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
 

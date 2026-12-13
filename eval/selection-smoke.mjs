@@ -45,8 +45,27 @@ try {
   save("a.ts", "export function value(){return 1}\n");
   save(
     "a.test.ts",
-    "import {expect,test} from 'vitest';import {value} from './a';test('value',()=>expect(value()).toBe(1))",
+    "import {expect,test} from 'vitest';import {value} from './a';void globalThis;test('value',()=>expect(value()).toBe(1))",
   );
+  // Verify the packaged CLI's module loading without a wall-clock threshold.
+  const probe = path.join(tmp, "compiler.cjs");
+  const trace = path.join(tmp, "compiler.txt");
+  fs.writeFileSync(probe, `
+    process.on("exit", () => {
+      const loaded = Object.keys(require.cache).some(file => file.endsWith("typescript.js"));
+      require("node:fs").writeFileSync(${JSON.stringify(trace)}, String(loaded));
+    });
+  `);
+  function checkCompiler(ref, expected) {
+    const report = JSON.parse(command([process.execPath, "--require", probe, bin, "supplement",
+      "--auto-dirs", "--base", ref, "--head", ref, "--json"]));
+    assert.equal(report.exit, 0);
+    assert.equal(fs.readFileSync(trace, "utf8"), String(expected));
+  }
+  git("add", ".");
+  const simple = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "commit-tree", git("write-tree"), "-m", "no readers");
+  checkCompiler(simple, false);
   save("fixture.txt", "hello");
   save(
     "b.test.ts",
@@ -54,6 +73,7 @@ try {
   );
   git("add", ".");
   const base = commit();
+  checkCompiler(base, true);
   save("a.ts", "export function value(){return 2}\n");
   const head = commit();
   const plan = audit(0, repo, "--discover", "--plan");
@@ -205,9 +225,28 @@ try {
   assert.deepEqual(doctor(0).candidates[0].directories[0].files, ["content/info.txt"]);
   const moved=extra(0, "--base", globBase, "--auto-dirs");
   assert.deepEqual(moved.remaining, ["catalog.test.ts"]);
+  assert.deepEqual(moved.inferred.only_remaining, moved.remaining);
+  assert.deepEqual(moved.inferred.by_file, [{file:"content/info.txt", tests:1, exclusive:1}]);
+  fs.writeFileSync(rules, JSON.stringify([{test:"catalog.test.ts",roots:["content"]}]));
+  const shared = extra(0,"--base",globBase,"--auto-dirs","--rules",rules);
+  assert.deepEqual(shared.remaining, moved.remaining);
+  assert.deepEqual(shared.inferred.only_remaining, []);
+  const catalogReads = path.join(tmp, "catalog-reads.json");
+  fs.writeFileSync(catalogReads, JSON.stringify({
+    format: "codeblast-reads-v1", base: globBase, project: ".", vitest: "fixture",
+    tests: ["catalog.test.ts"],
+    edges: [{test:"catalog.test.ts", file:"content/info.txt", method:"sync", line:1}],
+  }));
+  const corroborated = extra(0,"--base",globBase,"--auto-dirs","--reads",catalogReads);
+  assert.deepEqual(corroborated.observed.matched, moved.remaining);
+  assert.deepEqual(corroborated.observed.added, []);
+  assert.deepEqual(corroborated.inferred.only_remaining, []);
   assert.deepEqual(moved.inferred.evidence.find(m=>m.patterns).files, ["content/info.txt"]);
   fs.writeFileSync(file, JSON.stringify([{file:"catalog.test.ts"}]));
-  assert.deepEqual(extra(0,"--base",globBase,"--auto-dirs","--compare-list",file).remaining,[]);
+  const coveredGlob = extra(0,"--base",globBase,"--auto-dirs","--compare-list",file);
+  assert.deepEqual(coveredGlob.remaining,[]);
+  assert.deepEqual(coveredGlob.inferred.only_remaining,[]);
+  assert.deepEqual(coveredGlob.inferred.by_file,[]);
   fs.writeFileSync(file,JSON.stringify([{file:"../a.test.ts"},{file:"../a.test.ts"}]));
   const sibling = extra(0,"--base",globBase,"--project","content","--compare-list",file);
   assert.deepEqual(sibling.listed_outside_project,["a.test.ts"]);
@@ -351,6 +390,136 @@ try {
   commit();
   assert.deepEqual(extra(0, "--base", goldBase, "--auto-dirs").inferred.evidence.find(e => e.snapshot).pairs,
     [{ input: "input/a.md", file: "output/a.html" }]);
+  // A snapshot can use the input basename in a parser-specific directory.
+  fs.mkdirSync(path.join(repo, "samples/in"), { recursive: true });
+  fs.mkdirSync(path.join(repo, "samples/out/strict"), { recursive: true });
+  save("samples/in/a.txt", "expected");
+  save("samples/out/strict/a.txt", "expected");
+  save("variants.test.ts", `
+    import { expect, it } from 'vitest'
+    import { resolve, basename } from 'node:path'
+    import { fileURLToPath } from 'node:url'
+    const dir = fileURLToPath(new URL('.', import.meta.url))
+    const modes = { strict: {} }
+    Object.entries(modes).forEach(([mode]) => {
+      const files = import.meta.glob('./samples/in/*', { query: '?raw', import: 'default' })
+      for (const [key, read] of Object.entries(files)) {
+        it(key, async () => {
+          await expect(await read()).toMatchFileSnapshot(
+            resolve(dir, key, '../..', 'out', mode, basename(key)))
+        })
+      }
+    })`);
+  git("add", "samples", "variants.test.ts");
+  const variantBase = commit();
+  git("rm", "samples/out/strict/a.txt");
+  commit();
+  const variantRun = extra(1, "--base", variantBase, "--auto-dirs", "--narrow", "--run");
+  assert.deepEqual(variantRun.run.failed, ["variants.test.ts"]);
+  const variantHit = variantRun.inferred.evidence.find(e => e.test === "variants.test.ts" && e.snapshot);
+  assert.deepEqual(variantHit.snapshot.basename_dirs, ["samples/out/strict"]);
+  assert.deepEqual(variantHit.pairs, [{ input: "samples/in/a.txt", file: "samples/out/strict/a.txt" }]);
+  // A new file has no base read edge. Match the parent walker and reproduce its failure.
+  fs.mkdirSync(path.join(repo, "routes"));
+  save("routes/home.txt", "home");
+  save("vitest.config.ts", "export default { test: { bail: 1 } };");
+  save("routes.test.ts", `
+    import { it, expect } from "vitest";
+    import { readdirSync } from "node:fs";
+    const dirs = ["routes"] as const;
+    const list = (dir: string) => readdirSync(dir);
+    it("checks all routes", () => expect(dirs.flatMap(d => list(d))).toEqual(["home.txt"]));
+    it("still runs after a failure", () => expect(list("routes")).toContain("home.txt"));
+  `);
+  git("add", "routes", "routes.test.ts", "vitest.config.ts");
+  const routesBase = commit();
+  save("routes/new.txt", "new");
+  git("add", "routes/new.txt");
+  commit();
+  assert.deepEqual(extra(0, "--base", routesBase).remaining, []);
+  const routes = extra(1, "--base", routesBase, "--auto-dirs", "--run");
+  assert.deepEqual(routes.remaining, ["routes.test.ts"]);
+  assert.deepEqual(routes.run.failed, routes.remaining);
+  assert.equal(routes.run.passed, 1);
+  assert.equal(routes.run.skipped, 0);
+  assert.deepEqual(routes.inferred.evidence.find(e => e.test === "routes.test.ts").files, ["routes/new.txt"]);
+  // The native test records actual launches outside the disposable checkout.
+  const launches = path.join(tmp, "native-launches");
+  save("shared.data", "old");
+  for (const name of ["alpha", "beta"]) {
+    save(name + ".test.ts", `
+      import { test, expect } from "vitest";
+      import { readFileSync } from "node:fs";
+      test("reader", () => expect(readFileSync("shared.data", "utf8")).toBe("old"));`);
+  }
+  git("add", "shared.data", "alpha.test.ts", "beta.test.ts");
+  commit();
+  save("shared.data", "new");
+  save("native.test.ts", `
+    import { test } from "vitest";
+    import { appendFileSync } from "node:fs";
+    test("native", () => appendFileSync(${JSON.stringify(launches)}, "x"));`);
+  git("add", "native.test.ts");
+  commit();
+  assert.equal(doctor(2, "--reuse-changed").exit, 2);
+  const options = ["--verify", "--max-replays", "2"];
+  const plain = doctor(1, ...options);
+  assert.equal(fs.readFileSync(launches, "utf8"), "xx");
+  const sharedRun = doctor(1, ...options, "--reuse-changed");
+  assert.equal(fs.readFileSync(launches, "utf8"), "xxx");
+  assert.equal(sharedRun.attempted, 2);
+  for (const [i, result] of sharedRun.results.entries()) {
+    assert.equal(result.verdict, "missed");
+    const { reused_from, ...selection } = result.runs.selected;
+    assert.equal(reused_from, i ? sharedRun.results[0].test : undefined);
+    assert.deepEqual({ ...result.runs, selected: selection }, plain.results[i].runs);
+    assert.deepEqual(result.runs.direct, result.runs.repeat);
+    assert.deepEqual(result.runs.baseline, result.runs.restored);
+  }
+  // Separate helper module with a deeper stack than Error.stackTraceLimit.
+  fs.mkdirSync(path.join(repo, "catalog"));
+  save("catalog/initial.txt", "never serialize this value");
+  save("listing.ts", `
+    import { readdirSync, readdir } from "node:fs";
+    import { readdir as list } from "node:fs/promises";
+    import { promisify } from "node:util";
+    export function inspect(dir, depth) {
+      if (depth) return inspect(dir, depth - 1);
+      return [readdirSync(dir), promisify(readdir)(dir), list(dir)];
+    }
+  `);
+  save("catalog.test.ts", `
+    import { test, expect } from "vitest";
+    import { inspect } from "./listing";
+    import { readdirSync } from "node:fs";
+    test("only the original entry", async () => {
+      readdirSync(".");
+      try { readdirSync("missing") } catch {}
+      const dir = new URL("./catalog", import.meta.url);
+      for (const names of await Promise.all(inspect(dir, 15)))
+        expect(names).toEqual(["initial.txt"]);
+    });
+  `);
+  git("add", "catalog", "catalog.test.ts", "listing.ts");
+  const catalogBase = commit();
+  const listings = path.join(tmp, "directories.json");
+  const record = ["--base", catalogBase, "--record-reads", listings, "--test", "catalog.test.ts", "--run"];
+  reject("--base", catalogBase, "--record-dirs");
+  reject(...record);
+  assert.equal(fs.existsSync(listings), false);
+  extra(0, ...record, "--record-dirs");
+  const rawListings = fs.readFileSync(listings, "utf8");
+  const captured = JSON.parse(rawListings);
+  assert.equal(captured.format, "codeblast-reads-v2");
+  assert.ok(!rawListings.includes("initial.txt") && !rawListings.includes(tmp));
+  assert.deepEqual(captured.edges.map(e => e.method).sort(), ["promises.readdir", "readdir", "readdirSync"]);
+  assert.ok(captured.edges.every(e => e.file === "catalog" && e.test === "catalog.test.ts" && e.line > 0));
+  save("catalog/extra.txt", "extra");
+  git("add", "catalog");
+  commit();
+  const replay = extra(1, "--base", catalogBase, "--reads", listings, "--run", "--narrow");
+  assert.deepEqual(replay.run.failed, ["catalog.test.ts"]);
+  assert.ok(replay.observed.evidence.every(e => e.file === "catalog/extra.txt" && e.directory === "catalog"));
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

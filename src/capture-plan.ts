@@ -1,4 +1,5 @@
-import ts from "typescript";
+import type ts from "typescript";
+import { compiler } from "./compiler";
 import { gitBlobs } from "./proc";
 import { validSuite } from "./runtime-reads";
 
@@ -18,6 +19,7 @@ export function classify(files: { file: string; statuses: string[] }[], tests: s
 // Informational only. Actual capture accepts reads through helpers as well.
 export function firstRead(file: string, source: string) {
   if (!/readFile/.test(source)) return;
+  const ts = compiler();
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
   const names = new Map<string, string>(),
     modules = new Set<string>();

@@ -41,6 +41,7 @@ def measure(repo, strategy):
             raise ValueError("report counts disagree")
         return dict(head=head, base=base, strategy=strategy, passed=native["numPassedTests"],
                     eligible=len(result.get("eligible", [])), additional=len(result.get("remaining", [])),
+                    directory_only=len(result["inferred"]["only_remaining"]) if result else None,
                     first_ms=round((selected-start)/1e6), total_ms=round((end-start)/1e6))
 
 

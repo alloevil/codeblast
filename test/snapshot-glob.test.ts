@@ -46,3 +46,46 @@ test("does not associate a different binding, mutable glob, unknown base or dyna
     ["./input/*.md", "./input/**/*.md"],
   ]) expect(mapping(example.replace(before, after))).toBeUndefined();
 });
+
+const variants = `
+import { expect, it } from 'vitest'
+import { resolve } from 'pathe'
+import { basename } from 'node:path'
+import { fileURLToPath } from 'node:url'
+const dir = fileURLToPath(new URL('.', import.meta.url))
+const parsers = { default: {}, 'parser-b': {} }
+Object.entries(parsers).forEach(([mode]) => {
+  const files = import.meta.glob('./cases/input/*', { query: '?raw', import: 'default' })
+  for (const [key, read] of Object.entries(files)) {
+    it(key, async () => {
+      await expect(await read()).toMatchFileSnapshot(resolve(dir, key, '../..', 'out', mode, basename(key)))
+    })
+  }
+})`;
+
+test("matches basenames from the same glob key in known output variants", () => {
+  const m = mapping(variants)!;
+  const input = "web/test/cases/input/widget.js";
+  const fileA = "web/test/cases/out/default/widget.js";
+  const fileB = "web/test/cases/out/parser-b/widget.js";
+  const changed = new Set([fileB, fileA, "web/test/cases/out/unknown/widget.js", "web/test/cases/out/default/absent.js"]);
+  expect(snapshotHits(file, m, [input, input.replace("input/", "input/sub/")], changed))
+    .toEqual([{ input, file: fileA }, { input, file: fileB }]);
+});
+
+test("handles fixed output directories with an extension filter", () => {
+  const code = variants.replace("input/*", "input/*.js").replace("mode, basename", "basename");
+  const dir = "web/test/cases/";
+  expect(snapshotHits(file, mapping(code)!, [dir+"input/a.js", dir+"input/b.md"],
+    new Set([dir+"out/a.js", dir+"out/b.md"]))).toEqual([{ input: dir+"input/a.js", file: dir+"out/a.js" }]);
+});
+
+test("rejects unrelated keys, shadowed helpers, unknown roots, and dynamic output variants", () => {
+  for (const [before, after] of [
+    ["basename(key)", "basename(read)"], ["basename(key)", "basename(key, '.js')"],
+    ["'node:path'", "'helpers'"], ["'pathe'", "'other'"], ["async ()", "async (basename)"],
+    ["async ()", "async (key)"], ["'../..'", "'../../../..'"], ["'out'", "'../out'"],
+    ["const parsers", "let parsers"], ["default: {}", "...computed"], ["'parser-b'", "'../bad'"],
+    ["new URL('.',", "new URL('../',"], ["const [key", "let [key"], ["Object.entries(files)", "other.entries(files)"],
+  ]) expect(mapping(variants.replace(before, after))).toBeUndefined();
+});

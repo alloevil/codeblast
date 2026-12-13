@@ -15,7 +15,7 @@ Pass the repository root immediately after the subcommand when running from anot
 ## Choose an experiment
 
 * **Demo** uses a small temporary Git repository and the target's installed Vitest. The cases cover imports, file reads, globs and controls. Run `--help` to list them.
-* **Discover** reads tracked JS/TS test files at the base commit. It looks for literal arguments to `toMatchFileSnapshot` relative to the test file, and `readFileSync` or `readFile` relative to the project root. Each unique regular file becomes a separate deletion experiment with a source line. These are hints. Aliases, computed names, helpers, nonstandard test paths and custom resolution can defeat discovery. Start with a small limit.
+* **Discover** reads tracked JS/TS test files at the base commit. It looks for literal arguments to `toMatchFileSnapshot` relative to the test file, and `readFileSync` or `readFile` relative to the project root. It also recognizes the conventional external snapshot path described below. Each unique regular file becomes a separate deletion experiment with a source line. These are hints. Aliases, computed names, helpers, nonstandard test paths and custom resolution can defeat discovery. Start with a small limit.
 * **Probe** deletes a single tracked regular file, or replaces it with the version at `--from`. Set `--base` to choose the starting commit. A probe is a simulated regression. Check whether the change makes sense in your project.
 * **Commits** compares an ancestor with its descendant. Only committed content is included. The same dependencies must work at both commits.
 * **Optional plan** adds `--selection plan.json` to a probe or commit audit. Supply a JSON array of repo-relative test paths. For commits, the complete `check-change --json` output for the exact same range is also accepted if free of warnings and blind spots. This compares file membership against full-run failures. Only Vitest's changed strategy actually runs as the selector.
@@ -130,10 +130,13 @@ codeblast supplement . --base "$base" --project frontend --run --with-changed --
 codeblast supplement . --history 90 --project frontend --json
 ```
 
+For `toMatchSnapshot`, `matchSnapshot` and `toThrowErrorMatchingSnapshot`, the default plan checks the adjacent `__snapshots__/<suite filename>.snap` in each Git revision. A label selects an entry inside the file. The first matching call supplies the evidence line. Inline snapshots do not imply a file. Custom snapshot resolvers, wrappers and computed matcher names can escape this heuristic. Same-named methods can add unrelated candidates. Compare with the actual Vitest report before running extra tests.
+
 The default plan reads committed Git blobs only. Every surviving reader of a changed tracked regular file can appear in the result. The scanner checks both revisions to cover deletions and path moves. Head locations take priority over identical old references. Test-relative file snapshots, supported literal filesystem paths and simple test-relative URL and dirname forms are recognized. Literal join and resolve paths rooted at process.cwd() use the project directory. Simple local const chains are supported. Dynamic segments, external helpers, import aliases, globs and generated inputs are outside this scope. A direct read can be unrelated to the particular part of a file that changed.
 
 * `paths` lists repository-relative readers, `evidence` records asset, source, line, kind and revision. The union also feeds `check-change` via `file_read_evidence` with root working directory. Graph warnings are retained.
 * `eligible` requires a supported test or spec filename with a Vitest import and no recognized competing runner in the current reader. Review `manual` paths independently.
+* The extra Vitest invocation passes `--bail=0` so a failure in one reader does not stop the remaining checks. This can lengthen failing runs. The timeout and failure exit codes still apply. Native changed runs, recording and doctor replays retain the project bail setting.
 * `--run` alone supplements an existing CI job without inspecting that job. It runs all eligible files, possibly duplicating tests. With `--with-changed`, first run the local Vitest changed command against an ancestor and record the files with a passed assertion or a failure. Only `remaining` eligible files are requested next. Runner paths in `selected` and `run` are project-relative. Substring matches can run additional files. This is file-level activity, not assertion coverage.
 * Exit 0 covers plans, empty matches and successful runs. Exit 1 indicates a test failure. Exit 2 takes priority for manual, missing or inactive files during execution, short history, invalid input or runner errors. A prior failure remains a failure even if the extra tests pass. Inspect both runs. Keep required CI jobs enabled.
 * History reads successive first-parent pairs and compares snapshots at the time of each change. Results show potential workload. They do not establish actual misses or developer adoption.
@@ -200,12 +203,24 @@ codeblast supplement . --base origin/main --project frontend --auto-dirs --json
 Use this opt-in flag on a single diff. No directory rule file is required.
 The planner uses the TypeScript parser and lexical bindings on committed test files.
 It follows selected Node filesystem imports, literal paths, local constants,
-loop values and calls to local walkers. It does not execute project code during planning.
+loop values and calls to local walkers. For Node directory reads it can also
+follow the first parameter of inline `flatMap`, `map` and `forEach` callbacks on
+literal arrays and their local const aliases. For example, a test that invokes
+`roots.flatMap(dir => walk(dir))` can pick up new files under those roots.
+Literal array spreads, fixed numeric positions and omitted arguments with
+local defaults are supported in simple cases. Dynamic arrays, unknown indexes,
+mutations and positions after spreads may remain unresolved or incomplete.
+The planner does not execute project code.
 
 Read inferred.evidence for test, revision, scan line, possible roots,
 changed paths under those roots and runner eligibility. An unchanged blob
 appears only once. For directory calls, empty roots indicate an unresolved scan. Glob entries use patterns instead of roots.
-inferred.forced lists matching test paths before subtracting native coverage.
+`inferred.forced` lists matching test paths before subtracting native coverage.
+
+To audit extra work, start with `inferred.only_remaining`. It lists remaining test files matched solely by inferred scans, including glob and snapshot matches. It excludes direct readers, explicit rules and all matched runtime reads, even if the scan found a test first. It also excludes manual, deferred and already covered files.
+
+In `inferred.by_file`, `tests` counts distinct tests from that list per changed path. `exclusive` counts the subset whose only matching changed path is this file. Rows are sorted by exclusive count, then test count, then path. A test may appear under multiple inputs, so do not sum the test counts. Join the test and file paths to `inferred.evidence` for revisions and lines. The Vitest action summary shows just the size of the list. Check `run.files` for actual execution. Overlap and fan-out alone cannot establish redundancy or elapsed time.
+
 The tool retains directory matches unless an experimental walker filter explicitly excludes them. You can combine this
 with --compare-list, or use --run --with-changed on trusted code.
 Review manual entries separately. Use the correct working directory for each
@@ -219,6 +234,12 @@ stars and bounded literal brace alternatives. Inspect patterns.include,
 patterns.exclude and patterns.partial. Unsupported syntax and custom module
 resolution may lose candidates. Suites importing @effect/vitest can be eligible.
 
+For named `globby` and `globbySync` imports from `globby`, the planner also
+follows positive patterns passed to a local helper and a simple package-relative
+`cwd`. These hints always have `patterns.partial` set. Negative patterns never
+remove candidates. Directory expansion, hidden files, ignore lists and custom
+options can differ from the runner. Keep separate checks for those cases.
+
 With `--auto-dirs`, an input glob can also identify a changed output snapshot. The following test derives its snapshot path from each input key.
 
 ```ts
@@ -230,7 +251,30 @@ Object.entries(files).forEach(([key, value]) => {
 })
 ```
 
-A change to `output/example.html` can select the suite if `input/example.md` exists in either tree. Look for `snapshot.glob_line`, the matcher `line`, literal `snapshot.replacements` and matching `pairs` in `inferred.evidence`. This is a possible dependency. The analysis binds the destructured key, tracks direct or constant-bound Vite globs with a single test-relative directory pattern and applies short chains of literal string replacements in order. It skips regex replacements, custom glob bases and computed names. Use a read snapshot or explicit rules for other layouts and retain normal CI.
+A change to `output/example.html` can select the suite if `input/example.md` exists in either tree. Look for `snapshot.glob_line`, the matcher `line`, literal `snapshot.replacements` and matching `pairs` in `inferred.evidence`. This is a possible dependency. The analysis binds the destructured key, tracks direct or constant-bound Vite globs with a single test-relative directory pattern and applies short chains of literal string replacements in order. It skips regex replacements and custom glob bases. Use a read snapshot or explicit rules for other layouts and retain normal CI.
+
+A test may keep a separate output directory for each parser. The scanner also recognizes a glob key used in both a path resolution and a basename call.
+
+```ts
+import { basename, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { expect, it } from "vitest"
+
+const dir = fileURLToPath(new URL(".", import.meta.url))
+const parsers = { strict: parseStrict, loose: parseLoose }
+const inputs = import.meta.glob("./cases/input/*", { query: "?raw", import: "default" })
+Object.entries(parsers).forEach(([mode, parse]) => {
+  for (const [key, read] of Object.entries(inputs)) {
+    it(mode + key, async () => {
+      await expect(parse(await read())).toMatchFileSnapshot(
+        resolve(dir, key, "../..", "output", mode, basename(key))
+      )
+    })
+  }
+})
+```
+
+Here `snapshot.basename_dirs` lists `cases/output/strict` and `cases/output/loose` relative to the test directory. A changed `cases/output/strict/a.txt` needs a corresponding tracked `cases/input/a.txt` in either revision. The variant argument can be omitted for a fixed output folder. The scanner follows destructured keys in `Object.entries` callbacks and constant loop bindings, with imported Node path or pathe helpers. It skips unknown variant names, object spreads and paths above the test directory. A runtime filter can still exclude an input or variant. Check the pairs and keep existing checks.
 
 The default directory analysis treats every descendant as a possible dependency.
 With --auto-dirs --narrow a limited set of file collection branches can exclude
@@ -259,9 +303,35 @@ codeblast supplement . --base "$base" --project frontend --head HEAD \
 
 The destination must be new. Recording requires a successful run of exactly the named files without skips and at least one attributable read. The result includes `recorded_edges`, `without_reads` and `run`. Keep the snapshot private. It contains commit, project, Vitest version, repository-relative paths, methods and stack line numbers. It omits file contents and full stacks. Lines can reflect transformed code. Never accept an untrusted snapshot. The base and project are checked but the producer and dependency environment are not authenticated.
 
-Only successful Node file reads through sync, callback and promise readFile APIs with an identifiable test frame and tracked path are observed. Streams, file descriptors, missing files, native code, deep stacks and paths hidden behind asynchronous boundaries may be missed. Imported modules and helpers can also produce incidental reads. A hit means the test read a file at base. It says nothing about which part mattered.
+By default, only successful Node file reads through sync, callback and promise readFile APIs with an identifiable test frame and tracked path are observed. Streams, file descriptors, missing files, native code, deep stacks and paths hidden behind asynchronous boundaries may be missed. Imported modules and helpers can also produce incidental reads. A hit means the test read a file at base. It says nothing about which part mattered.
 
 In a plan, `observed.evidence` contains test, base line, method and changed path. `matched` counts distinct readers as a list. `added` lists candidates beyond the other enabled analyses before comparison with Vitest. Previously unseen tests with changed source go to manual review. Deleted tests appear in `retired`. `new_files` flags new tracked project files with no possible base history. Keep directory discovery and ordinary CI for those. Observed matches prevent experimental slice deferral. Missing observations never remove tests. Use `--compare-list` for a dry comparison or `--run --with-changed` on trusted code to establish execution. A list alone cannot confirm execution.
+
+### Observe directory listings through helpers
+
+When a named test discovers files through a helper, add `--record-dirs` to
+`supplement --record-reads`. Use a fresh file in a disposable environment.
+
+```sh
+codeblast supplement . --base origin/main --test test/search.test.ts --record-reads listings.json --record-dirs --run --json
+codeblast supplement . --base origin/main --reads listings.json --auto-dirs --json
+```
+
+This opts into a `codeblast-reads-v2` baseline. The normal recording path,
+capture command and Vitest reporter still write file-only `codeblast-reads-v1`
+snapshots. Both versions can be used with `supplement --reads` and
+`doctor --reads` on this build. Older builds reject the new format.
+
+A successful Node `readdirSync`, `readdir` or `promises.readdir` can be
+attributed to a named test on the stack. A listing edge stores the directory
+in `file`, without entry names or contents. Only non-root directories
+containing a tracked regular file at base qualify. A change anywhere below
+that directory can add the test, including new files, removed files and
+both sides of moves. In `observed.evidence`, `directory` names the listing
+and `file` gives one example changed descendant per edge. This can include
+paths the test never opened. Watch for extra work from filters, unrelated
+edits and shallow listings. Native code, alternate APIs and asynchronous
+boundaries can hide reads. Keep full checks and explicit rules where needed.
 
 ## Capture during a Vitest run
 
@@ -370,6 +440,10 @@ codeblast doctor . --project frontend --head HEAD --verify --json
 ```
 
 Use `--max-replays N` to increase the target budget and `--timeout SECONDS` to set the per-process limit. Use `--budget SECONDS` to share a time limit across all replay attempts after scanning. Each Vitest process receives the smaller of its own timeout and the remaining budget. Synchronous Git setup and cleanup can exceed the deadline. If time runs out before the requested work finishes, inspect `budget_exhausted` and the partial results. Each target can require multiple processes. Read the attempted and unverified counts. A requested replay with no eligible target, shallow truncation or an inconclusive run returns exit code two. Otherwise a reproduced miss returns one and a plan or no reproduced miss returns zero.
+
+With `--verify --reuse-changed`, doctor can share the native changed result across readers with the same base and head in one invocation. The repository and project stay fixed. Only successful nonempty runs with active files and no skipped assertions qualify. Failed or empty runs are retried for the next candidate. Nothing persists to disk between invocations. The shared budget still applies.
+
+Inspect `results[].runs.selected.reused_from` for the first target path and match it to the earlier result with the same commit pair. The native run is a single observation. Baseline, direct, repeat and restored checks are never shared. Leave reuse off when selection is nondeterministic or tests mutate shared dependencies. Existing CI checks stay enabled.
 
 - `missed` requires a passing baseline, a successful Vitest changed run omitting the file, matching failures on repeated targeted runs, and a matching restored baseline. Suite loading errors alone do not qualify.
 - `listed` means the native report contained the file. Skipped assertions are possible.

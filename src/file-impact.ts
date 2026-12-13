@@ -1,5 +1,4 @@
-import ts from "typescript";
-import { references, trackedFiles, type Candidate } from "./audit-discover";
+import { scanReader, trackedFiles, type Candidate } from "./audit-discover";
 import { gitBlobs } from "./proc";
 import type { selectionIndex } from "./selection-index";
 import { changedPaths } from "./change-tests";
@@ -28,19 +27,10 @@ export function fileIndex(repo: string, project = ".", index?: ReturnType<typeof
       const blobs = index ? index.sources(ids) : gitBlobs(repo, ids);
       for (const [j, [f, id]] of group.entries()) {
         const code = blobs[j];
-        const refs = /readFile|toMatchFileSnapshot|\\u/.test(code) ? references(f, code, project) : [];
-        const vitest =
-          refs.length > 0 &&
-          ts
-            .createSourceFile(f, code, ts.ScriptTarget.Latest)
-            .statements.some(
-              (s) =>
-                ts.isImportDeclaration(s) &&
-                !s.importClause?.isTypeOnly &&
-                ts.isStringLiteral(s.moduleSpecifier) &&
-                s.moduleSpecifier.text === "vitest",
-            );
-        cache.set(id + ":" + f, { refs, vitest });
+        const reader = /readFile|toMatchFileSnapshot|[mM]atchSnapshot|toThrowErrorMatchingSnapshot|\\u/.test(code)
+          ? scanReader(f, code, project)
+          : { refs: [], vitest: false };
+        cache.set(id + ":" + f, reader);
       }
     }
     for (const [f, id] of files) readers.set(f, cache.get(id + ":" + f)!);

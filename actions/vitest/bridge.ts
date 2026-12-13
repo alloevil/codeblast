@@ -187,6 +187,8 @@ function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
     "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     "| " + [meta.shards, d.eligible.length, d.overlap.length, d.remaining.length, d.manual.length,
       d.run?.files.length ?? 0, d.run?.failed.length ?? 0].join(" | ") + " |", "",
+    ...(d.inferred ? ["Remaining files matched only by inferred directories: **" +
+      d.inferred.only_remaining.length + "**.", ""] : []),
     "Status **" + d.status + "** at `" + meta.head + "`. Keep independent checks enabled.", "",
   ].join("\n"));
   process.exitCode = d.exit;

@@ -1,12 +1,14 @@
 import { snapshotGlob, snapshotHits } from "./snapshot-glob";
-import { globPatterns, globHit, walkerFilter } from "./scan-patterns";
-import ts from "typescript";
+import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns";
+import type ts from "typescript";
+import { compiler } from "./compiler";
 import { posix as path } from "node:path";
 import { selectionIndex } from "./selection-index";
 import type { fileImpact } from "./file-impact";
 
 // Bind a single virtual source file. No tsconfig, module resolution or project execution.
 export function inferDirectories(file: string, code: string, project: string) {
+  const ts = compiler();
   const opts = { noLib: true, noResolve: true, allowJs: true, target: ts.ScriptTarget.Latest };
   const tree = ts.createSourceFile(file, code, opts.target, true);
   const checker = ts
@@ -62,7 +64,35 @@ export function inferDirectories(file: string, code: string, project: string) {
       active.delete(n);
     }
   }
+  // Follow literal arrays only. A string or an arbitrary object with a method
+  // called map cannot establish which directory the callback receives.
+  function arrayLiteral(n: ts.Expression, depth = 0): ts.ArrayLiteralExpression | undefined {
+    if (depth > 16 || ++budget > 2000) return;
+    if (ts.isArrayLiteralExpression(n)) return n;
+    if (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n))
+      return arrayLiteral(n.expression, depth + 1);
+    if (!ts.isIdentifier(n)) return;
+    const d = decl(n);
+    if (d && ts.isVariableDeclaration(d) &&
+        ts.isIdentifier(d.name) && d.initializer && ts.isVariableDeclarationList(d.parent) &&
+        d.parent.flags & ts.NodeFlags.Const)
+      return arrayLiteral(d.initializer, depth + 1);
+  }
+  let expandRoots = false;
   function evaluate(n: ts.Expression): string[] {
+    if (expandRoots) {
+      if (ts.isNonNullExpression(n)) return values(n.expression);
+      if (ts.isSpreadElement(n) && ts.isArrayLiteralExpression(n.parent))
+        return values(arrayLiteral(n.expression));
+      if (ts.isElementAccessExpression(n) && ts.isNumericLiteral(n.argumentExpression)) {
+        const array = arrayLiteral(n.expression);
+        const index = Number(n.argumentExpression.text);
+        // A preceding spread changes positions. Never index the deduplicated values.
+        if (!array || !Number.isInteger(index) || index >= array.elements.length ||
+            array.elements.slice(0, index + 1).some(ts.isSpreadElement)) return [];
+        return values(array.elements[index]);
+      }
+    }
     if (ts.isStringLiteralLike(n)) return /[\\\0]/.test(n.text) || n.text.startsWith("/") ? [] : [n.text];
     if (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n))
       return values(n.expression);
@@ -81,6 +111,13 @@ export function inferDirectories(file: string, code: string, project: string) {
       }
       if (d && ts.isParameter(d)) {
         const fn = d.parent;
+        if (expandRoots && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) &&
+            fn.parameters[0] === d && ts.isIdentifier(d.name) && !d.dotDotDotToken &&
+            ts.isCallExpression(fn.parent) && fn.parent.arguments[0] === fn) {
+          const method = fn.parent.expression;
+          if (ts.isPropertyAccessExpression(method) && ["flatMap", "map", "forEach"].includes(method.name.text))
+            return values(arrayLiteral(method.expression));
+        }
         const name = ts.isFunctionDeclaration(fn)
           ? fn.name
           : (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn)) && ts.isVariableDeclaration(fn.parent)
@@ -90,7 +127,7 @@ export function inferDirectories(file: string, code: string, project: string) {
         const index = fn.parameters.indexOf(d);
         return calls
           .filter((c) => ts.isIdentifier(c.expression) && sym(c.expression) === sym(name))
-          .flatMap((c) => values(c.arguments[index]));
+          .flatMap((c) => values(c.arguments[index] ?? (expandRoots ? d.initializer : undefined)));
       }
     }
     if (
@@ -124,7 +161,10 @@ export function inferDirectories(file: string, code: string, project: string) {
   }
   const scans = [];
   for (const call of calls) {
-    const snapshot = snapshotGlob(call, checker);
+    const snapshot = snapshotGlob(call, checker, builtin, (dir) => {
+      const roots = values(dir);
+      return roots.length === 1 && roots[0] === path.dirname(local);
+    });
     if (snapshot) {
       scans.push({ test: file, line: snapshot.line, roots: [] as string[], snapshot });
       continue;
@@ -144,15 +184,22 @@ export function inferDirectories(file: string, code: string, project: string) {
       });
       continue;
     }
-    if (["fs.globSync", "fs.glob", "fs/promises.glob"].includes(builtin(call.expression))) {
+    const target = builtin(call.expression);
+    const globby = target === "globby.globby" || target === "globby.globbySync";
+    if (globby || ["fs.globSync", "fs.glob", "fs/promises.glob"].includes(target)) {
       budget = 0;
       const options = call.arguments[1];
       let dirs = [project];
       if (options && !ts.isArrowFunction(options) && !ts.isFunctionExpression(options)) {
         dirs = [];
-        if (ts.isObjectLiteralExpression(options) && options.properties.length === 1) {
-          const prop = options.properties[0];
-          if (ts.isPropertyAssignment(prop) && prop.name.getText() === "cwd") {
+        if (ts.isObjectLiteralExpression(options)) {
+          const props = options.properties;
+          const simple = globby && props.every(p => ts.isPropertyAssignment(p) && ts.isIdentifier(p.name) &&
+            ["cwd", "dot", "absolute", "onlyFiles", "unique"].includes(p.name.text));
+          const roots = props.filter(p => ts.isPropertyAssignment(p) && p.name.getText() === "cwd");
+          if (simple && !roots.length) dirs = [project];
+          if ((simple || props.length === 1) && roots.length === 1 && ts.isPropertyAssignment(roots[0])) {
+            const prop = roots[0];
             dirs = values(prop.initializer)
               .map((v) => path.resolve(cwd, v))
               .filter((v) => v === "/repo" || v.startsWith("/repo/"))
@@ -164,13 +211,24 @@ export function inferDirectories(file: string, code: string, project: string) {
         test: file,
         line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
         roots: [] as string[],
-        patterns: globPatterns(call, file, project, dirs),
+        // globby has its own expansion and exclusion semantics. Discover positive
+        // hints only, including patterns passed through local helper parameters.
+        patterns: globby
+          ? { ...compilePatterns(values(call.arguments[0]), file, project, dirs), partial: true }
+          : globPatterns(call, file, project, dirs),
       });
       continue;
     }
-    if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(builtin(call.expression))) continue;
+    if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(target)) continue;
     budget = 0;
-    const roots = values(call.arguments[0])
+    const direct = values(call.arguments[0]);
+    // Give array expansion a separate budget so it cannot displace existing
+    // roots at a fan-out or traversal limit.
+    expandRoots = true;
+    budget = 0;
+    const expanded = values(call.arguments[0]);
+    expandRoots = false;
+    const roots = [...direct, ...expanded]
       .map((s) => path.resolve(cwd, s))
       .filter((s) => s.startsWith("/repo/") && s !== path.resolve(cwd))
       .map((s) => s.slice(6));
@@ -227,7 +285,9 @@ export function addAuto(
       const sources = index.sources(part.map(([, id]) => id));
       for (const [j, [f, id]] of part.entries()) {
         const code = sources[j];
-        const result = /readdir|glob/.test(code)
+        // "global" and "globalThis" are not glob APIs. Escaped identifiers
+        // can hide an entire method name, so always parse Unicode escapes.
+        const result = /readdir|glob(?!al)|\\u/.test(code)
           ? inferDirectories(f, code, project)
           : { vitest: false, scans: [] };
         cache.set(id + ":" + f, result);
@@ -263,4 +323,35 @@ export function addAuto(
   plan.eligible.sort();
   plan.manual.sort();
   return { evidence, forced: [...forced].sort() };
+}
+
+// Explain the actual remaining plan without changing selection. One test can
+// match multiple revisions, scan sites, and changed files.
+export function directoryContribution(
+  evidence: readonly { test: string; files: readonly string[] }[],
+  remaining: readonly string[],
+  otherReaders: ReadonlySet<string>,
+) {
+  const candidates = new Set(remaining.filter(test => !otherReaders.has(test)));
+  const inputs = new Map<string, Set<string>>();
+  for (const { test, files } of evidence) {
+    if (!candidates.has(test) || !files.length) continue;
+    const unique = inputs.get(test) ?? new Set<string>();
+    for (const file of files) unique.add(file);
+    inputs.set(test, unique);
+  }
+  const counts = new Map<string, { file: string; tests: number; exclusive: number }>();
+  for (const files of inputs.values()) {
+    for (const file of files) {
+      const row = counts.get(file) ?? { file, tests: 0, exclusive: 0 };
+      row.tests++;
+      if (files.size === 1) row.exclusive++;
+      counts.set(file, row);
+    }
+  }
+  return {
+    only_remaining: [...inputs.keys()].sort(),
+    by_file: [...counts.values()].sort((a, b) =>
+      b.exclusive - a.exclusive || b.tests - a.tests || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0)),
+  };
 }
