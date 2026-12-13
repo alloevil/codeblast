@@ -6,6 +6,7 @@ type Analysis = { entries: ReturnType<typeof workflow>; unreadable: string[] };
 export function summarizeCI({ entries, unreadable }: Analysis) {
   const scope = unreadable.length ? "unknown"
     : !entries.length ? "no-direct-step"
+    : entries.every(e => e.mode === "input") ? "reusable-input"
     : entries.some(e => e.event_hint === "pr-trigger") ? "pr-trigger"
     : entries.every(e => e.event_hint === "push-only") ? "push-only"
     : "unknown";
