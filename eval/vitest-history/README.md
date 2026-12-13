@@ -1,0 +1,63 @@
+# First-parent Vitest history panel
+
+Run `bun eval/vitest-history/check.ts` from the repository root. This reads local observations, reclassifies complete trials using the production classifier and checks the timing arithmetic. It executes no upstream tests. It cannot authenticate the original reports.
+
+## Sampling and controls
+
+The sample is fixed at the tips in [observations.json](observations.json). For each repository we took the first ten results of `git log --first-parent -10 --format=%H TIP -- src test` and compared each with its first parent. These are ten small libraries from two ecosystems. The sample includes prior pilot repositories, merged changes and test edits. It is neither a random sample nor a sample of ten new production monorepos. No Codeblast recommendation, failure or Vitest selection was required for admission.
+
+At [a6848c1](https://github.com/alloevil/codeblast/commit/a6848c130e5dce3df01ebe5f469fae1b7443f58c) we ran the following in isolated Linux checkouts without credentials. Only replay trusted code. Install harness dependencies outside the checkout with install scripts disabled. Give the target its own node_modules link and retain both commits in its Git history.
+
+```sh
+node "$cli" audit-selection "$repo" --base "$parent" --head "$head" --timeout 45 --json
+```
+
+Every complete trial uses a fresh checkout per step. The order is parent full, head with Vitest --changed, head full twice and parent full again. The independent full runs supply the file denominator, including files neither selector recommended. No probes or edited expectations enter this panel. The scope is the default Vitest suite with the installed dependencies. Upstream build, lint, typecheck, CI matrices and platform coverage are outside this scope. Files with skipped assertions do not establish assertion-level coverage.
+
+The JSON contains the Git pair, ordered attempts and normalized reports. Each run key is the first 16 hex characters of SHA-256 over compact JSON. Identical runs share a key to save space. Each attempt stores those keys in step order. Missing steps reflect aborted setup or a failing baseline. Profile lock hashes refer to installed node_modules/.package-lock.json, not an assertion of historical lockfile parity.
+
+## Results
+
+| Repository | Initial conclusive | Conclusive after retries |
+| --- | ---: | ---: |
+| unjs/defu | 9 | 9 |
+| unjs/scule | 10 | 10 |
+| antfu/utils | 9 | 9 |
+| unjs/pathe | 1 | 9 |
+| unjs/cookie-es | 10 | 10 |
+| unjs/perfect-debounce | 7 | 7 |
+| unjs/destr | 4 | 10 |
+| antfu/strip-literal | 6 | 6 |
+| unjs/ohash | 0 | 10 |
+| unjs/ufo | 10 | 10 |
+
+Initial runs yielded 66 conclusive pairs out of 100. All 69 pairs that reached the second full head run reproduced the first full result, including a failure that also occurred on the restored parent. Three complete trials were inconclusive and 31 aborted at baseline. The expanded count uses the first conclusive attempt per pair in recorded order, including changed environments. The 60 retries never increase the sample size. Keep the initial result separate. For example, the pathe retry of b52fcac failed on restore despite a passing initial trial.
+
+Of 90 conclusive pairs after retries, 89 had no failing file. In [destr a33a2e1](https://github.com/unjs/destr/commit/a33a2e1910d73fe0eec6248eb415b202aaf267c2), new Node 20 error expectations failed on Node 18. The changed run also failed in that file with the same failure digest. This is a runtime-specific control, not an upstream defect claim. Changed selection included 285 of 374 file occurrences. None of the 89 unselected occurrences was a confirmed failing file. Natural omission recovery is undefined. There was no supplemental recovery trial to count.
+
+Ten pairs remained inconclusive. Four changed the test file inventory, three perfect-debounce cases failed baseline or restoration and three older strip-literal cases retained failing baselines. Prioritize pre-merge changes with independent red jobs and non-imported inputs in the next cohort. Report that failure-enriched set separately from this history window.
+
+## Reproduction notes
+
+The initial harness used Node 24.24.0 and Vitest 4.1.11. Start from eval/vitest-panel at the pinned Codeblast commit and add js-tokens 10.0.0, in-range 3.0.0, time-span 5.1.0, p-limit 7.1.1 and throttle-debounce 5.0.0. The following diagnostic profiles were applied to all ten pairs in their respective repositories. They change the environment and cannot justify a universal success rate.
+
+- pathe added zeptomatch 2.1.0 for older revisions.
+- destr used Vitest 3.2.6. The first retry had no local hostname mapping and produced no JSON. Repeating with localhost mapped to loopback exposed older Node error text expectations. We retained both attempts and retried on Node 18.20.8.
+- strip-literal added acorn 8.15.0. Older snapshots remained incompatible. No snapshots were updated.
+- ohash imports its own compiled crypto export. The initial source-only baselines failed. In each fresh checkout before each Vitest invocation, run the command below with esbuild 0.28.2. Only the ignored output is built. The same five Vitest steps and production parseReport and classify functions were used by a separate harness. Run Vitest via Node with JSON output, no filters except --changed on the selected step.
+
+```sh
+node_modules/.bin/esbuild src/crypto/node/index.ts --format=esm --platform=node --outfile=dist/crypto/node/index.mjs
+```
+
+## Hosted timing, separate from the history panel
+
+[GitHub Actions run 49175829540](https://github.com/alloevil/codeblast/actions/runs/49175829540) ran alerts, mdc and hookable in parallel. [panel.json](panel.json) records each job ID, first and last runner log timestamps and selected PANEL fields. The verifier truncates each timestamp to milliseconds. The phase includes the tool when used. The job sum includes setup. The span runs from the first job log to the last across each strategy. None includes time waiting for a runner. The span is a proxy for the three parallel tasks, not separate workflow latency.
+
+| Strategy | Phase sum (ms) | Job sum (ms) | Parallel span (ms) |
+| --- | ---: | ---: | ---: |
+| Full | 1798 | 26585 | 15956 |
+| Repeat | 4971 | 36236 | 14193 |
+| Reuse | 2794 | 36420 | 15556 |
+
+Compared with repeat, reuse saved 43.79% of the phase sum but cost 0.51% more total job time and 9.60% more elapsed span. No sample had eligible supplemental files. This single matrix only measures avoiding a duplicate changed run. Full has different coverage. Runner variation, including a slow full job, makes the span unsuitable as a general speed estimate. Next compare repeated pairs sharing the same partially covering producer report.

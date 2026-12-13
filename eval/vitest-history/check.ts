@@ -1,0 +1,132 @@
+// Offline verifier. Never launches a test runner or checks out upstream code.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { classify, type Run, type Trial } from "../../src/audit-result";
+
+function data(file: string) {
+  return JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
+}
+const evidence: {
+  tips: Record<string, string>;
+  profiles: Record<string, { node: string; vitest: string; lock: string }>;
+  runs: Record<string, Run>;
+  cases: Array<{
+    repo: string; base: string; head: string;
+    attempts: Array<{ profile: string; runs: string[]; verdict: string; reason?: string }>;
+  }>;
+} = data("observations.json");
+const sha = /^[0-9a-f]{40}$/;
+const used = new Set<string>();
+const seen = new Set<string>();
+const counts = new Map<string, number>();
+const steps = ["baseline", "selected", "full", "repeat", "restored"];
+const plan: Record<string, string[]> = {
+  "unjs/pathe": ["zeptomatch"],
+  "unjs/destr": ["noHosts", "localhost", "node18"],
+  "antfu/strip-literal": ["acorn"],
+  "unjs/ohash": ["prebuild"],
+};
+function tally() {
+  return { conclusive: 0, failed: 0, missed: 0, partial: 0, omitted: 0,
+    selectedFiles: 0, fullFiles: 0, selectedPassed: 0, fullPassed: 0 };
+}
+const initial = tally(), expanded = tally();
+let repeats = 0, reproduced = 0;
+function count(t: ReturnType<typeof tally>, runs: Trial) {
+  const result = classify(runs);
+  assert.notEqual(result.verdict, "inconclusive");
+  t.conclusive++;
+  t.failed += runs.full.failed.length;
+  t.missed += Number(result.verdict === "missed");
+  t.partial += Number(result.verdict === "partial");
+  t.omitted += result.omitted.length;
+  t.selectedFiles += runs.selected.files.length;
+  t.fullFiles += runs.full.files.length;
+  t.selectedPassed += runs.selected.passed;
+  t.fullPassed += runs.full.passed;
+}
+for (const { repo, base, head, attempts } of evidence.cases) {
+  assert.match(evidence.tips[repo], sha);
+  assert.match(base, sha);
+  assert.match(head, sha);
+  const key = repo + "@" + head;
+  assert(base !== head && !seen.has(key), key);
+  seen.add(key);
+  counts.set(repo, (counts.get(repo) ?? 0) + 1);
+  assert.deepEqual(attempts.map(a => a.profile), ["initial", ...(plan[repo] ?? [])]);
+  let first: Trial | undefined;
+  for (const a of attempts) {
+    assert(evidence.profiles[a.profile]);
+    assert(a.runs.length <= steps.length);
+    const rows = a.runs.map((id: string) => {
+      const run: Run = evidence.runs[id];
+      assert(run, key);
+      assert.equal(createHash("sha256").update(JSON.stringify(run)).digest("hex").slice(0, 16), id);
+      assert.equal(new Set(run.files).size, run.files.length);
+      assert(run.failed.every(f => run.files.includes(f)));
+      assert.equal(run.exit, run.failed.length ? 1 : 0);
+      assert.match(run.failures, /^[0-9a-f]{64}$/);
+      used.add(id);
+      return run;
+    });
+    if (rows.length < steps.length) {
+      assert(a.reason && (rows.length === 0 || (rows.length === 1 && rows[0].exit === 1)), key);
+      assert.equal(a.verdict, "inconclusive");
+      continue;
+    }
+    const runs = Object.fromEntries(steps.map((s, i) => [s, rows[i]])) as Trial;
+    if (a.profile === "initial") {
+      repeats++;
+      if (JSON.stringify(runs.full) === JSON.stringify(runs.repeat)) reproduced++;
+    }
+    const { verdict } = classify(runs);
+    assert.equal(verdict, a.verdict, key);
+    if (verdict === "inconclusive") continue;
+    if (a.profile === "initial") count(initial, runs);
+    if (first) assert.equal(classify(first).verdict, verdict, "conflicting outcomes: " + key);
+    first ??= runs;
+  }
+  if (first) count(expanded, first);
+}
+assert.equal(used.size, Object.keys(evidence.runs).length);
+assert.equal(counts.size, 10);
+assert.equal(Object.keys(evidence.tips).length, counts.size);
+for (const n of counts.values()) assert.equal(n, 10);
+assert.equal(repeats, 69);
+assert.equal(reproduced, repeats);
+assert.equal(initial.conclusive, 66);
+assert.equal(expanded.conclusive, 90);
+assert.equal(expanded.failed, 1);
+assert.equal(expanded.omitted, 0);
+console.log({ cases: seen.size, repeats, reproduced, initial, expanded });
+
+const panel: Array<{
+  sample: string; strategy: string; job: number; first: string; last: string;
+  base: string; head: string; passed: number; eligible: number; additional: number; total_ms: number;
+}> = data("panel.json");
+assert.equal(panel.length, 9);
+assert.equal(new Set(panel.map(j => j.job)).size, panel.length);
+for (const sample of ["alerts", "mdc", "hookable"]) {
+  const rows = panel.filter(j => j.sample === sample);
+  assert.deepEqual(rows.map(j => j.strategy).sort(), ["full", "repeat", "reuse"]);
+  assert.equal(new Set(rows.map(j => j.base + ".." + j.head)).size, 1);
+  const [a, b] = rows.filter(j => j.strategy !== "full");
+  assert.equal(a.passed, b.passed);
+  assert.equal(a.eligible, 0);
+  assert.equal(b.eligible, 0);
+  assert.equal(a.additional + b.additional, 0);
+}
+for (const strategy of ["full", "repeat", "reuse"]) {
+  const jobs = panel.filter(j => j.strategy === strategy);
+  const starts = jobs.map(j => Date.parse(j.first));
+  const ends = jobs.map(j => Date.parse(j.last));
+  let jobMs = 0, phaseMs = 0;
+  for (const [i, job] of jobs.entries()) {
+    const ms = ends[i] - starts[i];
+    assert(job.total_ms > 0 && job.total_ms <= ms);
+    jobMs += ms;
+    phaseMs += job.total_ms;
+  }
+  console.log({ strategy, phaseMs, jobMs, spanMs: Math.max(...ends) - Math.min(...starts) });
+}
