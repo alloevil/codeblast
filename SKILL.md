@@ -5,6 +5,8 @@ description: Deterministic code-graph analysis for TypeScript and Python reposit
 
 # codeblast — impact · change · architecture, with evidence on every edge
 
+Use `codeblast supplement . --base <ref> --project <dir> --json` for a static plan or `--history <count>` instead of a base for first-parent replay. Read `paths`, `eligible`, `manual`, `evidence` and `remaining`. For trusted tests only, `--run --with-changed` first records `selected`, then `run` for remaining files. Check `status`, `exit`, `executed` and `missing_or_inactive`. A plan or empty match proves nothing about test success. `check-change` now includes `file_read_evidence` for static direct readers, with source, line, asset, revision and read kind.
+
 Use `codeblast inspect-ci <repo> --json` before evaluating a CI claim. Review `entries` (workflow file, job, step, line, directory and flags), `check_scripts` (script name and exit handling hints), `candidates`, `cross_directory`, `base`, `workflow_files`, `unreadable` and `truncated`. The static result always has `executed: false` and `ci_verdict: "unknown"`. A script name is no evidence of coverage. Reproduce the same change in the relevant job before claiming a gap.
 
 Start with `codeblast audit-selection <repo> --discover --plan --json` for static triage. Inspect `base`, `candidates` and `executed: false`. Never count a candidate as a miss. A selected run with `evidence: "vitest-empty-notice"` used the supported legacy runner’s exact empty-selection notice.

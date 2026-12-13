@@ -92,6 +92,31 @@ try {
   save("data.txt", "data");
   git("add", "data.txt");
   assert.deepEqual(check(deletion, commit(), 1).unindexed_paths, ["data.txt"]);
+  git("checkout", "--detach", "-q", base);
+  const extra = (status, ...args) =>
+    JSON.parse(command([process.execPath, bin, "supplement", repo, "--json", ...args], status));
+  save("fixture.txt", "broken");
+  const bad = commit();
+  const flags = ["--base", base, "--with-changed", "--run"];
+  const caught = extra(1, ...flags);
+  assert.deepEqual(caught.selected.files, []);
+  assert.deepEqual(caught.run.failed, ["b.test.ts"]);
+  assert.deepEqual(check(base, bad, 1).affected_test_file_paths, ["b.test.ts"]);
+  save("b.test.ts", fs.readFileSync(path.join(repo, "b.test.ts"), "utf8") + "\n// directly selected\n");
+  commit();
+  const direct = extra(1, ...flags);
+  assert.deepEqual(direct.selected.failed, ["b.test.ts"]);
+  assert.deepEqual(direct.remaining, []);
+  assert.equal(direct.run, undefined);
+  assert.equal(extra(0, "--history", "2").matched, 1);
+  assert.equal(extra(2, "--history", "3").compared, 2);
+  assert.equal(extra(2, "--base", base, "--project", "../invalid").status, "error");
+  save(
+    "b.test.ts",
+    "import {test} from 'vitest';import {readFileSync} from 'node:fs';test.skip('inactive',()=>readFileSync('fixture.txt'))",
+  );
+  commit();
+  assert.equal(extra(2, "--base", base, "--run").status, "incomplete");
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

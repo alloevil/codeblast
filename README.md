@@ -1,5 +1,7 @@
 **codeblast** is the pre-merge blast-radius check for TypeScript monorepos and AI coding agents. It tells you what to review, which tests to run, and when the graph is incomplete — with a source line for every reported edge.
 
+**When a test reads a changed file directly** · Run `codeblast supplement . --base origin/main --project frontend` to see the source line. In trusted checkouts add `--run --with-changed` to run Vitest’s changed suite and then run missing direct readers. [Scope and safety](docs/audit-selection.md#supplement-a-changed-run).
+
 **Inspect test selection in GitHub Actions** · Run `codeblast inspect-ci . --html selection.html` in a Git checkout. Review test files reading across job directories and follow the workflow lines to check fallback behavior. [Scope and examples](docs/audit-selection.md#inspect-github-actions).
 
 Try a read-only preview with `codeblast audit-selection --discover --plan`. It reads committed Git blobs without installing target dependencies or running tests. A candidate is only a hypothesis.

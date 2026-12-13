@@ -118,3 +118,24 @@ Follow the step line and inspect the branch conditions. A second Vitest run in t
 Scope is GitHub Actions steps containing recognizable Vitest commands, selected-list invocations and a TEST_AFFECTED_ARGS environment hint. Check scripts are inferred from common package-manager run commands. Job and step conditions, path filtering, error handling and sharding are hints. Shell expansions, reusable workflows, composite actions, test inclusion rules, dynamic directories and branch protection are not fully resolved. File discovery uses repository-relative literal paths unless the syntax explicitly makes them test-relative. Results are always unverified. Inspect the actual project before recommending a policy change.
 
 In `inspect-ci --json`, `other_runner` gives the module and source line of a recognized alternate test import. Check suite membership before treating a cross-directory pair as a Vitest probe.
+
+## Supplement a changed run
+
+A frontend test can read a backend model directly through the filesystem. An import graph can miss that relationship. From the Git root, choose the test working directory explicitly. Omit the project flag for root-level tests.
+
+```sh
+base=$(git merge-base origin/main HEAD)
+codeblast supplement . --base "$base" --project frontend --json
+codeblast supplement . --base "$base" --project frontend --run --with-changed --json
+codeblast supplement . --history 90 --project frontend --json
+```
+
+The default plan reads committed Git blobs only. Every surviving reader of a changed tracked regular file can appear in the result. The scanner checks both revisions to cover deletions and path moves. Head locations take priority over identical old references. Test-relative file snapshots, supported literal filesystem paths and simple test-relative URL and dirname forms are recognized. Computed reads, helper functions outside tests, aliases, globs and generated inputs are outside this scope. A direct read can be unrelated to the particular part of a file that changed.
+
+* `paths` lists repository-relative readers, `evidence` records asset, source, line, kind and revision. The union also feeds `check-change` via `file_read_evidence` with root working directory. Graph warnings are retained.
+* `eligible` requires a supported test or spec filename with a Vitest import and no recognized competing runner in the current reader. Review `manual` paths independently.
+* `--run` alone supplements an existing CI job without inspecting that job. It runs all eligible files, possibly duplicating tests. With `--with-changed`, first run the local Vitest changed command against an ancestor and record the files with a passed assertion or a failure. Only `remaining` eligible files are requested next. Runner paths in `selected` and `run` are project-relative. Substring matches can run additional files. This is file-level activity, not assertion coverage.
+* Exit 0 covers plans, empty matches and successful runs. Exit 1 indicates a test failure. Exit 2 takes priority for manual, missing or inactive files during execution, short history, invalid input or runner errors. A prior failure remains a failure even if the extra tests pass. Inspect both runs. Keep required CI jobs enabled.
+* History reads successive first-parent pairs and compares snapshots at the time of each change. Results show potential workload. They do not establish actual misses or developer adoption.
+
+Only execute trusted revisions on disposable Linux runners with no credentials. Fresh local clones share installed root and project dependencies and inherit the environment. No custom CI wrapper, sharding, workspace setup or builds are reproduced. Timeouts apply to each Vitest invocation. The selector does not change the original working tree, but tests run with local permissions and can affect external state.

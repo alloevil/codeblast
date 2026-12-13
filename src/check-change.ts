@@ -1,3 +1,4 @@
+import { fileImpact } from "./file-impact";
 import fs from "node:fs";
 import os from "node:os";
 import { changedPaths, changeTests } from "./change-tests";
@@ -73,6 +74,8 @@ const prodNodesAdded = diff.nodesAdded.filter((n) => !TEST_RE.test(n.file));
 const total = structuralTotal(diff);
 const changedFiles = changedPaths(repo, baseSha, headSha);
 const guidance = changeTests(dbA, dbB, changedFiles);
+const readers = fileImpact(repo, baseSha, headSha, changedFiles);
+guidance.paths = [...new Set([...guidance.paths, ...readers.paths])].sort();
 const blindSpots = guidance.blind;
 const affectedTests = guidance.paths.length;
 const bodyChanged: BodyChange[] = [];
@@ -122,6 +125,7 @@ const output = {
   structural_changes: total,
   affected_test_files: affectedTests,
   affected_test_file_paths: guidance.paths,
+  file_read_evidence: readers.evidence,
   unindexed_paths: guidance.unindexed,
   blind_spot_count: blindSpots,
   graph_health: { base: healthBase, head: healthHead, warnings: healthWarnings },

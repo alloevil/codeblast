@@ -62,3 +62,21 @@ export async function runTimed(cmd: string[], cwd: string, timeout: number): Pro
     });
   });
 }
+
+/** Size-framed Git output. Decode each blob only after splitting on byte lengths. */
+export function gitBlobs(cwd:string,ids:string[]):string[]{
+ if(!ids.length)return [];
+ if(ids.some(id=>!/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(id)))throw Error("Invalid blob ID");
+ const result=nodeSpawnSync("git",["cat-file","--batch"],{cwd,input:ids.join("\n")+"\n",maxBuffer:64*1024*1024});
+ if(result.status!==0||result.error)throw Error("Cannot read Git blobs within the batch limit");
+ const data=result.stdout;
+ let pos=0;
+ return ids.map(id=>{
+   const nl=data.indexOf(10,pos);
+   const header=data.toString("ascii",pos,nl).split(" ");
+   const size=Number(header[2]);
+   if(nl<0||header[0]!==id||header[1]!=="blob"||!Number.isSafeInteger(size)||size<0||size>8*1024*1024||data[nl+1+size]!==10)throw Error("Invalid or oversized Git blob");
+   pos=nl+size+2;
+   return data.toString("utf8",nl+1,pos-1);
+ });
+}

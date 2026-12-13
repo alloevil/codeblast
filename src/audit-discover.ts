@@ -11,7 +11,7 @@ export interface Candidate {
 }
 
 /** Recognize hints, not proven dependencies. A miss still needs the full experiment. */
-export function references(source: string, code: string): Candidate[] {
+export function references(source: string, code: string, cwd = "."): Candidate[] {
   const tree = ts.createSourceFile(source, code, ts.ScriptTarget.Latest, true);
   const found: Candidate[] = [];
   function visit(node: ts.Node) {
@@ -57,7 +57,7 @@ export function references(source: string, code: string): Candidate[] {
         !arg.text.includes("\\")
       ) {
         if (snapshot || name === "readFileSync" || name === "readFile") {
-          const file = path.posix.normalize(path.posix.join(local ? path.posix.dirname(source) : ".", arg.text));
+          const file = path.posix.normalize(path.posix.join(local ? path.posix.dirname(source) : cwd, arg.text));
           if (!file.startsWith("../") && file !== ".." && file !== source) {
             const line = tree.getLineAndCharacterOfPosition(arg.getStart(tree)).line + 1;
             found.push({ file, source, line, kind: snapshot ? "snapshot" : "file-read" });
@@ -85,7 +85,7 @@ export function references(source: string, code: string): Candidate[] {
   return found;
 }
 
-export function discover(repo: string, base: string, limit: number): Candidate[] {
+export function trackedFiles(repo: string, base: string) {
   const list = spawnSync(["git", "ls-tree", "-rz", "--full-tree", base], { cwd: repo });
   if (list.exitCode) throw new Error("cannot read Git tree");
   const tracked = new Map<string, string>();
@@ -93,6 +93,10 @@ export function discover(repo: string, base: string, limit: number): Candidate[]
     const match = /^(?:100644|100755) blob ([a-f0-9]+)\t(.+)$/s.exec(row);
     if (match) tracked.set(match[2], match[1]);
   }
+  return tracked;
+}
+export function discover(repo: string, base: string, limit: number): Candidate[] {
+  const tracked = trackedFiles(repo, base);
   const candidates = new Map<string, Candidate>();
   const isSuite = /(?:\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\/.*\.[cm]?[jt]sx?$)/;
   for (const [file, oid] of tracked) {

@@ -1,3 +1,4 @@
+import { fileImpact } from "./file-impact";
 import path from "node:path";
 /**
  * M4 — PR bot 出口：CI 内运行，输出 PR 评论 Markdown。
@@ -242,6 +243,8 @@ if (total === 0 && bodyChanged.length > 0) {
   lines[2] = `**无结构变更**,但有 ${bodyChanged.length} 个函数体内改动（见下）`;
 }
 const guidance = changeTests(dbA, dbB, changedFiles);
+const readers = fileImpact(repo, baseSha, headSha, changedFiles);
+guidance.paths = [...new Set([...guidance.paths, ...readers.paths])].sort();
 const decision = reviewDecision({
   diff,
   prodNodesAdded,

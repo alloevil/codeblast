@@ -1,5 +1,7 @@
 **codeblast** 是面向 TypeScript monorepo 和 AI coding agent 的合并前变更安全检查器：告诉你该看哪里、该跑哪些测试，以及图谱是否完整。
 
+**按文件读取关系补测** · 运行 `codeblast supplement . --base origin/main --project frontend` 查看测试如何读取变更文件。在可信项目加 `--run --with-changed` 运行增量测试并补跑缺少的文件。保留原有检查，详见[使用范围](docs/audit-selection.md#supplement-a-changed-run)。
+
 **检查 GitHub Actions 选测规则** · 在 Git 仓库中运行 `codeblast inspect-ci . --html selection.html`，查看跨目录测试依赖、分片和可能的补充检查。仅分析已提交内容，不运行项目代码。
 
 先运行 `codeblast audit-selection --discover --plan`。只读扫描已提交的文件，无需安装目标仓库依赖。候选路径仅供验证。
