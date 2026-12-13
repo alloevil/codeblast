@@ -161,7 +161,10 @@ export function inferDirectories(file: string, code: string, project: string) {
   }
   const scans = [];
   for (const call of calls) {
-    const snapshot = snapshotGlob(call, checker);
+    const snapshot = snapshotGlob(call, checker, builtin, (dir) => {
+      const roots = values(dir);
+      return roots.length === 1 && roots[0] === path.dirname(local);
+    });
     if (snapshot) {
       scans.push({ test: file, line: snapshot.line, roots: [] as string[], snapshot });
       continue;

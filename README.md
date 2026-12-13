@@ -32,7 +32,7 @@ with a trusted passing report produced at that exact commit. Check `inferred.onl
 
 For a changed or deleted standard Vitest `__snapshots__/*.snap`, run `codeblast supplement . --base origin/main --json`. Check the owning suite and matcher line in `evidence`. Custom snapshot resolvers may use different paths.
 
-If Vitest snapshots are named from Vite glob keys, use `codeblast supplement . --base origin/main --auto-dirs --json`. Inspect `inferred.evidence` for the input and output `pairs` behind a [snapshot match](docs/audit-selection.md#discover-directory-readers).
+If Vitest snapshots are named from Vite glob keys, use `codeblast supplement . --base origin/main --auto-dirs --json`. Inspect `inferred.evidence` for the input and output `pairs` behind a [snapshot match](docs/audit-selection.md#discover-directory-readers). For snapshots grouped by parser or environment, `snapshot.basename_dirs` lists candidate output folders relative to the test directory.
 
 On GitHub Actions, [reuse a report in the same job](actions/vitest/README.md#same-job-no-artifact-transfer) with `source: local`, or [collect file shards across jobs](actions/vitest/README.md#separate-jobs-and-file-shards). Start with a plan. On trusted code, opt into running missing readers.
 

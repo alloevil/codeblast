@@ -251,7 +251,30 @@ Object.entries(files).forEach(([key, value]) => {
 })
 ```
 
-A change to `output/example.html` can select the suite if `input/example.md` exists in either tree. Look for `snapshot.glob_line`, the matcher `line`, literal `snapshot.replacements` and matching `pairs` in `inferred.evidence`. This is a possible dependency. The analysis binds the destructured key, tracks direct or constant-bound Vite globs with a single test-relative directory pattern and applies short chains of literal string replacements in order. It skips regex replacements, custom glob bases and computed names. Use a read snapshot or explicit rules for other layouts and retain normal CI.
+A change to `output/example.html` can select the suite if `input/example.md` exists in either tree. Look for `snapshot.glob_line`, the matcher `line`, literal `snapshot.replacements` and matching `pairs` in `inferred.evidence`. This is a possible dependency. The analysis binds the destructured key, tracks direct or constant-bound Vite globs with a single test-relative directory pattern and applies short chains of literal string replacements in order. It skips regex replacements and custom glob bases. Use a read snapshot or explicit rules for other layouts and retain normal CI.
+
+A test may keep a separate output directory for each parser. The scanner also recognizes a glob key used in both a path resolution and a basename call.
+
+```ts
+import { basename, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { expect, it } from "vitest"
+
+const dir = fileURLToPath(new URL(".", import.meta.url))
+const parsers = { strict: parseStrict, loose: parseLoose }
+const inputs = import.meta.glob("./cases/input/*", { query: "?raw", import: "default" })
+Object.entries(parsers).forEach(([mode, parse]) => {
+  for (const [key, read] of Object.entries(inputs)) {
+    it(mode + key, async () => {
+      await expect(parse(await read())).toMatchFileSnapshot(
+        resolve(dir, key, "../..", "output", mode, basename(key))
+      )
+    })
+  }
+})
+```
+
+Here `snapshot.basename_dirs` lists `cases/output/strict` and `cases/output/loose` relative to the test directory. A changed `cases/output/strict/a.txt` needs a corresponding tracked `cases/input/a.txt` in either revision. The variant argument can be omitted for a fixed output folder. The scanner follows destructured keys in `Object.entries` callbacks and constant loop bindings, with imported Node path or pathe helpers. It skips unknown variant names, object spreads and paths above the test directory. A runtime filter can still exclude an input or variant. Check the pairs and keep existing checks.
 
 The default directory analysis treats every descendant as a possible dependency.
 With --auto-dirs --narrow a limited set of file collection branches can exclude

@@ -390,6 +390,35 @@ try {
   commit();
   assert.deepEqual(extra(0, "--base", goldBase, "--auto-dirs").inferred.evidence.find(e => e.snapshot).pairs,
     [{ input: "input/a.md", file: "output/a.html" }]);
+  // A snapshot can use the input basename in a parser-specific directory.
+  fs.mkdirSync(path.join(repo, "samples/in"), { recursive: true });
+  fs.mkdirSync(path.join(repo, "samples/out/strict"), { recursive: true });
+  save("samples/in/a.txt", "expected");
+  save("samples/out/strict/a.txt", "expected");
+  save("variants.test.ts", `
+    import { expect, it } from 'vitest'
+    import { resolve, basename } from 'node:path'
+    import { fileURLToPath } from 'node:url'
+    const dir = fileURLToPath(new URL('.', import.meta.url))
+    const modes = { strict: {} }
+    Object.entries(modes).forEach(([mode]) => {
+      const files = import.meta.glob('./samples/in/*', { query: '?raw', import: 'default' })
+      for (const [key, read] of Object.entries(files)) {
+        it(key, async () => {
+          await expect(await read()).toMatchFileSnapshot(
+            resolve(dir, key, '../..', 'out', mode, basename(key)))
+        })
+      }
+    })`);
+  git("add", "samples", "variants.test.ts");
+  const variantBase = commit();
+  git("rm", "samples/out/strict/a.txt");
+  commit();
+  const variantRun = extra(1, "--base", variantBase, "--auto-dirs", "--narrow", "--run");
+  assert.deepEqual(variantRun.run.failed, ["variants.test.ts"]);
+  const variantHit = variantRun.inferred.evidence.find(e => e.test === "variants.test.ts" && e.snapshot);
+  assert.deepEqual(variantHit.snapshot.basename_dirs, ["samples/out/strict"]);
+  assert.deepEqual(variantHit.pairs, [{ input: "samples/in/a.txt", file: "samples/out/strict/a.txt" }]);
   // A new file has no base read edge. Match the parent walker and reproduce its failure.
   fs.mkdirSync(path.join(repo, "routes"));
   save("routes/home.txt", "home");
