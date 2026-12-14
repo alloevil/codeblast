@@ -238,7 +238,9 @@ In `inferred.evidence`, the outer line points to the call in the test.
 exact repository-relative input, here `fixtures/parse.json`. The planner
 prefers a tracked .js file and can use a .ts source when .js is absent.
 It checks the first argument and a single trailing interpolation in a URL
-relative to the helper. Subpaths in the argument, computed names, nested
+relative to the helper. The parser decodes literal escapes before comparing
+the filename. For example, `loadFixture("parse\x2ejson")` matches the same input.
+Subpaths in the argument, computed names, nested
 wrappers and generated files may remain unresolved. This is a static hint.
 Keep independent tests and provide any generated data required by the suite.
 

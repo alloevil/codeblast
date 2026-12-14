@@ -73,6 +73,10 @@ try {
   save("fixture.txt", "hello");
   git("add", ".");
   checkCompiler(snapshotOnly, false, probeTree());
+  // Non-ASCII samples alone cannot spell an escaped directory method.
+  save("b.test.ts", 'import { it } from "vitest"; it("\\u2028", () => {})');
+  git("add", ".");
+  checkCompiler(snapshotOnly, false, probeTree());
   save("b.test.ts", 'import "vitest"; expect(value).toMatchFileSnapshot("./other.txt")');
   git("add", ".");
   checkCompiler(snapshotOnly, false, probeTree());

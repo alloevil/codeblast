@@ -1,3 +1,4 @@
+import { mayEscapeAscii } from "./compiler.ts";
 import { defaultSnapshot, scanReader, trackedFiles, type Candidate } from "./audit-discover.ts";
 import { posix as path } from "node:path";
 import { gitBlobs } from "./proc.ts";
@@ -76,12 +77,7 @@ export function matchAssets(before: Snapshot, after: Snapshot, files: string[]) 
 // to scanReader. Never use these text matches as evidence for selection.
 function mayRead(code: string, names: Set<string>) {
   if (code.includes("readFile")) return true;
-  // The supported method names are ASCII. Keep ambiguous escapes and
-  // escaped ASCII, but avoid parsing unrelated Unicode samples in tests.
-  for (const m of code.matchAll(/\\u(?:([\da-fA-F]{4})|\{([\da-fA-F]{1,6})\})?/g)) {
-    const hex = m[1] ?? m[2];
-    if (!hex || parseInt(hex, 16) < 128) return true;
-  }
+  if (mayEscapeAscii(code)) return true;
   for (const m of code.matchAll(/toMatchFileSnapshot/g)) {
     const rest = code.slice(m.index + m[0].length);
     const literal = /^\s*\(\s*(["'])([.\w/-]+)\1/.exec(rest);
