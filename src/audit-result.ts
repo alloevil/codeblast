@@ -1,6 +1,7 @@
 import path from "node:path";
 import { createHash } from "node:crypto";
 
+type FailureEvidence = { file: string; failed_tests: number; digest?: string };
 export type Run = {
   evidence?: "vitest-empty-notice";
   exit: number;
@@ -10,6 +11,8 @@ export type Run = {
   skipped: number;
   /** Digest of the runner's sorted failure IDs, excluding timing and stack traces. */
   failures: string;
+  /** Failed Vitest test entries per file. Suite errors alone have no test digest. */
+  failure_evidence?: FailureEvidence[];
 };
 export type Verdict = "missed" | "partial" | "detected" | "no-failure" | "inconclusive";
 export type Outcome = { verdict: Verdict; omitted: string[]; reason: string };
@@ -17,6 +20,17 @@ export type Trial = { baseline: Run; selected: Run; full: Run; repeat: Run; rest
 
 function requireReport(condition: unknown): asserts condition {
   if (!condition) throw new Error("invalid, incomplete or inconsistent Vitest JSON");
+}
+
+function digest(ids: string[]): string {
+  return createHash("sha256").update(JSON.stringify(ids.sort())).digest("hex");
+}
+
+export function failureSummary(rows: FailureEvidence[]): string {
+  const tests = rows.reduce((n, row) => n + row.failed_tests, 0);
+  const suites = rows.filter(row => !row.failed_tests).length;
+  return "Failed tests: " + tests + ". Failed files without a failed test: " + suites + "." +
+    (suites ? " Check collection, setup and teardown before counting detections." : "");
 }
 
 export function parseReport(data: unknown, root: string, exit: number): Run {
@@ -31,7 +45,7 @@ export function parseReport(data: unknown, root: string, exit: number): Run {
     report && [0, 1].includes(exit) && report.success === (exit === 0) && Array.isArray(report.testResults),
   );
   const files = new Set<string>(),
-    failed: string[] = [],
+    evidence = new Map<string, FailureEvidence>(),
     ids: string[] = [];
   let passed = 0,
     skipped = 0,
@@ -42,22 +56,25 @@ export function parseReport(data: unknown, root: string, exit: number): Run {
     requireReport(name && name !== ".." && !name.startsWith("../") && !files.has(name));
     files.add(name);
     requireReport(["passed", "failed", "pending", "skipped"].includes(file.status));
-    if (file.status === "failed") failed.push(name);
-    let hasFailure = false;
+    const start = ids.length;
     for (const test of file.assertionResults) {
       requireReport(test && typeof test.fullName === "string");
       if (test.status === "failed") {
         requireReport(file.status === "failed");
         ids.push(JSON.stringify([name, test.fullName]));
         failedTests++;
-        hasFailure = true;
       } else if (test.status === "passed") passed++;
       else if (["skipped", "pending", "todo", "disabled"].includes(test.status)) skipped++;
       else requireReport(false);
     }
-    // Suite-level failures include deleted imports, before any assertion ran.
-    if (!hasFailure && file.status === "failed") ids.push(JSON.stringify([name]));
+    if (file.status === "failed") {
+      const count = ids.length - start;
+      evidence.set(name, { file: name, failed_tests: count, ...(count ? { digest: digest(ids.slice(start)) } : {}) });
+      // Preserve the original run digest, including its file-only sentinel.
+      if (!count) ids.push(JSON.stringify([name]));
+    }
   }
+  const failed = [...evidence.keys()].sort();
   requireReport(
     failed.length > 0 === (exit === 1) &&
       report.numTotalTests === passed + skipped + failedTests &&
@@ -67,10 +84,11 @@ export function parseReport(data: unknown, root: string, exit: number): Run {
   return {
     exit,
     files: [...files].sort(),
-    failed: failed.sort(),
+    failed,
     passed,
     skipped,
-    failures: createHash("sha256").update(JSON.stringify(ids.sort())).digest("hex"),
+    failures: digest(ids),
+    ...(failed.length ? { failure_evidence: failed.map(file => evidence.get(file)!) } : {}),
   };
 }
 
@@ -90,6 +108,15 @@ export function classify({ baseline, selected, full, repeat, restored }: Trial):
   if (selected.files.some((f) => !all.has(f))) return inconclusive("selection outside the full test inventory");
   if (JSON.stringify(selected.failed) !== JSON.stringify(full.failed.filter((f) => chosen.has(f))))
     return inconclusive("selected and full outcomes disagree on a selected file");
+  if (full.failure_evidence?.some(row => !row.failed_tests) || selected.failure_evidence?.some(row => !row.failed_tests))
+    return inconclusive("a file failed without a failed test entry, check collection, setup and teardown");
+  // Compare only the selected failures. A partial hit has a different whole-run digest.
+  if (selected.failed.length) {
+    const expected = full.failure_evidence?.filter(row => chosen.has(row.file));
+    if (JSON.stringify(selected.failure_evidence) !== JSON.stringify(expected) ||
+        (selected.failed.length === full.failed.length && selected.failures !== full.failures))
+      return inconclusive("selected and full runs reported different failing tests");
+  }
   const omitted = full.failed.filter((f) => !chosen.has(f));
   if (!full.failed.length) return { verdict: "no-failure", omitted, reason: "no full-suite failure observed" };
   if (!omitted.length) return { verdict: "detected", omitted, reason: "all failing files selected" };

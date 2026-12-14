@@ -99,6 +99,8 @@ jobs:
 
 ### Run the remaining tests
 
+On failure the summary counts failed tests and files without failed test entries separately. Inspect `run.failure_evidence` in the receipt to locate those files. A collection error can point to missing generated data in a fresh checkout. It still fails the job.
+
 After reviewing a plan, install the matching project dependencies in the consumer and change `mode: plan` to `mode: run`. The action calls [supplement](../../docs/audit-selection.md#compare-a-completed-run) in the consumer. It submits only remaining files to the installed Vitest in a fresh checkout. Inspect `run.additional` for extra file filter matches. A failed supplement or incomplete execution fails the step. A covered plan in run mode returns `covered` without starting Vitest. Keep the original checks required.
 
 Use run mode only when the project works with its default Vitest configuration. The supplemental command does not reproduce arbitrary CI flags, setup commands or matrix axes. Avoid test-name filters, retries mixed into one shard set, generated or modified test files, and unrelated suites. Keep the Vitest step's exit code intact. Never pass a literal success value or use a step that masks failures.

@@ -181,4 +181,20 @@ GITHUB_WORKSPACE="$d/producer" CB_SOURCE=local CB_MODE=run CB_REUSE_CHECKOUT=tru
 test "$code" = 1
 test "$(value status)" = failed
 node -e 'const d = require(process.argv[1]); if(d.checkout!=="current" || d.run.failed.join()!=="extra.test.ts")process.exit(1)' "$(value report)"
+grep -Fq 'Failed tests: 1. Failed files without a failed test: 0.' "$GITHUB_STEP_SUMMARY"
+# Same failing file and exit, but this time it cannot collect any tests.
+(
+  cd "$d/producer"
+  sed -i '1i throw Error("private-setup")' web/extra.test.ts
+  git -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+    commit -qam collection
+)
+export CB_BASE=HEAD~3
+produce left
+code=0
+CB_SOURCE=local CB_MODE=run bridge compare || code=$?
+test "$code" = 1
+test "$(value status)" = failed
+grep -Fq 'Failed tests: 0. Failed files without a failed test: 1.' "$GITHUB_STEP_SUMMARY"
+if grep -Fq -e private-title -e private-setup "$GITHUB_STEP_SUMMARY" "$(value report)"; then exit 1; fi
 echo "Vitest action smoke passed"

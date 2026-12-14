@@ -139,6 +139,9 @@ try {
   const isolated = JSON.parse(command([process.execPath, bin, "supplement", shallow,
     "--json", "--base", base, "--head", dangling, "--run"], 1));
   assert.deepEqual(isolated.run.failed, ["b.test.ts"]);
+  assert.deepEqual(isolated.run.failure_evidence, [
+    { file: "b.test.ts", failed_tests: 1, digest: isolated.run.failures },
+  ]);
   for (const args of [["--head", dangling], ["--probe", "fixture.txt", "--from", dangling]]) {
     const result = audit(1, shallow, "--base", base, ...args).results[0];
     assert.equal(result.verdict, "missed");

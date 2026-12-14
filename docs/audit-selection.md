@@ -24,6 +24,10 @@ Each attempt uses fresh local checkouts in order. Run the base suite, run Vitest
 
 ## Interpret the report
 
+For each failed file, `failure_evidence` gives its project-relative `file` and the number of failed Vitest test entries (`failed_tests`). When positive, `digest` hashes the sorted file and full test name identities. Titles and error messages stay out of the receipt. Equal names cannot establish identical causes. A test can also fail outside an expectation.
+
+A file failure with no failed test entries makes the audit inconclusive, even when another file has failed tests. Check imports, setup and teardown. For selected files the failed test identities must agree with the full run. Older archived rows lack this per-file detail. When both reports predate the field, only file membership and, for equal failing sets, the aggregate digest can be compared.
+
 | Verdict | Meaning | Next action |
 |---|---|---|
 | missed | Changed run exited successfully and omitted a consistently failing file | Re-run with the named probe, then widen selection |

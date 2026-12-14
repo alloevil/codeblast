@@ -29,6 +29,8 @@ For a trusted successful Vitest JSON report from the same checkout use `--compar
 
 Only on a trusted disposable runner, `--compare-report` with `--run --reuse-checkout` runs remaining readers directly in a clean checkout at the reported HEAD. The receipt includes `checkout: current`. Tests may write files. Keep reports outside the worktree and discard it afterwards. Default to the fresh clone.
 
+In failed supplement runs inspect `run.failure_evidence` and, with `--with-changed`, `selected.failure_evidence`. Each entry contains `file`, `failed_tests` and a `digest` only for named test failures. Compare against matching audit runs. Treat file-only failures or differing test digests as inconclusive. Preserve the failing CI step.
+
 Use `--compare-list <file>` on a static supplement plan only. The caller must match the Vitest file list to the project and commit. Read `comparison`, `compared_files`, `overlap`, `projections`, `narrow`, `deferred`, `remaining` and `timing_ms`. Never equate listed with executed. Default to file-level coverage. Only enable `--narrow` when experimental filtering is explicitly desired. Verify hypotheses against the broad run.
 
 Use `codeblast supplement . --base <ref> --project <dir> --json` for a static plan or `--history <count>` instead of a base for first-parent replay. Read `paths`, `eligible`, `manual`, `evidence` and `remaining`. For trusted tests only, `--run --with-changed` first records `selected`, then `run` for remaining files. Check `status`, `exit`, `executed` and `missing_or_inactive`. A plan or empty match proves nothing about test success. `check-change` now includes `file_read_evidence` for static direct readers, with source, line, asset, revision and read kind.

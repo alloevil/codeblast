@@ -1,4 +1,5 @@
 import { execute } from "./selection-run.ts";
+import { failureSummary } from "./audit-result.ts";
 import { selectionIndex } from "./selection-index.ts";
 import { readReports } from "./report-coverage.ts";
 import { checkTests, applyReads, saveSnapshot } from "./runtime-reads.ts";
@@ -353,10 +354,12 @@ async function main() {
           " to supplement. Failed: " +
           selected.failed.join(", "),
       );
+    if (selected?.failure_evidence) console.log(failureSummary(selected.failure_evidence));
     if (run)
       console.log(
         "Failed: " + run.failed.join(", ") + " / missing or inactive: " + run.missing_or_inactive.join(", "),
       );
+    if (run?.failure_evidence) console.log(failureSummary(run.failure_evidence));
   }
   process.exitCode = code;
 }

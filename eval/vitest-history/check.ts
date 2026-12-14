@@ -450,3 +450,48 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
   }
   console.log({ fixtureReaderMs: { direct, rerun, reused } });
 }
+
+// Same controlled transplant as fixture-readers, replayed with per-file evidence.
+// A second observation of this case adds no independent missed file.
+{
+  const { natural, mutation } = data("failure-evidence.json");
+  assert.deepEqual(natural.map((r: ConsumerCase) => r.repo), ["verifiably/nodes", "verifiably/refs"]);
+  for (const {repo, head, base, trial} of natural) {
+    assert.match(head, sha);
+    assert.match(base, sha);
+    assert(head !== base && !ids.has(repo + "@" + head));
+    ids.add(repo + "@" + head);
+    assert.deepEqual(trial.baseline, trial.restored);
+    assert.deepEqual(trial.full, trial.repeat);
+    assert.equal(trial.full.exit, 0);
+  }
+  assert.equal(classify(natural[0].trial).verdict, "no-failure");
+  assert.deepEqual(natural[0].trial.full.files, ["tests/frontmatter.test.ts", "tests/ids.test.ts", "tests/node.test.ts"]);
+  assert.equal(classify(natural[1].trial).reason, "test inventory changed");
+  const prior = data("fixture-readers.json").mutation;
+  const {trial, prepared, fresh, samples} = mutation;
+  assert.equal(mutation.head, prior.head);
+  assert.equal(mutation.base, prior.base);
+  assert.equal(mutation.repo, prior.repo);
+  assert.equal(classify(trial).verdict, "missed");
+  assert.deepEqual(trial.full.failed, ["tests/parse.test.ts"]);
+  assert.equal(trial.full.failures, prior.trial.full.failures);
+  assert.deepEqual(trial.full.failure_evidence, [
+    { file: trial.full.failed[0], failed_tests: 48, digest: trial.full.failures },
+  ]);
+  assert.deepEqual(fresh.failure_evidence, [{ file: trial.full.failed[0], failed_tests: 0 }]);
+  assert.deepEqual(fresh.failed, prepared.failed);
+  assert.equal(fresh.exit, 1);
+  assert.equal(prepared.exit, 1);
+  assert.equal(classify({...trial, selected: prepared}).verdict, "detected");
+  assert.equal(classify({...trial, selected: fresh}).verdict, "inconclusive");
+  let direct = 0, rerun = 0, reused = 0;
+  assert.equal(samples.length, 4);
+  for (const {producer, full, repeat, reuse} of samples) {
+    assert([producer, full, repeat, reuse].every(ms => Number.isSafeInteger(ms) && ms > 0));
+    direct += full;
+    rerun += producer + repeat;
+    reused += producer + reuse;
+  }
+  console.log({ failureEvidenceMs: { direct, rerun, reused } });
+}

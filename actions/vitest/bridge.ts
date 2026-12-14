@@ -6,6 +6,7 @@ import path from "node:path";
 import { gitText, revision, trackedFiles } from "../../src/git-tree.ts";
 import { spawnSync } from "../../src/proc.ts";
 import { reportCoverage } from "../../src/report-coverage.ts";
+import { failureSummary } from "../../src/audit-result.ts";
 
 const env = process.env;
 const limit = 64 * 1024 * 1024;
@@ -190,6 +191,7 @@ function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
     "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     "| " + [meta.shards, d.eligible.length, d.overlap.length, d.remaining.length, d.manual.length,
       d.run?.files.length ?? 0, d.run?.failed.length ?? 0].join(" | ") + " |", "",
+    ...(d.run?.failure_evidence ? [failureSummary(d.run.failure_evidence), ""] : []),
     ...(d.checkout === "current" ? ["Checkout reuse enabled. Discard this workspace after the job.", ""] : []),
     ...(d.inferred ? ["Remaining files matched only by inferred directories: **" +
       d.inferred.only_remaining.length + "**.", ""] : []),
