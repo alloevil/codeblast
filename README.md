@@ -1,87 +1,3 @@
-**codeblast** is the pre-merge blast-radius check for TypeScript monorepos and AI coding agents. It tells you what to review, which tests to run, and when the graph is incomplete — with a source line for every reported edge.
-
-## Check recent commits for tests Vitest may have missed
-
-From a source build, run `codeblast doctor .` at the Git root. It scans committed first-parent changes for unchanged tests reading changed files or directories. It can also use an existing read snapshot. A candidate is a lead, not a confirmed failure.
-
-```sh
-codeblast doctor . --json
-# Only in a disposable environment with trusted history, installed dependencies and no secrets
-codeblast doctor . --verify
-```
-
-For multiple readers of the same change, try `codeblast doctor . --verify --max-replays 3 --reuse-changed --json`. A shared Vitest run points to its first target in `runs.selected.reused_from`. Each reader still gets its own baseline and targeted checks. Use this only for deterministic selection in a disposable checkout.
-
-Use `codeblast doctor . --ci` to see whether each change’s GitHub Actions workflows contain push-only selection hints or PR triggers. The hints never remove candidates.
-
-[How replay works](docs/audit-selection.md#doctor) · Keep your normal checks enabled.
-
-## Did the changed run miss a test?
-
-A TypeScript test can read a Python enum or a Markdown contract without importing it. Codeblast finds these readers in both Git revisions. Start with a read-only plan from this preview branch.
-
-```sh
-codeblast supplement . --base origin/main --project frontend
-```
-
-Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
-
-To see which changed files drive extra work after report reuse, run
-`codeblast supplement . --base origin/main --auto-dirs --compare-report vitest.json --report-head "$(git rev-parse HEAD)" --json`
-with a trusted passing report produced at that exact commit. Check `inferred.only_remaining` for tests matched solely by inferred scans and `inferred.by_file` for the inputs behind them. These counts explain the plan and do not establish that any test can be skipped.
-
-For a changed or deleted standard Vitest `__snapshots__/*.snap`, run `codeblast supplement . --base origin/main --json`. Check the owning suite and matcher line in `evidence`. Custom snapshot resolvers may use different paths.
-
-If Vitest snapshots are named from Vite glob keys, use `codeblast supplement . --base origin/main --auto-dirs --json`. Inspect `inferred.evidence` for the input and output `pairs` behind a [snapshot match](docs/audit-selection.md#discover-directory-readers). For snapshots grouped by parser or environment, `snapshot.basename_dirs` lists candidate output folders relative to the test directory.
-
-On GitHub Actions, [reuse a report in the same job](actions/vitest/README.md#same-job-no-artifact-transfer) with `source: local`, or [collect file shards across jobs](actions/vitest/README.md#separate-jobs-and-file-shards). Start with a plan. On trusted code, opt into running missing readers.
-
-If a trusted Vitest job has already passed, reuse its [JSON report](docs/audit-selection.md#compare-a-completed-run) and the full commit ID recorded by that job. Repeat `--compare-report` for disjoint file shards of that same job. The default is a plan. Add `--run` to submit only missing readers to Vitest. Inspect `report.artifacts` for input digests. A fully covered selection returns `covered` with `executed: false` in run mode.
-
-```sh
-codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --json
-```
-
-To keep the Vitest command and its normal options, add the [experimental Node reporter](docs/audit-selection.md#vitest-reporter) to a trusted non-watch job. Choose a new output file for each job. Keep existing reporters when adding it.
-
-```sh
-CODEBLAST_READS="$RUNNER_TEMP/reads.json" npx vitest run --reporter=default --reporter=codeblast/dist/vitest.js
-```
-
-Check for the file after a successful process exit. Read the snapshot only at its exact base and project. No file means no evidence.
-
-To learn computed paths during an existing trusted `vitest run` job, preview likely readers, then use the second command in place of that run. Use a clean, disposable checkout without secrets. Only the second command executes tests. Keep snapshots outside the checkout.
-
-```sh
-codeblast capture . --project frontend
-codeblast capture . --project frontend --run --out ../reads.json --json
-```
-
-On a later change, use `codeblast supplement . --project frontend --base origin/main --reads ../reads.json --auto-dirs` if the recorded revision is still the exact base. See [capture](docs/audit-selection.md#capture-during-a-vitest-run) for filters, report fields and limits.
-
-When a helper scans a directory, add `--record-dirs` to the trusted recording command below. Inspect `observed.evidence[].directory` for a [listing that led to a candidate](docs/audit-selection.md#observe-directory-listings-through-helpers). Changes below a listed directory can include unrelated files.
-
-For a separate baseline with explicitly named tests, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
-
-```sh
-codeblast supplement . --base origin/main --record-reads reads.json --test src/catalog.test.ts --run
-codeblast supplement . --base origin/main --auto-dirs --reads reads.json --json
-```
-
-See [observed reads](docs/audit-selection.md#observed-reads) for limits and evidence.
-
-With `--compare-list`, tracked sibling files within the repository appear in `listed_outside_project`. They are excluded from `compared_files` and overlap. This applies only to list comparison. Execution reports still require in-project paths.
-
-[Selection guide](docs/audit-selection.md) · [Report-only GitHub Action](actions/selection/README.md) · [Experimental narrowing](docs/audit-selection.md#review-scope-and-cost)
-
-<details><summary>Inspect selection without running tests</summary>
-
-* `codeblast inspect-ci . --html selection.html` shows workflow steps, static directory boundaries and other checks.
-* `codeblast audit-selection --discover --plan` finds candidate assets. Remove `--plan` only on trusted, disposable checkouts. Use `--demo --case runtime-file` for a self-contained example with a local Vitest.
-* `check-change --json` lists `affected_test_file_paths` and `file_read_evidence`. Widen verification for `unindexed_paths`.
-
-</details>
-
 <p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="codeblast — deterministic code graph: know what breaks before you merge"/>
 </p>
@@ -96,6 +12,23 @@ With `--compare-list`, tracked sibling files within the repository appear in `li
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent-Skill-7c3aed?style=flat-square" alt="agent skill"/></a>
   <img src="https://img.shields.io/badge/license-MIT-8b949e?style=flat-square" alt="MIT"/>
 </p>
+
+**codeblast** is deterministic pre-merge change intelligence for TypeScript monorepos and AI coding agents. It maps a change to the code that can break, the tests worth running, structural drift and graph blind spots. Its Vitest audit can also compare changed-test selection with file and directory readers. Keep normal CI enabled.
+
+| Workflow | Question | Start here |
+| --- | --- | --- |
+| Change review | What can this PR affect, and where is the evidence? | `codeblast check-change . origin/main HEAD --json` |
+| Vitest selection audit | Did the changed run leave known readers uncovered? | `codeblast supplement . --base origin/main --json` |
+
+## Evidence at a glance
+
+| Cohort | Result | Boundary |
+| --- | --- | --- |
+| [Natural history](eval/vitest-history/README.md) | 10 projects × 10 first-parent changes. 66/100 were initially conclusive and 90/100 after recorded retries. All 69 repeated full outcomes reproduced. | One reproducible failing file was caught by native changed selection. No failing file was confirmed omitted, so natural miss recovery is undefined. |
+| [Local partial-report reuse](https://github.com/alloevil/codeblast/pull/94#paired-follow-up-on-the-same-unocss-producer-report) | Reuse was faster in 19/20 paired trials and saved 10.93% net versus repeating the producer-covered scope. | It was still 97.15% slower than directly running the same files when that scope was already known. |
+| [Three hosted matrices](https://github.com/alloevil/codeblast/pull/94#post-merge-observations) | Summed test phases fell 36.55%. | Total job time grew 11.52% and parallel elapsed span grew 3.84%. This is negative end-to-end saving. |
+
+These are pinned diagnostic cohorts rather than a general recall or speed claim. Reports include setup failures, negative results and missing denominators. See [reproducible evidence](#evidence-you-can-rerun) before using a number in a decision.
 
 ## Get value in one pull request
 
@@ -185,6 +118,90 @@ The action builds the analyzer from the ref you pinned, posts one sticky comment
 meaningful structural or tested behavior signal, and stays silent for docs-only, test-only, or
 auxiliary-only noise. For the full input/output contract, use the [workflow template](.github/workflows-template/codeblast.yml).
 
+
+## Vitest selection audit
+
+### Check recent commits for tests Vitest may have missed
+
+From a source build, run `codeblast doctor .` at the Git root. It scans committed first-parent changes for unchanged tests reading changed files or directories. It can also use an existing read snapshot. A candidate is a lead, not a confirmed failure.
+
+```sh
+codeblast doctor . --json
+# Only in a disposable environment with trusted history, installed dependencies and no secrets
+codeblast doctor . --verify
+```
+
+For multiple readers of the same change, try `codeblast doctor . --verify --max-replays 3 --reuse-changed --json`. A shared Vitest run points to its first target in `runs.selected.reused_from`. Each reader still gets its own baseline and targeted checks. Use this only for deterministic selection in a disposable checkout.
+
+Use `codeblast doctor . --ci` to see whether each change’s GitHub Actions workflows contain push-only selection hints or PR triggers. The hints never remove candidates.
+
+[How replay works](docs/audit-selection.md#doctor) · Keep your normal checks enabled.
+
+### Did the changed run miss a test?
+
+A TypeScript test can read a Python enum or a Markdown contract without importing it. Codeblast finds these readers in both Git revisions. Start with a read-only plan from this preview branch.
+
+```sh
+codeblast supplement . --base origin/main --project frontend
+```
+
+Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Keep normal CI enabled.
+
+To see which changed files drive extra work after report reuse, run
+`codeblast supplement . --base origin/main --auto-dirs --compare-report vitest.json --report-head "$(git rev-parse HEAD)" --json`
+with a trusted passing report produced at that exact commit. Check `inferred.only_remaining` for tests matched solely by inferred scans and `inferred.by_file` for the inputs behind them. These counts explain the plan and do not establish that any test can be skipped.
+
+For a changed or deleted standard Vitest `__snapshots__/*.snap`, run `codeblast supplement . --base origin/main --json`. Check the owning suite and matcher line in `evidence`. Custom snapshot resolvers may use different paths.
+
+If Vitest snapshots are named from Vite glob keys, use `codeblast supplement . --base origin/main --auto-dirs --json`. Inspect `inferred.evidence` for the input and output `pairs` behind a [snapshot match](docs/audit-selection.md#discover-directory-readers). For snapshots grouped by parser or environment, `snapshot.basename_dirs` lists candidate output folders relative to the test directory.
+
+On GitHub Actions, [reuse a report in the same job](actions/vitest/README.md#same-job-no-artifact-transfer) with `source: local`, or [collect file shards across jobs](actions/vitest/README.md#separate-jobs-and-file-shards). Start with a plan. On trusted code, opt into running missing readers.
+
+If a trusted Vitest job has already passed, reuse its [JSON report](docs/audit-selection.md#compare-a-completed-run) and the full commit ID recorded by that job. Repeat `--compare-report` for disjoint file shards of that same job. The default is a plan. Add `--run` to submit only missing readers to Vitest. Inspect `report.artifacts` for input digests. A fully covered selection returns `covered` with `executed: false` in run mode.
+
+```sh
+codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --json
+```
+
+To keep the Vitest command and its normal options, add the [experimental Node reporter](docs/audit-selection.md#vitest-reporter) to a trusted non-watch job. Choose a new output file for each job. Keep existing reporters when adding it.
+
+```sh
+CODEBLAST_READS="$RUNNER_TEMP/reads.json" npx vitest run --reporter=default --reporter=codeblast/dist/vitest.js
+```
+
+Check for the file after a successful process exit. Read the snapshot only at its exact base and project. No file means no evidence.
+
+To learn computed paths during an existing trusted `vitest run` job, preview likely readers, then use the second command in place of that run. Use a clean, disposable checkout without secrets. Only the second command executes tests. Keep snapshots outside the checkout.
+
+```sh
+codeblast capture . --project frontend
+codeblast capture . --project frontend --run --out ../reads.json --json
+```
+
+On a later change, use `codeblast supplement . --project frontend --base origin/main --reads ../reads.json --auto-dirs` if the recorded revision is still the exact base. See [capture](docs/audit-selection.md#capture-during-a-vitest-run) for filters, report fields and limits.
+
+When a helper scans a directory, add `--record-dirs` to the trusted recording command below. Inspect `observed.evidence[].directory` for a [listing that led to a candidate](docs/audit-selection.md#observe-directory-listings-through-helpers). Changes below a listed directory can include unrelated files.
+
+For a separate baseline with explicitly named tests, record a trusted test at base, then compare without running target code. Use a disposable environment with installed dependencies and no credentials for recording. Keep read snapshots private.
+
+```sh
+codeblast supplement . --base origin/main --record-reads reads.json --test src/catalog.test.ts --run
+codeblast supplement . --base origin/main --auto-dirs --reads reads.json --json
+```
+
+See [observed reads](docs/audit-selection.md#observed-reads) for limits and evidence.
+
+With `--compare-list`, tracked sibling files within the repository appear in `listed_outside_project`. They are excluded from `compared_files` and overlap. This applies only to list comparison. Execution reports still require in-project paths.
+
+[Selection guide](docs/audit-selection.md) · [Report-only GitHub Action](actions/selection/README.md) · [Experimental narrowing](docs/audit-selection.md#review-scope-and-cost)
+
+<details><summary>Inspect selection without running tests</summary>
+
+* `codeblast inspect-ci . --html selection.html` shows workflow steps, static directory boundaries and other checks.
+* `codeblast audit-selection --discover --plan` finds candidate assets. Remove `--plan` only on trusted, disposable checkouts. Use `--demo --case runtime-file` for a self-contained example with a local Vitest.
+* `check-change --json` lists `affected_test_file_paths` and `file_read_evidence`. Widen verification for `unindexed_paths`.
+
+</details>
 
 ## Why not yet another LLM diagram tool
 
