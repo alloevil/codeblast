@@ -3,9 +3,15 @@ import { createHash } from "node:crypto";
 import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
-type Rule = { test: string; roots: string[]; extensions?: string[]; excludeNameContains?: string[] };
+type Rule = {
+  test: string;
+  roots?: string[];
+  repoRoots?: string[];
+  extensions?: string[];
+  excludeNameContains?: string[];
+};
 const invalid = () => {
-  throw Error("Invalid directory rules. Expected a nonempty JSON array of project-relative rules.");
+  throw Error("Invalid directory rules. Expected a nonempty JSON array of rules with a project-relative test and roots or repoRoots.");
 };
 function safe(s: unknown): s is string {
   return (
@@ -33,15 +39,21 @@ export function directoryMatches(
       !r ||
       !safe(r.test) ||
       !/\.(test|spec)\.[cm]?[jt]sx?$/.test(r.test) ||
-      Object.keys(r).some((k) => !["test", "roots", "extensions", "excludeNameContains"].includes(k)) ||
-      !strings(r.roots, safe) ||
+      Object.keys(r).some((k) => !["test", "roots", "repoRoots", "extensions", "excludeNameContains"].includes(k)) ||
+      (r.roots === undefined && r.repoRoots === undefined) ||
+      (r.roots !== undefined && !strings(r.roots, safe)) ||
+      (r.repoRoots !== undefined && !strings(r.repoRoots, safe)) ||
       (r.extensions !== undefined && !strings(r.extensions, (s) => /^\.[a-z0-9]+$/i.test(s))) ||
       (r.excludeNameContains !== undefined && !strings(r.excludeNameContains, (s) => !!s && !s.includes("/")))
     )
       return invalid();
     const test = path.posix.join(project, r.test);
     if (!tracked.has(test)) throw Error("Directory rule target not tracked at head: " + test);
-    const roots = r.roots.map((dir) => path.posix.join(project, dir) + "/");
+    // Input paths only filter the repository diff. Never rebase a test target.
+    const roots = [
+      ...(r.roots ?? []).map((dir) => path.posix.join(project, dir) + "/"),
+      ...(r.repoRoots ?? []).map((dir) => dir + "/"),
+    ];
     const files = changed.filter(
       (f) =>
         roots.some((dir) => f.startsWith(dir)) &&

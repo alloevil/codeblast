@@ -19,7 +19,7 @@ For file snapshots derived from Vite glob keys, inspect `inferred.evidence` entr
 
 Use `--auto-dirs` on a single supplement diff to infer Node directory readers. Inspect `inferred.evidence` and `inferred.forced`. For post-comparison attribution, `inferred.only_remaining` lists remaining tests with no direct, explicit-rule or observed read match. Trace repository-relative paths via `inferred.evidence` (test, revision, line, files). Each `inferred.by_file` row counts distinct such tests for a changed file and the subset exclusive to that input. Counts overlap and describe plans, never guaranteed savings. Check patterns for glob scans. A fixture entry identifies a literal filename passed to an imported reader. Check fixture.helper, fixture.line and fixture.file against the test call site. Empty roots without patterns, snapshot or fixture evidence are unresolved. Review filter_candidates when using --narrow. Matches may include extra files. Keep full controls.
 
-Use `--rules rules.json` for reviewed, project-relative directory mappings on a single diff. Read `directory.sha256` and `directory.matches` for rule numbers, test targets and changed paths. These are declared dependencies.
+Use `--rules rules.json` for reviewed directory mappings on a single diff. Tests and `roots` are project-relative. Optional `repoRoots` match inputs from the Git root, including sibling packages. Read `directory.sha256` and `directory.matches` for rule numbers, test targets and changed paths. These are declared dependencies.
 
 With `--compare-list`, tracked sibling files within the repository appear in `listed_outside_project`. They are excluded from `compared_files` and overlap. This applies only to list comparison. Execution reports still require in-project paths.
 

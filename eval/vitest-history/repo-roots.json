@@ -1,0 +1,210 @@
+{
+  "bundle": {
+    "repo": "toss/es-toolkit",
+    "project": "benchmarks",
+    "vitest": "4.1.10",
+    "base": "799fff4eb9f80268affc816264eaddbb543acfda",
+    "head": "6b053cf54796b40b0d18525738c6d3e72857e3fa",
+    "trial": {
+      "baseline": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {
+        "exit": 1,
+        "files": [
+          "bundle-size/clone.spec.ts",
+          "bundle-size/cloneDeep.spec.ts",
+          "bundle-size/curry.spec.ts"
+        ],
+        "failed": [
+          "bundle-size/curry.spec.ts"
+        ],
+        "passed": 8,
+        "skipped": 0,
+        "failures": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0",
+        "failure_evidence": [
+          {
+            "file": "bundle-size/curry.spec.ts",
+            "failed_tests": 1,
+            "digest": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"
+          }
+        ]
+      },
+      "repeat": {
+        "exit": 1,
+        "files": [
+          "bundle-size/clone.spec.ts",
+          "bundle-size/cloneDeep.spec.ts",
+          "bundle-size/curry.spec.ts"
+        ],
+        "failed": [
+          "bundle-size/curry.spec.ts"
+        ],
+        "passed": 8,
+        "skipped": 0,
+        "failures": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0",
+        "failure_evidence": [
+          {
+            "file": "bundle-size/curry.spec.ts",
+            "failed_tests": 1,
+            "digest": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"
+          }
+        ]
+      },
+      "selected": {"exit":0,"files":[],"failed":[],"passed":0,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    },
+    "repair": {
+      "sha": "f54c00804ee0dbf4c2565bbc50d139edf0f1084f",
+      "run": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    },
+    "beforeRepair": {
+      "sha": "c2b0ee66362d40759ecc5847a57b646bf7d03004",
+      "run": {
+        "exit": 1,
+        "files": [
+          "bundle-size/clone.spec.ts",
+          "bundle-size/cloneDeep.spec.ts",
+          "bundle-size/curry.spec.ts"
+        ],
+        "failed": [
+          "bundle-size/curry.spec.ts"
+        ],
+        "passed": 8,
+        "skipped": 0,
+        "failures": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0",
+        "failure_evidence": [
+          {
+            "file": "bundle-size/curry.spec.ts",
+            "failed_tests": 1,
+            "digest": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"
+          }
+        ]
+      }
+    }
+  },
+  "sync": {
+    "repo": "tinylibs/tinybench",
+    "project": ".",
+    "vitest": "5.1.2",
+    "base": "01be370104e7b38695f7658dabffe7f3d3cbc2dc",
+    "head": "7666eb56f717e62a21e93678e7c1aa45e4da1255",
+    "trial": {
+      "baseline": {"exit":0,"files":["test/run-sync-hook-rejection.test.ts","test/setup-and-teardown-sync.test.ts"],"failed":[],"passed":26,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["test/run-sync-hook-rejection.test.ts","test/setup-and-teardown-sync.test.ts"],"failed":[],"passed":30,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["test/run-sync-hook-rejection.test.ts","test/setup-and-teardown-sync.test.ts"],"failed":[],"passed":30,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["test/setup-and-teardown-sync.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/run-sync-hook-rejection.test.ts","test/setup-and-teardown-sync.test.ts"],"failed":[],"passed":26,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  "holdout": {
+    "repo": "toss/es-toolkit",
+    "project": "benchmarks",
+    "vitest": "4.1.10",
+    "base": "65a85324d1132fb064e41926df07974344c7d86f",
+    "head": "f85cb30c3a3b249b39afcb5343a15a1f3151f87a",
+    "trial": {
+      "baseline": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":[],"failed":[],"passed":0,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    },
+    "directory": {
+      "sha256": "0a5dd5c0da1a3b1a9a92339b4e14fa2a36ca681270f8d0c5b7644a29fb925d30",
+      "matches": [
+        {
+          "rule": 1,
+          "test": "benchmarks/bundle-size/curry.spec.ts",
+          "files": [
+            "src/function/negate.ts"
+          ]
+        }
+      ]
+    },
+    "run": {"exit":0,"files":["bundle-size/curry.spec.ts"],"failed":[],"passed":3,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+    "tool_ms": {
+      "analysis": 68,
+      "selected": 0,
+      "supplement": 888,
+      "total": 993
+    }
+  },
+  "automatic": {
+    "status": "no-match",
+    "remaining": []
+  },
+  "rules": [
+    {
+      "test": "bundle-size/curry.spec.ts",
+      "repoRoots": [
+        "src/function"
+      ],
+      "extensions": [
+        ".ts"
+      ],
+      "excludeNameContains": [
+        ".spec."
+      ]
+    }
+  ],
+  "directory": {
+    "sha256": "0a5dd5c0da1a3b1a9a92339b4e14fa2a36ca681270f8d0c5b7644a29fb925d30",
+    "matches": [
+      {
+        "rule": 1,
+        "test": "benchmarks/bundle-size/curry.spec.ts",
+        "files": [
+          "src/function/curry.ts",
+          "src/function/curryRight.ts"
+        ]
+      }
+    ]
+  },
+  "remaining": [
+    "benchmarks/bundle-size/curry.spec.ts"
+  ],
+  "run": {
+    "exit": 1,
+    "files": [
+      "bundle-size/curry.spec.ts"
+    ],
+    "failed": [
+      "bundle-size/curry.spec.ts"
+    ],
+    "passed": 2,
+    "skipped": 0,
+    "failures": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0",
+    "failure_evidence": [
+      {
+        "file": "bundle-size/curry.spec.ts",
+        "failed_tests": 1,
+        "digest": "90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"
+      }
+    ]
+  },
+  "timing_ms": [
+    {
+      "producer": 500,
+      "full": 1380,
+      "repeat": 1683,
+      "reuse": 1161
+    },
+    {
+      "producer": 429,
+      "reuse": 971,
+      "repeat": 1492,
+      "full": 1212
+    },
+    {
+      "producer": 428,
+      "full": 1645,
+      "repeat": 1419,
+      "reuse": 1032
+    },
+    {
+      "producer": 498,
+      "reuse": 1051,
+      "repeat": 1583,
+      "full": 1158
+    }
+  ]
+}

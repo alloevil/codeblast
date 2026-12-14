@@ -171,7 +171,7 @@ The matcher handles specific syntax only. It recognizes a synchronous Node files
 
 Some checks walk a directory recursively and read files discovered at runtime.
 Pass a reviewed JSON file explicitly. The path to the JSON file is relative to the invoking shell.
-Tests and roots are relative to the selected project.
+Tests and `roots` are relative to the selected project. Use `repoRoots` for input directories relative to the repository root.
 
 ```json
 [{
@@ -185,6 +185,26 @@ Tests and roots are relative to the selected project.
 ```sh
 codeblast supplement . --base origin/main --project frontend --rules rules.json --json
 ```
+
+A benchmark can bundle a sibling package dynamically. For example, with
+`--project benchmarks`, the following rule schedules
+`benchmarks/bundle-size/curry.spec.ts` when implementation files change under
+`src/function/` at the repository root.
+
+```json
+[{
+  "test": "bundle-size/curry.spec.ts",
+  "repoRoots": ["src/function"],
+  "extensions": [".ts"],
+  "excludeNameContains": [".spec."]
+}]
+```
+
+Provide `roots`, `repoRoots` or both. Each supplied list must be nonempty.
+A path matching either list qualifies. The same filters apply to both.
+Only tracked changes are compared. Inputs never change the test working
+directory or permit a test outside the project. This mapping is manual.
+Keep independent controls for inputs the rule does not cover.
 
 Use literal subdirectories, without glob syntax or trailing slashes. Both filters are optional.
 Extension checks use case-sensitive suffixes and exclusions match substrings of the basename.
