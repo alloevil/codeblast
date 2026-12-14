@@ -33,7 +33,10 @@ export function failureSummary(rows: FailureEvidence[]): string {
     (suites ? " Check collection, setup and teardown before counting detections." : "");
 }
 
-export function parseReport(data: unknown, root: string, exit: number): Run {
+export function parseReport(
+  data: unknown, root: string, exit: number,
+  scope?: { files: ReadonlySet<string>; selected: boolean },
+): Run {
   const report = data as {
     success: boolean;
     numTotalTests: number;
@@ -54,9 +57,11 @@ export function parseReport(data: unknown, root: string, exit: number): Run {
     requireReport(file && typeof file.name === "string" && file.name && Array.isArray(file.assertionResults));
     const name = path.relative(root, path.resolve(root, file.name)).split(path.sep).join("/");
     requireReport(name && name !== ".." && !name.startsWith("../") && !files.has(name));
+    // Vitest file filters can match substrings. Check what actually ran.
+    if (scope && !scope.files.has(name)) throw new Error("Vitest returned a file outside --test scope");
     files.add(name);
     requireReport(["passed", "failed", "pending", "skipped"].includes(file.status));
-    const start = ids.length;
+    const start = ids.length, priorPassed = passed;
     for (const test of file.assertionResults) {
       requireReport(test && typeof test.fullName === "string");
       if (test.status === "failed") {
@@ -67,6 +72,8 @@ export function parseReport(data: unknown, root: string, exit: number): Run {
       else if (["skipped", "pending", "todo", "disabled"].includes(test.status)) skipped++;
       else requireReport(false);
     }
+    if (scope && passed === priorPassed && ids.length === start)
+      throw new Error("no active tests in scoped file " + name);
     if (file.status === "failed") {
       const count = ids.length - start;
       evidence.set(name, { file: name, failed_tests: count, ...(count ? { digest: digest(ids.slice(start)) } : {}) });
@@ -74,6 +81,8 @@ export function parseReport(data: unknown, root: string, exit: number): Run {
       if (!count) ids.push(JSON.stringify([name]));
     }
   }
+  if (scope && !scope.selected && files.size !== scope.files.size)
+    throw new Error("Vitest did not run every --test file");
   const failed = [...evidence.keys()].sort();
   requireReport(
     failed.length > 0 === (exit === 1) &&

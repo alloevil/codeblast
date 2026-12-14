@@ -22,6 +22,19 @@ Pass the repository root immediately after the subcommand when running from anot
 
 Each attempt uses fresh local checkouts in order. Run the base suite, run Vitest with `--changed <base>` on the edit, run the full edited suite twice, then run the base suite again. The last run is a fresh control. Failure digests include file and failed test names where available. Collection failures have only file identity. Repeated results reduce flakiness without establishing causality.
 
+### Audit an explicit file scope
+
+When the project separates source tests from checks against a built package, use the source job's inventory at both revisions.
+
+```sh
+codeblast audit-selection . --base origin/main --head HEAD \
+  --test src/parser.test.ts --test src/format.test.ts --json
+```
+
+This opt-in applies to commit audits only. Supply literal Git paths with forward slashes, each a regular file in both commits. A supplied selection must stay within this list. Vitest receives the same file filters and `--bail=0` on every invocation. The changed run may select a subset, including none if the runner provides valid empty evidence. Every other run must report exactly the requested files. Unexpected files, missing controls and files without active tests make the audit inconclusive. Vitest may execute additional substring matches before the report is checked.
+
+The JSON field `test_scope` lists the sorted, unique paths. In this mode `runs.full` and every verdict refer only to those files. Individual tests may still be skipped by project configuration. Keep the packaging job and normal suite enabled. Omit `--test` for the default project-wide audit.
+
 ## Interpret the report
 
 For each failed file, `failure_evidence` gives its project-relative `file` and the number of failed Vitest test entries (`failed_tests`). When positive, `digest` hashes the sorted file and full test name identities. Titles and error messages stay out of the receipt. Equal names cannot establish identical causes. A test can also fail outside an expectation.

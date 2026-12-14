@@ -111,6 +111,15 @@ try {
   const hit = audit(0, repo, "--base", base, "--head", head, "--selection", file);
   assert.equal(hit.summary.detected, 1);
   assert.deepEqual(hit.results[0].manifest_omitted, []);
+  assert.equal(hit.test_scope, undefined);
+  const scoped = audit(0, repo, "--base", base, "--head", head, "--test", "a.test.ts", "--selection", file);
+  assert.equal(scoped.summary.detected, 1);
+  assert.deepEqual(scoped.test_scope, ["a.test.ts"]);
+  for (const run of Object.values(scoped.results[0].runs)) assert.deepEqual(run.files, scoped.test_scope);
+  for (const invalid of ["missing.test.ts", "../a.test.ts", "a.test.ts:2", "--help"])
+    assert.equal(audit(2, repo, "--base", base, "--test=" + invalid).exit, 2);
+  assert.equal(audit(2, repo, "--demo", "--test", "a.test.ts").exit, 2);
+  assert.equal(audit(2, repo, "--base", base, "--test", "b.test.ts", "--selection", file).exit, 2);
   fs.writeFileSync(file, JSON.stringify({ ...guidance, range: head + ".." + base }));
   assert.equal(audit(2, repo, "--base", base, "--head", head, "--selection", file).exit, 2);
   const discovery = audit(1, repo, "--discover", "--base", base);
@@ -133,6 +142,10 @@ try {
     JSON.parse(command([process.execPath, bin, "supplement", repo, "--json", ...args], status));
   save("fixture.txt", "broken");
   const bad = commit();
+  const scopedMiss = audit(1, repo, "--base", base, "--head", bad, "--test", "b.test.ts", "--test", "a.test.ts");
+  assert.deepEqual(scopedMiss.test_scope, ["a.test.ts", "b.test.ts"]);
+  assert.equal(scopedMiss.summary.missed, 1);
+  assert.deepEqual(scopedMiss.results[0].omitted, ["b.test.ts"]);
   // A shallow CI checkout may have the requested object without a ref to it.
   const shallow = path.join(tmp, "shallow");
   git("branch", "shallow-base", base);
