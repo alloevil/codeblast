@@ -270,3 +270,36 @@ for (const {repo, base, head, recheck, trial} of followup) {
 }
 assert.equal(additions.size, 3);
 assert.equal(followup.filter(row => row.recheck).length, 1);
+
+// Independent controls for the producer runtime change. Repeated executions
+// and compatibility retries must never increase the number of natural cases.
+const producers: Array<{repo: string; base: string; head: string; project: string; stage?: string; trial: Trial}> =
+  data("producer.json");
+const producerCases = new Set<string>();
+for (const {repo, base, head, project, stage, trial} of producers) {
+  const id = repo + "@" + head;
+  assert.match(base, sha);
+  assert.match(head, sha);
+  assert(base !== head && !seen.has(id) && !additions.has(id) && !producerCases.has(id));
+  producerCases.add(id);
+  assert.equal(classify(trial).verdict, "no-failure");
+  for (const run of Object.values(trial) as Run[]) {
+    assert.equal(run.exit, 0);
+    assert.deepEqual(run.failed, []);
+    assert.equal(run.skipped, 0);
+    assert.equal(run.failures, createHash("sha256").update("[]").digest("hex"));
+    assert(run.passed > 0 && run.files.length > 0 && new Set(run.files).size === run.files.length);
+  }
+  if (repo === "date-fns/date-fns") {
+    assert.equal(project, "pkgs/core");
+    assert.equal(stage, "24.24.0");
+    assert.deepEqual([trial.full.files.length, trial.full.passed, trial.selected.files.length, trial.selected.passed],
+      [16, 125, 9, 67]);
+    for (const path of trial.full.files) assert.match(path, /^src\/(?:endOf\w+|eachWeekendOf(?:Month|Year))\/test\.ts$/);
+  } else {
+    assert.equal(project, ".");
+    assert.deepEqual(trial.full, trial.selected);
+  }
+}
+assert.deepEqual(producers.map(r => r.repo), ["date-fns/date-fns", "unjs/errx", "unjs/errx", "unjs/uncrypto"]);
+assert.deepEqual(producers.map(r => r.stage), ["24.24.0", "22.13.0", undefined, undefined]);

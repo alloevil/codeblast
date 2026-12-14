@@ -4,6 +4,9 @@ on:
     paths:
       - actions/vitest/**
       - eval/vitest-action-*.sh
+      - src/audit-result.ts
+      - src/git-tree.ts
+      - src/proc.ts
       - src/report-coverage.ts
       - src/supplement.ts
       - .github/workflows/vitest-reuse.yml
@@ -12,6 +15,9 @@ on:
     paths:
       - actions/vitest/**
       - eval/vitest-action-*.sh
+      - src/audit-result.ts
+      - src/git-tree.ts
+      - src/proc.ts
       - src/report-coverage.ts
       - src/supplement.ts
       - .github/workflows/vitest-reuse.yml

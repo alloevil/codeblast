@@ -3,9 +3,9 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { gitText, revision, trackedFiles } from "../../src/git-tree";
-import { spawnSync } from "../../src/proc";
-import { reportCoverage } from "../../src/report-coverage";
+import { gitText, revision, trackedFiles } from "../../src/git-tree.ts";
+import { spawnSync } from "../../src/proc.ts";
+import { reportCoverage } from "../../src/report-coverage.ts";
 
 const env = process.env;
 const limit = 64 * 1024 * 1024;

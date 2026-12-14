@@ -1,0 +1,56 @@
+[
+  {
+    "repo": "date-fns/date-fns",
+    "base": "717ce0a807ea4c6b540d015b5c408723175b2838",
+    "head": "f34149bb1ba10046453e688207507e0d2c727e00",
+    "project": "pkgs/core",
+    "stage": "24.24.0",
+    "trial": {
+      "baseline": {"exit":0,"files":["src/eachWeekendOfMonth/test.ts","src/eachWeekendOfYear/test.ts","src/endOfDay/test.ts","src/endOfDecade/test.ts","src/endOfHour/test.ts","src/endOfISOWeek/test.ts","src/endOfISOWeekYear/test.ts","src/endOfMinute/test.ts","src/endOfMonth/test.ts","src/endOfQuarter/test.ts","src/endOfSecond/test.ts","src/endOfToday/test.ts","src/endOfTomorrow/test.ts","src/endOfWeek/test.ts","src/endOfYear/test.ts","src/endOfYesterday/test.ts"],"failed":[],"passed":125,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["src/eachWeekendOfMonth/test.ts","src/eachWeekendOfYear/test.ts","src/endOfDay/test.ts","src/endOfDecade/test.ts","src/endOfHour/test.ts","src/endOfISOWeek/test.ts","src/endOfISOWeekYear/test.ts","src/endOfMinute/test.ts","src/endOfMonth/test.ts","src/endOfQuarter/test.ts","src/endOfSecond/test.ts","src/endOfToday/test.ts","src/endOfTomorrow/test.ts","src/endOfWeek/test.ts","src/endOfYear/test.ts","src/endOfYesterday/test.ts"],"failed":[],"passed":125,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["src/eachWeekendOfMonth/test.ts","src/eachWeekendOfYear/test.ts","src/endOfDay/test.ts","src/endOfDecade/test.ts","src/endOfHour/test.ts","src/endOfISOWeek/test.ts","src/endOfISOWeekYear/test.ts","src/endOfMinute/test.ts","src/endOfMonth/test.ts","src/endOfQuarter/test.ts","src/endOfSecond/test.ts","src/endOfToday/test.ts","src/endOfTomorrow/test.ts","src/endOfWeek/test.ts","src/endOfYear/test.ts","src/endOfYesterday/test.ts"],"failed":[],"passed":125,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["src/eachWeekendOfYear/test.ts","src/endOfISOWeek/test.ts","src/endOfQuarter/test.ts","src/endOfSecond/test.ts","src/endOfToday/test.ts","src/endOfTomorrow/test.ts","src/endOfWeek/test.ts","src/endOfYear/test.ts","src/endOfYesterday/test.ts"],"failed":[],"passed":67,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["src/eachWeekendOfMonth/test.ts","src/eachWeekendOfYear/test.ts","src/endOfDay/test.ts","src/endOfDecade/test.ts","src/endOfHour/test.ts","src/endOfISOWeek/test.ts","src/endOfISOWeekYear/test.ts","src/endOfMinute/test.ts","src/endOfMonth/test.ts","src/endOfQuarter/test.ts","src/endOfSecond/test.ts","src/endOfToday/test.ts","src/endOfTomorrow/test.ts","src/endOfWeek/test.ts","src/endOfYear/test.ts","src/endOfYesterday/test.ts"],"failed":[],"passed":125,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  {
+    "repo": "unjs/errx",
+    "base": "3a2802eefc43b5bf1c1f76a476e874bbfe571369",
+    "head": "dffad02f1e4daa4bbb7c192d57c0f4785b7fd4e0",
+    "project": ".",
+    "stage": "22.13.0",
+    "trial": {
+      "baseline": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  {
+    "repo": "unjs/errx",
+    "base": "3f7273ec0bbb9eab63666305894cecc7a8ab040a",
+    "head": "3a2802eefc43b5bf1c1f76a476e874bbfe571369",
+    "project": ".",
+    "trial": {
+      "baseline": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":23,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":23,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  {
+    "repo": "unjs/uncrypto",
+    "base": "90a308f015b17705bbe2cd1862bf16399894a3b8",
+    "head": "1b85ebf33a25ce31c1c92d2866b287655e97d891",
+    "project": ".",
+    "trial": {
+      "baseline": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":6,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":6,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":6,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":6,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":6,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  }
+]

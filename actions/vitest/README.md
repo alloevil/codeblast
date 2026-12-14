@@ -6,6 +6,8 @@ Use disposable Linux runners, a clean checkout at the workspace root, read-only 
 
 Replace each `REVIEWED_COMMIT` with the same reviewed Codeblast commit containing this action.
 
+Set up the project's supported Node runtime before calling the action. The prepare and publish steps use Node's built-in TypeScript stripping and Git. They need no Bun setup or Codeblast dependency install. Plan and run still set up Bun and build the pinned analyzer after staging the inputs. Project dependencies and the Vitest command remain your job's responsibility.
+
 ## Same job, no artifact transfer
 
 In a trusted push workflow after checkout with full history and dependency installation, add the following steps. Keep your normal Vitest flags and add JSON alongside the existing reporters. Supply a reachable base commit.

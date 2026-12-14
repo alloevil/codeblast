@@ -1,4 +1,4 @@
-import { spawnSync } from "./proc";
+import { spawnSync } from "./proc.ts";
 
 export function gitText(repo: string, ...args: string[]) {
   const r = spawnSync(["git", ...args], { cwd: repo });
