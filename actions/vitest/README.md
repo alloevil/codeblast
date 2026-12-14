@@ -108,3 +108,9 @@ Use run mode only when the project works with its default Vitest configuration. 
 The consumer matches repository, run, attempt, actual Git commit, project, suite, shard count and index. `producer.source` records `local` or `artifacts`. For a local report, `producer.sources` and `report.artifacts` both contain the digest of the original file. For transferred reports, the original report digests in `producer.sources` and the compact report digests in `report.artifacts` are ordered by shard. These checks catch accidental mix-ups. They cannot establish that a producer is honest or that untracked inputs, dependencies and configuration are identical.
 
 The action outputs a `status` string, `overlap` and `remaining` file counts, plus `report`, a local JSON receipt path. The job summary contains counts, status and commit only. The receipt can contain project paths and stays local. A successful step never certifies the full CI run.
+
+## Run in a disposable checkout
+
+For trusted jobs with `mode: run`, add `reuse-checkout: "true"` to the **consuming** step to run missing readers in the current workspace. This works with local reports and downloaded shards. By default supplemental execution uses a fresh clone. Leave reuse off when the workspace contains generated inputs, untracked tools, or concurrent writers.
+
+The checkout must be clean at the tested commit, including untracked files visible to Git. The [CLI checks](../../docs/audit-selection.md#reuse-a-disposable-ci-checkout) run before execution and again after tests return. Ignored files are outside this check. Tests can write files and the action does not undo writes. Discard the workspace after the job. The receipt includes `checkout: current`. Keep all required checks enabled.

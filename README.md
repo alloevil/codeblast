@@ -164,7 +164,7 @@ If a trusted Vitest job has already passed, reuse its [JSON report](docs/audit-s
 codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --json
 ```
 
-On a clean, disposable CI runner at the tested commit, add `--run --reuse-checkout` to avoid another clone. The [checkout requirements](docs/audit-selection.md#reuse-a-disposable-ci-checkout) matter because tests run in that directory and can write to it. The opt-in receipt shows `checkout: current`.
+On a clean, disposable CI runner at the tested commit, add `--run --reuse-checkout` to avoid another clone. The [Vitest Action](actions/vitest/README.md#run-in-a-disposable-checkout) accepts `reuse-checkout: "true"` with `mode: run`. The [checkout requirements](docs/audit-selection.md#reuse-a-disposable-ci-checkout) matter because tests run in that directory and can write to it. The opt-in receipt shows `checkout: current`.
 
 To keep the Vitest command and its normal options, add the [experimental Node reporter](docs/audit-selection.md#vitest-reporter) to a trusted non-watch job. Choose a new output file for each job. Keep existing reporters when adding it.
 

@@ -140,3 +140,9 @@ node_modules/.bin/esbuild src/crypto/node/index.ts --format=esm --platform=node 
 | Reuse | 2794 | 36420 | 15556 |
 
 Compared with repeat, reuse saved 43.79% of the phase sum but cost 0.51% more total job time and 9.60% more elapsed span. No sample had eligible supplemental files. This single matrix only measures avoiding a duplicate changed run. Full has different coverage. Runner variation, including a slow full job, makes the span unsuitable as a general speed estimate. Next compare repeated pairs sharing the same partially covering producer report.
+
+### Outside the original window
+
+[Follow-up reports](followup.json) include the most recent source edits at the inspected [nanotar tip](https://github.com/unjs/nanotar/tree/c70386b), covering native TypeScript imports and typed array declarations. The [pathe UNC fix](https://github.com/unjs/pathe/commit/b52fcacc59717a1e4a8783d4bbfae7fa81b4db07) is a recheck of a prior inconsistent restore. It adds no new case. The parent restored successfully this time. The inactive pathe count includes pending and todo assertions. Neither project supplied an omitted failure.
+
+To reproduce these Vitest-only observations, use the Node and Vitest versions from the Knitwork control above with GNU tar available. In an isolated disposable checkout run the parent suite, candidate suite twice, candidate changed selection and restored parent suite in that order. Use the same commands as the historical omissions section with no file filters and two workers. Verify the normalized records with `bun eval/vitest-history/check.ts`. This does not check upstream type or packaging jobs.

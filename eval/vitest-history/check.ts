@@ -240,3 +240,33 @@ for (const [full, supplemented] of mlly.pairs_ms) {
 }
 assert.deepEqual([mlly.pairs_ms.length, fullMs, supplementedMs, mlly.wall_ms.capture], [4, 7836, 9214, 2421]);
 console.log({ mllyControlledMisses: 1, fullMs, supplementedMs, withCaptureMs: supplementedMs + mlly.wall_ms.capture });
+
+// Outside the original window. A retry can resolve a question without adding a case.
+const followup: Array<{repo: string; base: string; head: string; recheck: boolean; trial: Trial}> =
+  data("followup.json");
+const additions = new Set<string>();
+for (const {repo, base, head, recheck, trial} of followup) {
+  const id = repo + "@" + head;
+  assert.match(base, sha);
+  assert.match(head, sha);
+  assert(base !== head && !additions.has(id));
+  assert.equal(recheck, seen.has(id));
+  additions.add(id);
+  assert.equal(classify(trial).verdict, "no-failure");
+  for (const run of Object.values(trial) as Run[]) {
+    assert.equal(run.exit, 0);
+    assert.deepEqual(run.failed, []);
+    assert.equal(run.failures, createHash("sha256").update("[]").digest("hex"));
+    assert(run.passed > 0 && new Set(run.files).size === run.files.length);
+  }
+  if (recheck) {
+    assert.equal(repo, "unjs/pathe");
+    assert.deepEqual([trial.full.passed, trial.full.skipped, trial.selected.passed], [467, 16, 439]);
+  } else {
+    assert.equal(repo, "unjs/nanotar");
+    assert.deepEqual(trial.selected, trial.full);
+    assert.deepEqual(trial.full.files, ["test/create.test.ts", "test/parse.test.ts"]);
+  }
+}
+assert.equal(additions.size, 3);
+assert.equal(followup.filter(row => row.recheck).length, 1);

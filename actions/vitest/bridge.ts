@@ -163,6 +163,7 @@ function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
     "--json", "--base=" + required("CB_BASE"), "--head=" + meta.head, "--project=" + meta.project,
     "--report-head=" + meta.head, ...reports.map(r => "--compare-report=" + r.file)];
   if (run) args.push("--run");
+  if (env.CB_REUSE_CHECKOUT === "true") args.push("--reuse-checkout");
   check(["true", "false"].includes(required("CB_AUTO_DIRS")), "Expected true or false for auto-dirs");
   if (env.CB_AUTO_DIRS === "true") args.push("--auto-dirs");
   if (env.CB_READS) {
@@ -176,6 +177,7 @@ function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
   fs.writeFileSync(receipt, JSON.stringify({ ...d, producer: { ...meta, source, sources: reports.map(r => r.source) } }));
   output("report", receipt);
   check(d.exit === result.exitCode && d.comparison === "reported" && (run || d.executed === false) &&
+    d.checkout === (env.CB_REUSE_CHECKOUT === "true" ? "current" : undefined) &&
     JSON.stringify(d.report.artifacts) === JSON.stringify(reports.map(r => r.sha256)),
     "Could not verify supplement. Inspect the local receipt for history, invalid reports or overlapping shards.");
   output("status", d.status);
@@ -187,6 +189,7 @@ function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
     "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     "| " + [meta.shards, d.eligible.length, d.overlap.length, d.remaining.length, d.manual.length,
       d.run?.files.length ?? 0, d.run?.failed.length ?? 0].join(" | ") + " |", "",
+    ...(d.checkout === "current" ? ["Checkout reuse enabled. Discard this workspace after the job.", ""] : []),
     ...(d.inferred ? ["Remaining files matched only by inferred directories: **" +
       d.inferred.only_remaining.length + "**.", ""] : []),
     "Status **" + d.status + "** at `" + meta.head + "`. Keep independent checks enabled.", "",
@@ -196,6 +199,9 @@ function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
 
 try {
   const mode = required("CB_MODE");
+  const reuse = env.CB_REUSE_CHECKOUT ?? "false";
+  check(reuse === "false" || (reuse === "true" && mode === "run"),
+    "Expected true or false for reuse-checkout. Only run mode accepts true.");
   const source = env.CB_SOURCE ?? "artifacts";
   check(source === "artifacts" || source === "local", "Expected local or artifacts as the source");
   check(source !== "local" || mode === "plan" || mode === "run", "Use local only with plan or run");

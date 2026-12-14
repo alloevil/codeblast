@@ -70,7 +70,7 @@ GitHub Actions 用户可以[在同一个任务中直接复用报告](actions/vit
 codeblast supplement . --base origin/main --compare-report "$left" --compare-report "$right" --report-head "$tested_sha" --run --json
 ```
 
-在已检出被测提交、工作区干净的一次性 CI 环境中，可加 `--reuse-checkout` 省去再次克隆。回执会显示 `checkout: current`。测试可以写入当前目录，工具不会撤销这些写入。请先查看[使用条件](docs/audit-selection.md#reuse-a-disposable-ci-checkout)，保留已有检查。
+在已检出被测提交、工作区干净的一次性 CI 环境中，可加 `--reuse-checkout` 省去再次克隆。使用 [Vitest Action](actions/vitest/README.md#run-in-a-disposable-checkout) 时，可在 `mode: run` 的消费步骤设置 `reuse-checkout: "true"`。回执会显示 `checkout: current`。测试可以写入当前目录，工具不会撤销这些写入。请先查看[使用条件](docs/audit-selection.md#reuse-a-disposable-ci-checkout)，保留已有检查。
 
 每个分片的测试文件应互不重叠。去掉 `--run` 可预览计划。补跑时只向 Vitest 传入 `remaining` 中的文件，全部覆盖时返回 `covered` 和 `executed: false`。跨工作目录复用时，用 `--report-root` 指定生成报告时的 Git 根目录。[使用说明](docs/audit-selection.md#compare-a-completed-run)
 
