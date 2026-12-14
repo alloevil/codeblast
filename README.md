@@ -25,6 +25,7 @@
 | Cohort | Result | Boundary |
 | --- | --- | --- |
 | [Natural history](eval/vitest-history/README.md) | 10 projects × 10 first-parent changes. 66/100 were initially conclusive and 90/100 after recorded retries. All 69 repeated full outcomes reproduced. | One reproducible failing file was caught by native changed selection. No failing file was confirmed omitted, so natural miss recovery is undefined. |
+| [Historical omissions](eval/vitest-history/README.md#historical-omissions) | Native changed runs passed. Codeblast reproduced 2/2 missed failures from passing reports and the Git diff, without prior read traces. | Two known repairs with independent controls across 25 test files. This measures recovery within those scopes only. |
 | [Local UnoCSS report reuse](eval/vitest-history/README.md#reuse-costs) | Reuse won 19/20 pairs and saved 10.93% versus repeating work, including the producer and CLI. | Reuse took 164.053 s, 97.15% longer than the 83.213 s needed to run the same files directly with the scope known in advance. |
 | [Three hosted matrices](https://github.com/alloevil/codeblast/pull/94) | Summed test phases fell 36.55%. | Summed job time grew 11.52% and parallel elapsed span grew 3.84%. Initial queueing was excluded. No job needed extra files. |
 
@@ -162,6 +163,8 @@ If a trusted Vitest job has already passed, reuse its [JSON report](docs/audit-s
 ```sh
 codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --json
 ```
+
+On a clean, disposable CI runner at the tested commit, add `--run --reuse-checkout` to avoid another clone. The [checkout requirements](docs/audit-selection.md#reuse-a-disposable-ci-checkout) matter because tests run in that directory and can write to it. The opt-in receipt shows `checkout: current`.
 
 To keep the Vitest command and its normal options, add the [experimental Node reporter](docs/audit-selection.md#vitest-reporter) to a trusted non-watch job. Choose a new output file for each job. Keep existing reporters when adding it.
 

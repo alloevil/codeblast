@@ -24,10 +24,19 @@ Add direct file readers to your existing checks. Never use this to skip other te
 --compare-list reads Vitest list --filesOnly --json for planning only.
 --compare-report uses only fully passing files from trusted Vitest JSON. Repeat for disjoint shards with one full run SHA.
 --report-root specifies the absolute repository root on the reporting runner.
+--reuse-checkout with --compare-report --run executes remaining tests in a clean disposable checkout at the report SHA.
 With reports, --run executes only remaining readers. Do not use --with-changed.
-Only --run executes tests, in a fresh checkout sharing installed dependencies.
-Use trusted repositories and a disposable environment. Working tree edits are ignored.
+Only --run executes tests. By default it uses a fresh checkout sharing installed dependencies.
+Use trusted repositories and a disposable environment. Keep generated files and reports outside a reused checkout.
 0 = plan, no matches or passed. 1 = test failure. 2 = incomplete or invalid.`;
+
+function requireCleanHead(repo: string, head: string) {
+  // Status alone hides skipped paths and files marked assume-unchanged.
+  if (revision(repo, "HEAD") !== head ||
+      gitText(repo, "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none") ||
+      /(?:^|\0)[Sa-z] /.test(gitText(repo, "ls-files", "-v", "-z")))
+    throw Error("--reuse-checkout requires a clean, complete checkout at the report SHA");
+}
 
 function listPaths(file: string, root: string, repo: string, head: string, index: ReturnType<typeof selectionIndex>) {
   const siblings = new Set<string>();
@@ -65,6 +74,7 @@ async function main() {
       narrow: { type: "boolean" },
       "compare-list": { type: "string" },
       "compare-report": { type: "string", multiple: true },
+      "reuse-checkout": { type: "boolean" },
       "report-root": { type: "string", multiple: true },
       "report-head": { type: "string", multiple: true },
       base: { type: "string" },
@@ -86,6 +96,7 @@ async function main() {
     timeout = Number(v.timeout ?? 120);
   if (
     positionals.length > 1 ||
+    (v["reuse-checkout"] && (!v.run || !v["compare-report"])) ||
     (v.reads !== undefined && (!v.reads || !v.base)) ||
     ((v.test !== undefined || v["record-dirs"]) && !v["record-reads"]) ||
     (v["record-reads"] !== undefined &&
@@ -222,7 +233,12 @@ async function main() {
   const inferred = scans && otherReaders
     ? { ...scans, ...directoryContribution(scans.evidence, remaining, otherReaders) }
     : undefined;
-  const run = v.run && remaining.length ? await execute(repo, head, project, remaining, timeout, { supplement: true }) : undefined;
+  const reuseCheckout = v["reuse-checkout"];
+  if (reuseCheckout) requireCleanHead(repo, head);
+  const run = v.run && remaining.length
+    ? await execute(repo, head, project, remaining, timeout, { supplement: true, reuseCheckout })
+    : undefined;
+  if (reuseCheckout && run) requireCleanHead(repo, head);
   const incomplete = Boolean(v.run && (plan.manual.length || run?.missing_or_inactive.length));
   const code = incomplete ? 2 : selected?.exit || run?.exit || 0;
   const status = incomplete
@@ -246,6 +262,7 @@ async function main() {
     ...(inferred ? { scope: "with-inferred-directories", inferred } : {}),
     ...(observed ? { observed, scope: "with-observed-reads" } : {}),
     ...(reported ? { report: reported.receipt } : {}),
+    ...(reuseCheckout ? { checkout: "current" } : {}),
     comparison: reported ? "reported" : list ? "listed" : selected ? "executed" : "none",
     compared_files: done.size,
     ...(list ? { listed_outside_project: list.siblings } : {}),

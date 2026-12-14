@@ -4,6 +4,8 @@ This is a small, targeted diagnostic panel. Two suites use nearly identical Mark
 
 ## Recheck the evidence
 
+Hosted `PANEL` logs include the initial and supplemental paths (`selected_files` and `extra_files`), CLI wall time (`tool_ms`) and internal `timing_ms` when available. Compare paths across strategies before attributing savings to report reuse. Job and workflow durations include setup that the test timer excludes.
+
 Run `python3 eval/vitest-panel/check.py` to verify the normalized observations in [samples.json](samples.json). The script recomputes file counts and checks the independent failure IDs against the supplemental digest. Paths and test names are public upstream identifiers. No original console output or machine paths are required.
 
 - **Natural history.** For each project take the latest commit touching src in the scanned history and compare its parent and head. Run the control independently, then Vitest with `--changed <parent> --passWithNoTests`. The Markdown projects use their full Vitest suites. Rou3 uses the three files listed in its natural control. No control failed. The denominator for natural miss recovery is empty.

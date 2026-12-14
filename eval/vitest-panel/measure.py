@@ -1,5 +1,6 @@
 """One fresh execution of a pinned project's test strategy, excluding setup."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -39,7 +40,19 @@ def measure(repo, strategy):
             raise ValueError("inconsistent repeated selection")
         if strategy == "reuse" and result["report"]["passed"] != native["numPassedTests"]:
             raise ValueError("report counts disagree")
+        if strategy == "reuse" and (result["report"]["head"] != head or
+                                    result["report"]["sha256"] != hashlib.sha256(report.read_bytes()).hexdigest() or
+                                    result.get("selected") is not None):
+            raise ValueError("expected reuse of the exact producer bytes without repeating selection")
+        if result and (bool(result.get("run")) != bool(result["remaining"]) or
+                       result.get("run", {}).get("missing_or_inactive")):
+            raise ValueError("incomplete supplemental execution")
+        paths = sorted(str(Path(r["name"]).relative_to(repo)) for r in native["testResults"])
+        if strategy == "repeat" and result["selected"]["files"] != paths:
+            raise ValueError("repeated selection changed the test file set")
         return dict(head=head, base=base, strategy=strategy, passed=native["numPassedTests"],
+                    selected_files=paths, extra_files=result.get("run", {}).get("files", []),
+                    tool_ms=round((end-selected)/1e6), timing_ms=result.get("timing_ms"),
                     eligible=len(result.get("eligible", [])), additional=len(result.get("remaining", [])),
                     directory_only=len(result["inferred"]["only_remaining"]) if result else None,
                     first_ms=round((selected-start)/1e6), total_ms=round((end-start)/1e6))

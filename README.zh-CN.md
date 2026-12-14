@@ -25,6 +25,7 @@
 | 样本 | 结果 | 边界 |
 | --- | --- | --- |
 | [自然历史](eval/vitest-history/README.md) | 10 个项目，各取 10 个 first-parent 变更。初始 66/100 个样本有效，记录重试后为 90/100。69 次重复全量运行全部复现。 | 唯一稳定失败文件被原生 changed selection 选中。没有确认被漏掉的失败文件，因此真实漏测恢复率没有分母。 |
+| [真实历史漏测](eval/vitest-history/README.md#historical-omissions) | 原生选测通过后，Codeblast 根据 Git 变更和通过报告补跑，复现 2/2 个漏测失败，无需预先采集读取记录。 | 由两个已知上游修复反查，独立对照覆盖 25 个测试文件。结论仅限这两个范围。 |
 | [UnoCSS 本地报告复用](eval/vitest-history/README.md#reuse-costs) | 20 组配对实验中复用有 19 组更快，计入生成报告和工具开销后，较重复执行净节省 10.93%。 | 已知准确范围时，直接运行共耗时 83.213 秒。复用共耗时 164.053 秒，比直接运行多耗时 97.15%。 |
 | [三轮托管矩阵](https://github.com/alloevil/codeblast/pull/94) | 测试阶段总耗时减少 36.55%。 | 各任务耗时之和增加 11.52%，并行任务的起止跨度增加 3.84%。不含首次排队时间，三轮均无额外补测文件。 |
 
@@ -68,6 +69,8 @@ GitHub Actions 用户可以[在同一个任务中直接复用报告](actions/vit
 ```sh
 codeblast supplement . --base origin/main --compare-report "$left" --compare-report "$right" --report-head "$tested_sha" --run --json
 ```
+
+在已检出被测提交、工作区干净的一次性 CI 环境中，可加 `--reuse-checkout` 省去再次克隆。回执会显示 `checkout: current`。测试可以写入当前目录，工具不会撤销这些写入。请先查看[使用条件](docs/audit-selection.md#reuse-a-disposable-ci-checkout)，保留已有检查。
 
 每个分片的测试文件应互不重叠。去掉 `--run` 可预览计划。补跑时只向 Vitest 传入 `remaining` 中的文件，全部覆盖时返回 `covered` 和 `executed: false`。跨工作目录复用时，用 `--report-root` 指定生成报告时的 Git 根目录。[使用说明](docs/audit-selection.md#compare-a-completed-run)
 
