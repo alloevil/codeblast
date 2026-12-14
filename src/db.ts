@@ -54,7 +54,14 @@ export function transaction<A extends unknown[]>(db: Database, fn: (...args: A) 
       fn(...args);
       db.exec("COMMIT");
     } catch (e) {
-      db.exec("ROLLBACK");
+      try {
+        db.exec("ROLLBACK");
+      } catch (rollback) {
+        // SQLite can roll back automatically on SQLITE_FULL or RAISE(ROLLBACK).
+        // Keep the original error intact in that case, including its SQLite code.
+        if (!(rollback instanceof Error && rollback.message === "cannot rollback - no transaction is active"))
+          throw new AggregateError([e, rollback], `Transaction failed: ${e}. Rollback failed: ${rollback}`, { cause: e });
+      }
       throw e;
     }
   };
