@@ -399,3 +399,54 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
   }
   console.log({ scopedMs: {direct, repeated, reused} });
 }
+
+// The imported fixture regression is a controlled transplant. Count its
+// repeated failure once, and never equate a collection error with detection.
+{
+  const { natural, mutation } = data("fixture-readers.json");
+  assert.equal(natural.length, 3);
+  for (const {repo, head, base, trial} of natural) {
+    assert.equal(repo, "tinylibs/tinyspy");
+    assert.match(head, sha);
+    assert.match(base, sha);
+    assert(head !== base && !ids.has(repo + "@" + head));
+    ids.add(repo + "@" + head);
+    assert.equal(classify(trial).verdict, "no-failure");
+    assert.deepEqual(trial.full.files, ["test/class.test.ts", "test/index.test.ts", "test/mod/mod.test.ts"]);
+    assert(trial.selected.passed > 0 && trial.selected.passed < trial.full.passed);
+  }
+  const {trial, evidence, prepared, fresh, samples} = mutation;
+  const control = data("imported-roots.json").refs;
+  assert.equal(mutation.repo, control.repo);
+  assert.equal(mutation.base, control.base);
+  assert.deepEqual(trial.baseline, control.trial.baseline);
+  assert.match(mutation.head, sha);
+  assert(mutation.head !== mutation.base && mutation.head !== control.head);
+  const outcome = classify(trial);
+  assert.equal(outcome.verdict, "missed");
+  assert.deepEqual(outcome.omitted, ["tests/parse.test.ts"]);
+  assert.deepEqual(trial.selected.files, ["tests/boundary.test.ts"]);
+  assert.deepEqual(mutation.prior, []);
+  assert.deepEqual(mutation.remaining, ["ts/tests/parse.test.ts"]);
+  assert.equal(evidence.length, 1);
+  assert(evidence[0].eligible && evidence[0].test === mutation.remaining[0] && evidence[0].line === 25);
+  assert.deepEqual(evidence[0].fixture, {helper: "ts/tests/fixtures.ts", line: 5, file: "fixtures/parse.json"});
+  assert.deepEqual(evidence[0].files, [evidence[0].fixture.file]);
+  assert.deepEqual(prepared.failed, outcome.omitted);
+  assert.deepEqual(prepared.files, outcome.omitted);
+  assert.equal(prepared.failures, trial.full.failures);
+  assert.equal(prepared.exit, 1);
+  assert.deepEqual(mutation.failedAssertions, [48, 48, 48, 48]);
+  assert.equal(prepared.passed, 58);
+  assert(prepared.passed > 0 && fresh.exit === 1 && fresh.passed === 0);
+  assert.notEqual(fresh.failures, trial.full.failures);
+  let direct = 0, rerun = 0, reused = 0;
+  assert.equal(samples.length, 4);
+  for (const {producer, full, repeat, reuse} of samples) {
+    assert([producer, full, repeat, reuse].every(ms => Number.isSafeInteger(ms) && ms > 0));
+    direct += full;
+    rerun += producer + repeat;
+    reused += producer + reuse;
+  }
+  console.log({ fixtureReaderMs: { direct, rerun, reused } });
+}

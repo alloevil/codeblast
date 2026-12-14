@@ -160,3 +160,70 @@ test("helper resolution respects shadowing, boundaries, type-only imports and am
     expect(imported(code).evidence[0].roots).toEqual([]);
   }
 });
+
+const loader = [
+  'import { readFileSync as read } from "node:fs";',
+  'export function load<T>(name: string) {',
+  '  return JSON.parse(read(new URL(`../../fixtures/${name}`, import.meta.url), "utf8")) as T;',
+  '}',
+].join("\n");
+const caller = [
+  'import {test} from "vitest";',
+  'import {load as input} from "../fixtures.js";',
+  "test('reader', () => input<string>('parse.json'));",
+].join("\n");
+const suite = "ts/tests/sub/parser.test.ts", asset = "fixtures/parse.json", helperFile = "ts/tests/fixtures.ts";
+
+function fixturePlan(code = caller, source = loader, previous = source, deleted = false) {
+  const index = {
+    files(sha: string) {
+      const files = new Map([[suite, "test"], [helperFile, source === previous ? "head" : sha]]);
+      if (!deleted || sha === "base") files.set(asset, "data");
+      files.set("other/parse.json", "other");
+      return files;
+    },
+    sources(ids: string[]) {
+      return ids.map(id => id === "test" ? code : id === "head" ? source : previous);
+    },
+  };
+  const plan = { paths: [] as string[], eligible: [] as string[], manual: [] as string[], evidence: [] };
+  const inferred = addAuto(".", "ts", "base", "head", [asset, "other/parse.json"], plan, true, index);
+  return { ...plan, ...inferred };
+}
+
+test("an imported reader resolves the exact URL relative to its helper across project boundaries", () => {
+  const result = fixturePlan();
+  expect(result.eligible).toEqual([suite]);
+  expect(result.evidence).toHaveLength(1);
+  expect(result.evidence[0]).toMatchObject({
+    test: suite, line: 3, files: [asset], revision: "head",
+    fixture: { helper: helperFile, line: 3, file: asset },
+  });
+  expect(fixturePlan(caller.replace("../fixtures.js", "../fixtures")).forced).toEqual([suite]);
+  expect(fixturePlan(caller + '\nimport "node:test"').manual).toEqual([suite]);
+});
+
+test("unchanged callers keep base evidence across helper changes and asset deletions", () => {
+  for (const result of [fixturePlan(caller, "", loader), fixturePlan(caller, loader, loader, true)]) {
+    expect(result.forced).toEqual([suite]);
+    expect(result.evidence[0].revision).toBe("base");
+  }
+});
+
+test("ambiguous or dynamic fixture inputs do not imply file reads", () => {
+  for (const code of [
+    caller.replace("import {load", "import type {load"),
+    caller.replace("() =>", "(input) =>"),
+    caller.replace("'parse.json'", "name"),
+    caller.replace("parse.json", "../parse.json"),
+    caller.replace("../fixtures.js", "fixtures"),
+  ]) expect(fixturePlan(code).forced).toEqual([]);
+  for (const code of [
+    loader.replace("node:fs", "other"), loader.replace("export ", ""),
+    loader.replace("return", "const URL = custom; return"),
+    loader.replace("return", "const read = custom; return"),
+    loader.replace("return", "const nested = (name: string) =>"),
+    loader.replace("../../fixtures", "../../../fixtures"),
+    loader.replace("fixtures/", "fixtures/#"), loader.replace("import.meta.url", "other"),
+  ]) expect(fixturePlan(caller, code).forced).toEqual([]);
+});

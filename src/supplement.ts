@@ -325,6 +325,7 @@ async function main() {
           ":" +
           m.line +
           (m.snapshot ? " snapshots from " + m.snapshot.pattern :
+            m.fixture ? " reads " + m.fixture.file + " via " + m.fixture.helper + ":" + m.fixture.line :
             " roots " + ((m.patterns?.include ?? m.roots).join(", ") || "unresolved")) +
           " matches " +
           m.files.length,
