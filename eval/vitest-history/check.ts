@@ -588,3 +588,43 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
   assert.equal(classify({...control.trial, selected: control.run}).verdict, "detected");
   assert.deepEqual(control.run.failure_evidence, control.trial.full.failure_evidence);
 }
+
+// Escaping a fixture argument should not hide its reader. Keep the
+// constructed regression separate from the natural passing scopes.
+{
+  const { natural, control } = data("escaped-fixtures.json");
+  assert.deepEqual(natural.map((r: ConsumerCase) => r.repo),
+    ["unjs/hookable", "unjs/magicast", "unjs/magicast"]);
+  for (const {repo, head, base, trial, initial} of natural) {
+    assert.match(head, sha);
+    assert.match(base, sha);
+    assert(head !== base && !ids.has(repo + "@" + head));
+    ids.add(repo + "@" + head);
+    if (repo === "unjs/magicast") {
+      assert.equal(initial.missing, "source-map");
+      assert.equal(initial.exit, 1);
+      assert.equal(initial.passed, 0);
+      assert.deepEqual(initial.failed, trial.baseline.files);
+    }
+    assert.equal(classify(trial).verdict, "no-failure");
+    assert.deepEqual(trial.selected, trial.full);
+  }
+  assert.equal(control.repo, "verifiably/refs");
+  assert.match(control.base, sha);
+  assert.match(control.head, sha);
+  const { trial, run, prior, remaining, evidence } = control;
+  assert.deepEqual(trial.selected.files, ["tests/boundary.test.ts"]);
+  const outcome = classify(trial);
+  assert.equal(outcome.verdict, "missed");
+  assert.deepEqual(outcome.omitted, ["tests/verdicts.test.ts"]);
+  assert.deepEqual(prior, { remaining: [], status: "no-match" });
+  assert.deepEqual(remaining, ["ts/tests/verdicts.test.ts"]);
+  assert.equal(evidence.length, 1);
+  assert(evidence[0].eligible && evidence[0].test === remaining[0] && evidence[0].line === 7);
+  assert.deepEqual(evidence[0].fixture, {
+    helper: "ts/tests/fixtures.ts", line: 5, file: "fixtures/registry.verdicts.json",
+  });
+  assert.deepEqual(run.files, outcome.omitted);
+  assert.deepEqual(run.failure_evidence, [{file: run.files[0], failed_tests: 1, digest: trial.full.failures}]);
+  assert.equal(classify({...trial, selected: run}).verdict, "detected");
+}

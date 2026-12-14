@@ -2,7 +2,7 @@ import { bindSource, fixtureExports } from "./fixture-reader.ts";
 import { snapshotGlob, snapshotHits } from "./snapshot-glob.ts";
 import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns.ts";
 import type ts from "typescript";
-import { compiler } from "./compiler.ts";
+import { compiler, mayEscapeAscii } from "./compiler.ts";
 import { posix as path } from "node:path";
 import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
@@ -308,6 +308,37 @@ export function inferDirectories(file: string, code: string, project: string, lo
   };
 }
 
+// Only a literal first argument can be a fixture basename. Look at
+// each call independently so quotes in comments cannot hide a candidate.
+// Let TypeScript handle comments before the argument and escaped text.
+function mayCallFixture(code: string, names: Set<string>, chars: Set<string>, asciiOnly: boolean) {
+  if (!names.size || !code.includes("import") || !code.includes("from")) return false;
+  for (const match of code.matchAll(/\(\s*(["'\x60]|\/[*/])/g)) {
+    const quote = match[1];
+    if (quote.length > 1) return true;
+    const start = match.index + match[0].length;
+    for (let i = start; i < code.length; i++) {
+      const c = code[i];
+      if (c === quote) {
+        if (names.has(code.slice(start, i))) return true;
+        break;
+      }
+      if (c === "\\") {
+        // Numeric escapes and line continuations need the parser. Other
+        // escapes give the next character or an ineligible control code.
+        const next = code[i + 1];
+        // mayEscapeAscii already handled Unicode escapes that can yield ASCII.
+        if (next === "u" && asciiOnly) break;
+        if ("\\nrtbfv".includes(next)) break;
+        if (!next || /[xu0-9\r\n\u2028\u2029]/.test(next) || chars.has(next)) return true;
+        break;
+      }
+      if (!chars.has(c)) break;
+    }
+  }
+  return false;
+}
+
 export function addAuto(
   repo: string,
   project: string,
@@ -326,6 +357,10 @@ export function addAuto(
   const cache = new Map<string, Map<string, string | undefined>>();
   const helpers = new Map<string, NonNullable<ReturnType<Lookup>>>();
   const names = new Set(changes.map(c => path.basename(c)));
+  // Match the UTF-16 units used by string indexing, including surrogate pairs.
+  const asciiOnly = changes.every(file => !/[^\x00-\x7f]/.test(path.basename(file)));
+  const chars = new Set<string>();
+  for (const name of names) for (let i = 0; i < name.length; i++) chars.add(name[i]);
   const evidence = [];
   const prefix = project === "." ? "" : project + "/";
   const forced = new Set<string>();
@@ -374,17 +409,8 @@ export function addAuto(
           }
           return facts;
         }
-        // "global" and "globalThis" are not glob APIs. Escaped identifiers
-        // can hide an entire method name, so always parse Unicode escapes.
-        // An argument must be a complete basename. Check opening quotes
-        // independently so apostrophes in comments cannot hide a call.
-        let literal = false;
-        if (code.includes("import") && code.includes("from")) {
-          for (const m of code.matchAll(/(?=(["'`])([^"'\x60\r\n/\\]+)\1)/g)) {
-            if (names.has(m[2])) { literal = true; break; }
-          }
-        }
-        const result = literal || /readdir|glob(?!al)|\\u/.test(code)
+        const result = /readdir|glob(?!al)/.test(code) || mayEscapeAscii(code) ||
+          mayCallFixture(code, names, chars, asciiOnly)
           ? inferDirectories(f, code, project, lookup)
           : { vitest: false, scans: [] };
         cache.set(id + ":" + f, deps);

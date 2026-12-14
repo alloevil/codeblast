@@ -174,11 +174,11 @@ const caller = [
 ].join("\n");
 const suite = "ts/tests/sub/parser.test.ts", asset = "fixtures/parse.json", helperFile = "ts/tests/fixtures.ts";
 
-function fixturePlan(code = caller, source = loader, previous = source, deleted = false) {
+function fixturePlan(code = caller, source = loader, previous = source, deleted = false, file = asset) {
   const index = {
     files(sha: string) {
       const files = new Map([[suite, "test"], [helperFile, source === previous ? "head" : sha]]);
-      if (!deleted || sha === "base") files.set(asset, "data");
+      if (!deleted || sha === "base") files.set(file, "data");
       files.set("other/parse.json", "other");
       return files;
     },
@@ -187,7 +187,7 @@ function fixturePlan(code = caller, source = loader, previous = source, deleted 
     },
   };
   const plan = { paths: [] as string[], eligible: [] as string[], manual: [] as string[], evidence: [] };
-  const inferred = addAuto(".", "ts", "base", "head", [asset, "other/parse.json"], plan, true, index);
+  const inferred = addAuto(".", "ts", "base", "head", [file, "other/parse.json"], plan, true, index);
   return { ...plan, ...inferred };
 }
 
@@ -226,4 +226,29 @@ test("ambiguous or dynamic fixture inputs do not imply file reads", () => {
     loader.replace("../../fixtures", "../../../fixtures"),
     loader.replace("fixtures/", "fixtures/#"), loader.replace("import.meta.url", "other"),
   ]) expect(fixturePlan(caller, code).forced).toEqual([]);
+});
+
+test("fixture prefilter defers escaped basenames and identifiers to the parser", () => {
+  for (const literal of [
+    '"parse\\x2ejson"', "'\\x70arse.json'", "'par\\u{73}e.json'", "\x60parse\\x2ejson\x60",
+    "/* which file? */ 'parse.json'", "'pa\\\nrse.json'",
+  ]) {
+    const result = fixturePlan(caller.replace("'parse.json'", literal));
+    expect(result.eligible).toEqual([suite]);
+    expect(result.evidence[0].files).toEqual([asset]);
+  }
+  expect(fixturePlan(caller, loader.replace("readFile", "re\\u0061dFile")).forced).toEqual([suite]);
+  const emoji = caller.replace("parse.json", "\\u{1F33F}.json");
+  expect(fixturePlan(emoji, loader, loader, false, "fixtures/🌿.json").forced).toEqual([suite]);
+  for (const name of ["it's.json", "🌿.json", 'say"hi.json']) {
+    const code = caller.replace("'parse.json'", JSON.stringify(name));
+    expect(fixturePlan(code, loader, loader, false, "fixtures/" + name).forced).toEqual([suite]);
+  }
+});
+
+test("escaped paths, dynamic names and unrelated literals cannot select a fixture", () => {
+  for (const literal of ["'..\\x2fparse.json'", "'parse\\x23json'", "'other\\x2ejson'", "name", "'parse' + '.json'"]) {
+    const code = caller.replace("'parse.json'", literal);
+    expect(fixturePlan(code).forced).toEqual([]);
+  }
 });

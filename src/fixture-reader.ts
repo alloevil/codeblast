@@ -1,6 +1,6 @@
 import type ts from "typescript";
 import { posix as path } from "node:path";
-import { compiler } from "./compiler.ts";
+import { compiler, mayEscapeAscii } from "./compiler.ts";
 
 // Bind one virtual source only. No filesystem resolution or project execution.
 export function bindSource(file: string, code: string) {
@@ -30,7 +30,8 @@ type Read = { helper: string; line: number; dir: string };
 // own module. Both the fs import and template argument must bind locally.
 export function fixtureExports(helper: string, code: string) {
   const readers = new Map<string, Read[]>();
-  if (code.length > 128 * 1024 || !code.includes("readFile") || !code.includes("import.meta.url")) return readers;
+  if (code.length > 128 * 1024 || !code.includes("import.meta.url") ||
+      (!code.includes("readFile") && !mayEscapeAscii(code))) return readers;
   const ts = compiler();
   const { tree, checker } = bindSource(helper, code);
   const decl = (n: ts.Node) => checker.getSymbolAtLocation(n)?.declarations?.[0];
