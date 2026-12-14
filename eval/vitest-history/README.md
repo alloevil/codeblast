@@ -2,6 +2,28 @@
 
 Run `bun eval/vitest-history/check.ts` from the repository root. This reads local observations, reclassifies complete trials using the production classifier and checks the timing arithmetic. It executes no upstream tests. It cannot authenticate the original reports.
 
+## Independent snapshot controls
+
+The [snapshot controls](snapshot-controls.json) form a separate sample. We looked back from upstream snapshot repairs, then checked both sides of the regression with the default Vitest suite. The other changes exercise planning on repositories with conventional snapshots. Keep this targeted sample separate from the consecutive window below.
+
+| Change | Scope and result |
+| --- | --- |
+| [markdown-it-mdc](https://github.com/antfu/markdown-it-mdc/commit/af76cf609b10bdd77a4bebda57fc3b0b22a8888b) | A fixture failed after a URL edit. The changed run caught it. The [snapshot repair](https://github.com/antfu/markdown-it-mdc/commit/fb3c3d05ae9aab88c94e826e18f08803240d1ed9) passed. |
+| [unplugin-vue-markdown](https://github.com/unplugin/unplugin-vue-markdown/commit/426fbe0f6627c0844f4fa5b9ee764b327bcbe95d) | The dependency migration changed snapshot formatting. The changed run caught both failing suites. The [updated snapshots](https://github.com/unplugin/unplugin-vue-markdown/commit/ce4f8ad45dd69cd4117c9483a71fb334bf9297df) passed. |
+| mdit-vue | The constructor refactor and lint migration passed the full suite. |
+| unplugin-icons | Only `test/idSvg.test.ts` was checked. The scoped changed run selected nothing and the independent control passed. |
+
+All final full results reproduced. Neither regression establishes an upstream CI escape. There was no omitted failing file to recover. For the next sample, prioritize fixes to standalone data files with unchanged dependency manifests. Both regressions here also changed package.json.
+
+Each index list references the row's normalized reports in order of baseline, full head, repeated full head, changed head, restored baseline and optional repaired revision. The verifier uses the production classifier. Initial failures remain in the ledger. The first unplugin-vue-markdown attempt ran Vitest 5.1.2 on both sides and failed even on the parent. Both mdit-vue attempts initially lacked the shared TypeScript config.
+
+To replay trusted revisions in isolated, credential-free Linux checkouts, use Node 24.24.0, CI=true and separate dependencies installed with scripts disabled. For each step run `node node_modules/vitest/vitest.mjs run --reporter=json --outputFile="$out"` with fresh output outside the checkout. Add `--changed "$base" --passWithNoTests` only to the selected step. Apply any recorded scope to every step. Use `--maxWorkers=2 --bail=0` except for the older runner pair below. Use `parseReport` from [audit-result.ts](../../src/audit-result.ts) to normalize each result before comparing. These are harness versions without a guarantee of historical transitive dependency parity.
+
+- markdown-it-mdc uses Vitest 4.1.11, Vite 8.4.2, markdown-it 14.1.1, @mdit-vue/plugin-component and plugin-frontmatter 3.0.2, markdown-it-task-checkbox 1.0.6, scule 1.3.0, prettier 3.9.10 and yaml 2.8.4.
+- unplugin-vue-markdown uses Vitest 0.34.6 with `--threads=false` on the parent and restoration, then 1.2.2 with `--pool=forks --poolOptions.forks.singleFork` on head and repair. Match the corresponding Vite, Vue, markdown-it, @antfu/utils and @mdit-vue plugin versions in the two upstream lockfiles.
+- mdit-vue uses Vitest 5.1.0, Vite 8.4.2, markdown-it 15.0.3, markdown-it-anchor 10.1.0, markdown-it-emoji 3.1.0, @vue/shared 3.5.45, gray-matter 4.0.3 and @meteorlxy/tsconfig 7.7.1.
+- unplugin-icons uses the [selection harness](../selection/package-lock.json).
+
 ## Sampling and controls
 
 The sample is fixed at the tips in [observations.json](observations.json). For each repository we took the first ten results of `git log --first-parent -10 --format=%H TIP -- src test` and compared each with its first parent. These are ten small libraries from two ecosystems. The sample includes prior pilot repositories, merged changes and test edits. It is neither a random sample nor a sample of ten new production monorepos. No Codeblast recommendation, failure or Vitest selection was required for admission.

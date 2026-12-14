@@ -130,3 +130,47 @@ for (const strategy of ["full", "repeat", "reuse"]) {
   }
   console.log({ strategy, phaseMs, jobMs, spanMs: Math.max(...ends) - Math.min(...starts) });
 }
+
+// Keep repair-selected cases separate from the consecutive first-parent panel.
+const controls: Array<{
+  repo: string; base: string; head: string; repair?: string; scope?: string[];
+  reports: Run[]; initial?: number[]; final: number[];
+}> = data("snapshot-controls.json");
+const keys = new Set<string>();
+let repairs = 0, failures = 0, retries = 0;
+for (const row of controls) {
+  const key = row.repo + "@" + row.head;
+  assert(!keys.has(key) && row.base !== row.head);
+  keys.add(key);
+  assert.match(row.base, sha);
+  assert.match(row.head, sha);
+  const read = (indices: number[]) => {
+    assert.equal(indices.length, row.repair ? 6 : 5);
+    const [baseline, full, repeat, selected, restored, fixed] = indices.map(i => {
+      const r = row.reports[i];
+      assert(r && Number.isInteger(i) && r.exit === Number(r.failed.length > 0));
+      assert.match(r.failures, /^[0-9a-f]{64}$/);
+      assert(r.failed.every(f => r.files.includes(f)));
+      return r;
+    });
+    return { baseline, selected, full, repeat, restored, fixed };
+  };
+  if (row.initial) {
+    assert.equal(classify(read(row.initial)).verdict, "inconclusive", key);
+    retries++;
+  }
+  const trial = read(row.final);
+  const result = classify(trial);
+  if (row.scope) assert.deepEqual(trial.full.files, row.scope);
+  assert.equal(result.verdict, row.repair ? "detected" : "no-failure", key);
+  if (row.repair) {
+    assert.match(row.repair, sha);
+    assert.deepEqual(trial.fixed, trial.baseline, key);
+    assert.equal(trial.full.failures, trial.selected.failures, key);
+    assert(trial.full.passed < trial.baseline.passed);
+    repairs++;
+    failures += trial.full.failed.length;
+  }
+}
+assert.deepEqual([keys.size, repairs, failures, retries], [5, 2, 3, 3]);
+console.log({ snapshotControls: keys.size, repairs, detectedFiles: failures, retries });
