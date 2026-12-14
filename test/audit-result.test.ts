@@ -71,6 +71,47 @@ test("collection failures have evidence without assertions", () => {
     1,
   );
   expect(r.failed).toEqual([a]);
+  expect(r.failure_evidence).toEqual([{ file: a, failed_tests: 0 }]);
+  const baseline = run([a]);
+  const attempt = { baseline, restored: baseline, full: r, repeat: r };
+  for (const selected of [r, run([]), run([a], [a])])
+    expect(classify({ ...attempt, selected }).verdict).toBe("inconclusive");
+});
+
+test("a suite error cannot mask a different file's test failure", () => {
+  const full = parseReport({
+    success: false, numFailedTests: 1, numPassedTests: 0, numTotalTests: 1,
+    testResults: [
+      { name: b, status: "failed", assertionResults: [{ status: "failed", fullName: "contract" }] },
+      { name: a, status: "failed", assertionResults: [] },
+    ],
+  }, root, 1);
+  expect(full.failure_evidence).toEqual([
+    { file: a, failed_tests: 0 },
+    { file: b, failed_tests: 1, digest: red.failures },
+  ]);
+  expect(classify({ ...trial, full, repeat: full, selected: run([b], [b]) }).verdict).toBe("inconclusive");
+});
+
+test("failed test identity matters even for a partial selection", () => {
+  const selected = parseReport({
+    success: false, numFailedTests: 1, numPassedTests: 0, numTotalTests: 1,
+    testResults: [{ name: b, status: "failed", assertionResults: [{ status: "failed", fullName: "private-title" }] }],
+  }, root, 1);
+  expect(JSON.stringify(selected)).not.toContain("private-title");
+  for (const full of [red, run(all, all)])
+    expect(classify({ ...trial, full, repeat: full, selected }).verdict).toBe("inconclusive");
+  expect(classify({ ...trial, selected: { ...red, failure_evidence: undefined } }).verdict).toBe("inconclusive");
+});
+
+test("failure evidence is stable across worker and assertion order", () => {
+  const report = (titles: string[]) => parseReport({
+    success: false, numFailedTests: titles.length, numPassedTests: 0, numTotalTests: titles.length,
+    testResults: [{ name: b, status: "failed", assertionResults: titles.map(fullName => ({ status: "failed", fullName })) }],
+  }, root, 1);
+  expect(report(["first", "second"])).toEqual(report(["second", "first"]));
+  expect(run([b, a], all)).toEqual(run(all, all));
+  expect(clean).not.toHaveProperty("failure_evidence");
 });
 test("reject malformed, contradictory, duplicate, outside and truncated reports", () => {
   const file = { name: a, status: "passed", assertionResults: [] };

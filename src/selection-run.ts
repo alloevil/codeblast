@@ -88,7 +88,7 @@ export async function execute(
       throw Error("Missing or oversized Vitest report");
     const raw = JSON.parse(fs.readFileSync(report, "utf8"));
     const run = parseReport(raw, cwd, exit);
-    if (requireAssertions && run.failed.length && !raw.numFailedTests)
+    if (requireAssertions && run.failure_evidence?.some(row => !row.failed_tests))
       throw Error("Suite failed without a failing assertion");
     const active = new Set<string>();
     for (const f of raw.testResults)
