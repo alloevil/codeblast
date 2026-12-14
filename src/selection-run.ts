@@ -20,6 +20,7 @@ export async function execute(
     requireAssertions?: boolean;
     budget?: { remainingMs(timeout: number): number };
     supplement?: boolean;
+    reuseCheckout?: boolean;
   } = {},
 ) {
   const { changedBase, tracking, requireAssertions, budget } = options;
@@ -32,23 +33,14 @@ export async function execute(
     throw Error("Unsupported or oversized test list. Run the full suite.");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "codeblast-extra-"));
   try {
-    const tree = path.join(tmp, "repo"),
+    const tree = options.reuseCheckout ? repo : path.join(tmp, "repo"),
       report = path.join(tmp, "report.json");
-    gitText(
-      tmp,
-      "-c",
-      "core.hooksPath=/dev/null",
-      "clone",
-      "-q",
-      "--shared",
-      "--no-checkout",
-      "--",
-      repo,
-      tree,
-    );
-    checkoutReplay(repo, tree, head, () =>
-      gitText(tree, "-c", "core.hooksPath=/dev/null", "checkout", "--detach", "-q", head),
-    );
+    if (!options.reuseCheckout) {
+      gitText(tmp, "-c", "core.hooksPath=/dev/null", "clone", "-q", "--shared", "--no-checkout", "--", repo, tree);
+      checkoutReplay(repo, tree, head, () =>
+        gitText(tree, "-c", "core.hooksPath=/dev/null", "checkout", "--detach", "-q", head),
+      );
+    }
     const cwd = path.join(tree, project);
     if (fs.realpathSync(cwd) !== fs.realpathSync(tree) + (project === "." ? "" : path.sep + project))
       throw Error("Project must be a tracked directory");
@@ -56,7 +48,8 @@ export async function execute(
     for (const dir of new Set([project, "."])) {
       const deps = path.join(repo, dir, "node_modules");
       if (!fs.existsSync(deps)) continue;
-      fs.symlinkSync(fs.realpathSync(deps), path.join(tree, dir, "node_modules"), "junction");
+      if (!options.reuseCheckout)
+        fs.symlinkSync(fs.realpathSync(deps), path.join(tree, dir, "node_modules"), "junction");
       const runner = path.join(deps, "vitest", "vitest.mjs");
       if (!bin && fs.existsSync(runner)) bin = runner;
     }

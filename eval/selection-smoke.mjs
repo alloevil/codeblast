@@ -378,6 +378,22 @@ try {
   assert.deepEqual(partial.overlap, ["left.test.ts"]);
   assert.deepEqual(partial.run.files, ["right.test.ts"]);
   assert.equal(partial.selected, undefined);
+  const current = [...one, "--reuse-checkout"];
+  assert.equal(extra(2, "--base", shardBase, "--reuse-checkout", "--run").status, "error");
+  assert.equal(extra(2, ...one.slice(0, -1), "--reuse-checkout").status, "error");
+  const local = extra(0, ...current);
+  assert.equal(local.checkout, "current");
+  assert.deepEqual(local.overlap, partial.overlap);
+  assert.deepEqual(local.run.files, partial.run.files);
+  save("sharded.txt", "dirty");
+  assert.match(extra(2, ...current).error, /clean/);
+  save("sharded.txt", "after");
+  save("untracked.txt", "untracked");
+  assert.match(extra(2, ...current).error, /clean/);
+  fs.unlinkSync(path.join(repo, "untracked.txt"));
+  git("update-index", "--skip-worktree", "sharded.txt");
+  assert.match(extra(2, ...current).error, /clean/);
+  git("update-index", "--no-skip-worktree", "sharded.txt");
   const both = [...one, "--compare-report", right];
   const all = extra(0, ...both);
   assert.equal(all.status, "covered");
@@ -385,6 +401,7 @@ try {
   assert.equal(all.report.passed, 2);
   assert.equal(all.report.artifacts.length, 2);
   assert.deepEqual(all.overlap, ["left.test.ts", "right.test.ts"]);
+  assert.equal(extra(0, ...both, "--reuse-checkout").status, "covered");
   const conflicting = JSON.parse(fs.readFileSync(right, "utf8"));
   conflicting.testResults[0].name = "./left.test.ts";
   fs.writeFileSync(right, JSON.stringify(conflicting));
@@ -553,6 +570,23 @@ try {
   const replay = extra(1, "--base", catalogBase, "--reads", listings, "--run", "--narrow");
   assert.deepEqual(replay.run.failed, ["catalog.test.ts"]);
   assert.ok(replay.observed.evidence.every(e => e.file === "catalog/extra.txt" && e.directory === "catalog"));
+  // A test writing into the source tree cannot produce a clean reuse receipt.
+  const writeBase = git("rev-parse", "HEAD");
+  save("write-source.txt", "dirty after test");
+  git("add", "write-source.txt");
+  save("right.test.ts", `
+    import { it } from "vitest";
+    import { readFileSync, writeFileSync } from "node:fs";
+    it("writes a file", () => writeFileSync("unexpected.txt", readFileSync("write-source.txt")));
+  `);
+  const writeHead = commit();
+  assert.match(extra(2, ...current, "--head", shardHead, "--report-root", oldRoot).error, /clean/);
+  command([process.execPath, path.join(pkg, "node_modules/vitest/vitest.mjs"),
+    "run", "left.test.ts", "--reporter=json", "--outputFile=" + file]);
+  const dirtyRun = extra(2, "--base", writeBase, "--report-head", writeHead,
+    "--compare-report", file, "--run", "--reuse-checkout");
+  assert.match(dirtyRun.error, /clean/);
+  assert.equal(fs.readFileSync(path.join(repo, "unexpected.txt"), "utf8"), "dirty after test");
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

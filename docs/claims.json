@@ -5,6 +5,23 @@
   "updated": "2026-12-14",
   "claims": [
     {
+      "id": "vitest-scoped-repairs",
+      "claim": "Two repair-selected upstream changes have reproducible scoped failures missed by native selection and caught with static readers.",
+      "value": "2/2 within 25 test files, separate from consecutive history",
+      "metric": "Repeatedly failing files omitted by the passing producer and reproduced by the supplement, divided by all such omissions in the independent scopes.",
+      "method": "Compare normalized file sets, failure digests, passing parents and repairs. Charge each consumer the same producer time per pair.",
+      "repro": "python3 eval/vitest-history/field.py",
+      "evidence": "https://github.com/alloevil/codeblast/blob/main/eval/vitest-history/field.json",
+      "as_of": "2026-12-14",
+      "check": {
+        "cmd": "python3 eval/vitest-history/field.py",
+        "expect": {
+          "equals": "Scoped files 25 recovered 2/2 knitwork omissions 0\nLocal ms repeat 130569 reuse 72612 current 69922 saved 46.45%\nCheckout 8/8 consumer 67950 -> 43263 saved 36.33% with producer 280938 -> 256251 saved 8.79%"
+        },
+        "timeout": 30
+      }
+    },
+    {
       "id": "vitest-reuse-comparisons",
       "claim": "In the PR 94 samples, local reuse saved time against duplicate execution but took longer than direct execution. Hosted elapsed span increased.",
       "value": "10.93% local saving vs repeat, 97.15% overhead vs direct, 3.84% longer hosted span",

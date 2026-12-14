@@ -398,7 +398,18 @@ Omit `--report-root` when checkout locations agree. Otherwise supply the absolut
 
 Each entry in `report.artifacts` is the SHA-256 digest of a raw input in argument order. For a single input `report.sha256` remains its digest. For multiple inputs it hashes the UTF-8 bytes of `JSON.stringify(report.artifacts)`. Counts span all inputs. Duplicate digests, repeated normalized files (including skipped or sibling files), invalid shards and oversized sets stop execution with exit code 2. The limits are 64 reports and 64 MiB total.
 
-With `--run`, Codeblast passes only `remaining` to Vitest in a fresh checkout with installed dependencies. Check `run.additional` for extra matches from Vitest file filters. If every eligible reader is covered and none needs manual review, `status: covered` and `executed: false` indicate no new run. An empty selection remains `no-match`. Review `manual` and `run.missing_or_inactive`. Neither reuse nor a successful supplement establishes the overall CI verdict. Keep independent checks enabled.
+With `--run`, Codeblast passes only `remaining` to Vitest in a fresh checkout by default. Check `run.additional` for extra matches from Vitest file filters. If every eligible reader is covered and none needs manual review, `status: covered` and `executed: false` indicate no new run. An empty selection remains `no-match`. Review `manual` and `run.missing_or_inactive`. Neither reuse nor a successful supplement establishes the overall CI verdict. Keep independent checks enabled.
+
+### Reuse a disposable CI checkout
+
+If a runner already has a clean, complete checkout of the tested revision, it can avoid creating another local clone. Run this only on trusted code in a dedicated job without credentials or concurrent writers. Keep the report outside the checkout.
+
+```sh
+codeblast supplement . --base "$base" --compare-report "$result" \
+  --report-head "$tested_sha" --run --reuse-checkout --json
+```
+
+This opt-in mode sets `checkout` to `current` and requires a validated report. It checks the exact HEAD, index and worktree before execution and again after a supplemental run. Untracked changes, skip-worktree or assume-unchanged entries and visible test writes cause an error. Codeblast does not undo writes. Git ignores some files, including many build products and dependencies, so discard the workspace afterwards. Use the default fresh checkout when generated files could affect results. Measure both modes on your runners. Cleanliness checks also take time.
 
 Reports work with `--reads`, directory rules and inference. They exclude `--compare-list`, `--with-changed`, `--record-reads`, `--history` and `--narrow`.
 

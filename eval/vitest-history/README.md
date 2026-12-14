@@ -2,6 +2,33 @@
 
 Run `bun eval/vitest-history/check.ts` from the repository root. This reads local observations, reclassifies complete trials using the production classifier and checks the timing arithmetic. It executes no upstream tests. It cannot authenticate the original reports.
 
+## Historical omissions
+
+Run `python3 eval/vitest-history/field.py` to verify [the field ledger](field.json). This revisits known failures selected by upstream repairs. The controls were expanded independently of Codeblast output. The native selection ran across the project. Only repeatable failing files inside the specified control directories can enter the denominator. A failed test can reflect an outdated expectation or a product regression. Neither case establishes that upstream CI let the failure ship.
+
+| Regression and subsequent repair | Independent control | Native changed | Supplement |
+| --- | --- | --- | --- |
+| [Adaptive Learner CSS split](https://github.com/astrapi69/adaptive-learner/commit/0ddc6a837e6e36df4845fde78cb521688508ea38) · [repair](https://github.com/astrapi69/adaptive-learner/commit/9e7ac21709de80a17d66a2b9c35b4042ea796ba5) | All 16 exercise renderer test files. The palette assertion still read the old stylesheet. | 8 passed | 4 files, 53 passed, 1 failed |
+| [Permtracker status change](https://github.com/adam-j-ali/permtracker/commit/4ddeb4d66efc6fab8b407f6a8da05f4a91e3eb6c) · [repair](https://github.com/adam-j-ali/permtracker/commit/e8f3dccfa7640a5d2b68b77132ff1591423b9226) | All 9 test files directly under the Turso directory. The Python and TypeScript status sets diverged. | 275 passed | 3 files, 30 passed, 1 failed |
+
+The first recursive Permtracker baseline had three failures in `__tests__/changes.test.ts` across 44 files. Retain that inconclusive trial separately. The nonrecursive retry excludes the entire nested directory. Neither retry nor any consumer rerun increases the denominator. Both independent failing runs agreed in each accepted scope. Both parent restorations and both upstream repairs passed. All consumer modes reproduced the same failure IDs without prior read snapshots, test hints or directory rules.
+
+For separate negative controls, the last two source changes in the inspected unjs/knitwork history, [d32d711](https://github.com/unjs/knitwork/commit/d32d71147ca427105e2be36eb16c0d784a08e5c2) and [66d701b](https://github.com/unjs/knitwork/commit/66d701b8fe69afccf20a38e40217b700691a9239), passed all four Vitest files twice. Native selection matched both full runs. These add no omissions.
+
+### Reproduction and costs
+
+Use trusted, isolated, credential-free Linux checkouts, Node 24.24.0 and the project versions recorded in the ledger. Provision dependencies outside the checkout with install scripts disabled. Knitwork used Vitest 4.1.11. These are local harnesses with shared dependencies. Transitive dependency parity with upstream CI is unverified.
+
+1. At the recorded parent, candidate twice, repair and restored parent, independently run `node node_modules/vitest/vitest.mjs run --bail=0 --reporter=json --outputFile="$out"` with each scope expanded to its tracked test files. Use one worker on Permtracker, two on Adaptive Learner and Knitwork. Use fresh output paths outside the checkout. Knitwork used its full suite and has no repair step.
+2. For the candidate producer replace the scope with `--changed "$base" --passWithNoTests`. Record the checkout root, SHA and report digest. Normalize with `parseReport`. Compare only failures within the independent scope against the complete selected file list. Keep the original run required.
+3. From the Git root run `supplement . --project "$project" --base "$base" --head "$head" --run --json`. For repeat add `--with-changed`. For reuse add `--compare-report "$out" --report-head "$head" --report-root "$producer_root"`. For current add `--reuse-checkout` in a disposable clean candidate checkout. A dependency symlink appeared untracked in an initial Adaptive Learner checkout and was rejected. The retry used an ignored dependency directory.
+
+The first local comparison adds the same producer time once per arm and counts elapsed CLI time including Git, planning and Vitest. It excludes provisioning and queueing. These single observations include concurrent work. They compare against repeating native selection after a successful producer. The direct control covers different files. Do not infer savings against running it or extrapolate to hosted CI.
+
+The first Permtracker checkout reuse was slower (10,326 vs 9,714 ms). To isolate the clone cost, run four more pairs per project with the same report, alternating which mode runs first, starting with a fresh clone. Each `checkout_pairs_ms` entry lists fresh and current CLI times in that order. Each run had to match the expected report receipt, remaining files and test result excluding elapsed time. The first paired Permtracker setup with individual package links produced no Vitest report and was excluded. Linking the original dependency directory resolved the setup failure.
+
+Across these eight local pairs the current checkout was faster 8/8 times (67,950 → 43,263 ms total, 36.33% saved). Charging each side the original measured producer once per pair gives 280,938 → 256,251 ms (8.79% saved). These are modeled totals from two producers and sixteen consumers, not eight independent CI runs. Shallow history, shared installed packages and runner load can affect both timings. Next, compare disposable hosted jobs with actual supplemental files and independent installations.
+
 ## Independent snapshot controls
 
 The [snapshot controls](snapshot-controls.json) form a separate sample. We looked back from upstream snapshot repairs, then checked both sides of the regression with the default Vitest suite. The other changes exercise planning on repositories with conventional snapshots. Keep this targeted sample separate from the consecutive window below.
