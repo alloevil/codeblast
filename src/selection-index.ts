@@ -17,7 +17,7 @@ export function selectionIndex(repo: string, maxBytes = 32 * 1024 * 1024) {
     return files;
   }
 
-  // Share only the permissively decoded sources of test files. Projection
+  // Share only the permissively decoded test and helper sources. Projection
   // checks must continue to decode their own input with fatal UTF-8 errors.
   function sources(ids: string[]) {
     const missing = [...new Set(ids.filter((id) => !cache.has(id)))];

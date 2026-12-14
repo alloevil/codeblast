@@ -210,11 +210,16 @@ literal arrays and their local const aliases. For example, a test that invokes
 Literal array spreads, fixed numeric positions and omitted arguments with
 local defaults are supported in simple cases. Dynamic arrays, unknown indexes,
 mutations and positions after spreads may remain unresolved or incomplete.
+For directory listings, a relative named import can supply the root. The planner
+follows a direct exported constant such as
+`export const root = resolve(import.meta.dirname, "..")` in a tracked helper.
+Use named imports of `resolve` or `join` from Node path and literal segments.
+Aliases work. An extensionless helper must have a unique .ts or .js match.
+Re-exports, custom module resolution and computed paths may remain unresolved.
 The planner does not execute project code.
 
 Read inferred.evidence for test, revision, scan line, possible roots,
-changed paths under those roots and runner eligibility. An unchanged blob
-appears only once. For directory calls, empty roots indicate an unresolved scan. Glob entries use patterns instead of roots.
+changed paths under those roots and runner eligibility. An unchanged test is scanned again at base if a consulted helper candidate changed. For directory calls, empty roots indicate an unresolved scan. Glob entries use patterns instead of roots.
 `inferred.forced` lists matching test paths before subtracting native coverage.
 
 To audit extra work, start with `inferred.only_remaining`. It lists remaining test files matched solely by inferred scans, including glob and snapshot matches. It excludes direct readers, explicit rules and all matched runtime reads, even if the scan found a test first. It also excludes manual, deferred and already covered files.
