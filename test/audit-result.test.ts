@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { emptySelection, classify, parseReport, type Run, type Trial } from "../src/audit-result";
+import { auditTiming, emptySelection, classify, parseReport, type Run, type Trial } from "../src/audit-result";
 import path from "node:path";
 
 const root = path.resolve("fixture");
@@ -158,4 +158,17 @@ test("scoped controls need exact file membership, changed runs may be a subset",
     expect(() => parseReport(inactive, root, 0, { files, selected })).toThrow("no active tests");
   }
   expect(parseReport(report([b, a]), root, 0, { files, selected: false })).toEqual(clean);
+});
+
+test("timing shows signed headroom for both head controls without changing the verdict", () => {
+  const runner = { baseline: 700, selected: 40, full: 60, repeat: 50, restored: 600 };
+  const measure = (extra?: number) => auditTiming("no-failure", clean, runner, 1600, extra);
+  expect(measure().headroom).toEqual({ min: 10, max: 20 });
+  expect(measure().overhead).toBeUndefined();
+  expect(measure(0).overhead).toBe(0);
+  expect(measure(15).headroom).toEqual({ min: -5, max: 5 });
+  expect(measure(25).headroom).toEqual({ min: -15, max: -5 });
+  expect(auditTiming("no-failure", run([]), runner, 1600).headroom).toBeUndefined();
+  for (const verdict of ["detected", "partial", "missed", "inconclusive"] as const)
+    expect(auditTiming(verdict, clean, runner, 1600).headroom).toBeUndefined();
 });

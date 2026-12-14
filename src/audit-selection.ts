@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import { spawnSync, runTimed } from "./proc";
 import { cases, demoFiles } from "./audit-cases";
-import { emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
+import { auditTiming, type RunnerTimes, emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
 import { discover, type Candidate } from "./audit-discover";
 import { changedPaths } from "./change-tests";
 import { trackedFiles } from "./git-tree";
@@ -23,6 +23,8 @@ Run the project's installed Vitest --changed and compare it with repeated full r
 --plan               with --discover, list candidates without installing dependencies or running tests
 --test <file>        restrict commit audits to tracked test files (repeat per file)
 --selection <json>   also compare a file list or check-change JSON with observed failures
+--timing             show commit audit wall and runner headroom against both head controls
+--overhead-ms <ms>   subtract measured extra pipeline cost from headroom (requires --timing)
 --timeout <seconds>  each Vitest invocation (default 120)
 --json               emit one machine-readable report
 --runner vitest      only Vitest is supported
@@ -100,6 +102,7 @@ type Result = Outcome & {
   files: string[];
   runs: Partial<Trial>;
   manifest_omitted?: string[];
+  timing_ms?: ReturnType<typeof auditTiming>;
 };
 
 async function main() {
@@ -120,6 +123,8 @@ async function main() {
       demo: { type: "boolean" },
       case: { type: "string" },
       json: { type: "boolean" },
+      timing: { type: "boolean" },
+      "overhead-ms": { type: "string" },
       timeout: { type: "string", default: "120" },
       help: { type: "boolean", short: "h" },
     },
@@ -132,7 +137,7 @@ async function main() {
   if (!Number.isInteger(limit) || limit < 1 || limit > 30 || (!v.discover && v.limit !== undefined))
     throw new Error("--limit requires --discover and a number in 1..30");
   if (
-    (v.test && (v.demo || v.discover || v.probe !== undefined || !v.base)) ||
+    ((v.test || v.timing) && (v.demo || v.discover || v.probe !== undefined || !v.base)) ||
     (v.plan && !v.discover) ||
     positionals.length > 1 ||
     v.runner !== "vitest" ||
@@ -145,6 +150,11 @@ async function main() {
   )
     throw new Error("invalid combination of options, see audit-selection --help");
   if (v.case !== undefined && !Object.hasOwn(cases, v.case)) throw new Error("unknown demo case");
+  const rawOverhead = v["overhead-ms"];
+  if (rawOverhead !== undefined && (!v.timing || !/^\d+$/.test(rawOverhead) ||
+      Number(rawOverhead) > Number.MAX_SAFE_INTEGER - 1800 * 1000))
+    throw new Error("--overhead-ms requires --timing and a non-negative integer in milliseconds");
+  const overhead = rawOverhead === undefined ? undefined : Number(rawOverhead);
   const timeout = Number(v.timeout);
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > 1800)
     throw new Error("timeout must be 1..1800 seconds");
@@ -261,6 +271,8 @@ async function main() {
     const results: Result[] = [];
     for (const scenario of scenarios) {
       const runs: Partial<Trial> = {};
+      const started = performance.now();
+      const runner = {} as RunnerTimes;
       let phase = "setup";
       try {
         for (const step of ["baseline", "selected", "full", "repeat", "restored"] as const) {
@@ -285,7 +297,9 @@ async function main() {
             "--reporter=json",
             "--outputFile=" + report,
           ];
+          const launch = performance.now();
           const { exit, emptyNotice } = await runTimed(args, cwd, timeout * 1000);
+          runner[step] = Math.round(performance.now() - launch);
           if (!fs.existsSync(report)) {
             runs[step] = emptySelection(version, step, exit, emptyNotice);
           } else {
@@ -314,6 +328,11 @@ async function main() {
           if (proposed.some((f) => !known.has(f)))
             throw new Error("selection contains files outside the observed suite");
           result.manifest_omitted = trial.full.failed.filter((f) => !proposed.includes(f));
+        }
+        if (v.timing) {
+          result.timing_ms = auditTiming(
+            result.verdict, trial.selected, runner, Math.round(performance.now() - started), overhead,
+          );
         }
         results.push(result);
       } catch (err) {
@@ -377,6 +396,14 @@ async function main() {
               (testScope ? " files, scoped run failed in " : " files, full run failed in ") +
               r.runs.full.failed.length,
           );
+        if (r.timing_ms) {
+          const { runner, audit, headroom } = r.timing_ms;
+          console.log(`  trial ${audit} ms, selected ${runner.selected} ms, head controls ${runner.full} and ${runner.repeat} ms`);
+          if (headroom) {
+            const basis = overhead === undefined ? "before extra costs" : `after ${overhead} ms supplied overhead`;
+            console.log(`  headroom ${headroom.min} to ${headroom.max} ms (${basis}). Negative means slower.`);
+          } else console.log("  no headroom estimate: need active selected tests and a clean trial.");
+        }
         if (r.runs.baseline?.failed.length)
           console.log("  baseline failure: " + r.runs.baseline.failed.join(", "));
         if (r.omitted.length) console.log("  omitted: " + r.omitted.join(", "));

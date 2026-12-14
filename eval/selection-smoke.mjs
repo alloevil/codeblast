@@ -112,8 +112,14 @@ try {
   assert.equal(hit.summary.detected, 1);
   assert.deepEqual(hit.results[0].manifest_omitted, []);
   assert.equal(hit.test_scope, undefined);
-  const scoped = audit(0, repo, "--base", base, "--head", head, "--test", "a.test.ts", "--selection", file);
+  assert.equal(hit.results[0].timing_ms, undefined);
+  for (const arg of ["-1", "0.5", "abc", "", "9007199254740992"])
+    assert.equal(audit(2, repo, "--base", base, "--timing", "--overhead-ms=" + arg).exit, 2);
+  assert.equal(audit(2, repo, "--base", base, "--overhead-ms=1").exit, 2);
+  assert.equal(audit(2, repo, "--discover", "--plan", "--timing").exit, 2);
+  const scoped = audit(0, repo, "--base", base, "--head", head, "--test", "a.test.ts", "--selection", file, "--timing");
   assert.equal(scoped.summary.detected, 1);
+  assert.equal(scoped.results[0].timing_ms.headroom, undefined);
   assert.deepEqual(scoped.test_scope, ["a.test.ts"]);
   for (const run of Object.values(scoped.results[0].runs)) assert.deepEqual(run.files, scoped.test_scope);
   for (const invalid of ["missing.test.ts", "../a.test.ts", "a.test.ts:2", "--help"])
@@ -137,6 +143,16 @@ try {
   save("data.txt", "data");
   git("add", "data.txt");
   assert.deepEqual(check(deletion, commit(), 1).unindexed_paths, ["data.txt"]);
+  git("checkout", "--detach", "-q", base);
+  save("a.ts", "export function value(){ return 1 }\n");
+  const timed = audit(0, repo, "--base", base, "--head", commit(), "--test", "a.test.ts", "--timing", "--overhead-ms=50");
+  assert.equal(timed.summary["no-failure"], 1);
+  const { runner, audit: elapsed, headroom, overhead } = timed.results[0].timing_ms;
+  assert.equal(overhead, 50);
+  assert.ok(elapsed >= runner.selected);
+  assert.deepEqual(Object.keys(runner), ["baseline", "selected", "full", "repeat", "restored"]);
+  assert.equal(headroom.min, Math.min(runner.full, runner.repeat) - runner.selected - 50);
+  assert.equal(headroom.max, Math.max(runner.full, runner.repeat) - runner.selected - 50);
   git("checkout", "--detach", "-q", base);
   const extra = (status, ...args) =>
     JSON.parse(command([process.execPath, bin, "supplement", repo, "--json", ...args], status));
