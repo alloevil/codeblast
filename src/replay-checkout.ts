@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { gitText } from "./git-tree";
-import { spawnSync } from "./proc";
+import { gitText } from "./git-tree.ts";
+import { spawnSync } from "./proc.ts";
 
 // A shallow source can make Git ignore --shared. Retry only when the
 // requested commit was left out of the disposable clone. Never fetch

@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { runTimed } from "./proc";
-import { checkoutReplay } from "./replay-checkout";
-import { emptySelection, parseReport } from "./audit-result";
-import { instrument } from "./runtime-reads";
-import { gitText } from "./git-tree";
+import { runTimed } from "./proc.ts";
+import { checkoutReplay } from "./replay-checkout.ts";
+import { emptySelection, parseReport } from "./audit-result.ts";
+import { instrument } from "./runtime-reads.ts";
+import { gitText } from "./git-tree.ts";
 
 export async function execute(
   repo: string,

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { selectionIndex } from "./selection-index";
+import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
 const directoryMethods = new Set(["readdirSync", "readdir", "promises.readdir"]);

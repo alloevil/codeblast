@@ -1,6 +1,6 @@
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { selectionIndex } from "./selection-index";
+import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
 type Rule = { test: string; roots: string[]; extensions?: string[]; excludeNameContains?: string[] };

@@ -1,16 +1,16 @@
-import { execute } from "./selection-run";
-import { selectionIndex } from "./selection-index";
-import { readReports } from "./report-coverage";
-import { checkTests, applyReads, saveSnapshot } from "./runtime-reads";
-import { trackedFiles } from "./audit-discover";
-import { addAuto, directoryContribution } from "./auto-directories";
-import { addRules } from "./directory-rules";
+import { execute } from "./selection-run.ts";
+import { selectionIndex } from "./selection-index.ts";
+import { readReports } from "./report-coverage.ts";
+import { checkTests, applyReads, saveSnapshot } from "./runtime-reads.ts";
+import { trackedFiles } from "./audit-discover.ts";
+import { addAuto, directoryContribution } from "./auto-directories.ts";
+import { addRules } from "./directory-rules.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { fileImpact, gitText, history, revision } from "./file-impact";
-import { assess } from "./read-scope";
-import { changedPaths } from "./change-tests";
+import { fileImpact, gitText, history, revision } from "./file-impact.ts";
+import { assess } from "./read-scope.ts";
+import { changedPaths } from "./change-tests.ts";
 
 const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json | --compare-report result.json ... --report-head SHA [--report-root DIR]] [--json]
 codeblast supplement [repo] --base REF --record-reads NEW_FILE [--record-dirs] --test PATH [--test PATH] --run [--project DIR] [--json]
