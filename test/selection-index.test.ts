@@ -75,3 +75,34 @@ test("escaped directory methods remain discoverable even without a literal metho
   addAuto(".", ".", "base", "head", ["data/items"], plan, false, index);
   expect(plan.eligible).toEqual([suite]);
 });
+
+test("snapshot pruning retains relevant paths, escapes and runner changes", () => {
+  const file = "test/a.test.ts";
+  const vitest = 'import { expect } from "vitest"; ';
+  const asset = "test/output/a.txt";
+  function plan(base: string, head = base, change = asset) {
+    const index = {
+      files: (sha: string) => new Map([[file, sha], [change, "blob"]]),
+      sources: (ids: string[]) => ids.map(id => id === "base" ? base : head),
+    };
+    return fileImpact(".", "base", "head", [change], ".", index);
+  }
+  for (const expr of [
+    'expect(v).toMatchFileSnapshot("./output/a.txt")',
+    'expect(v).toMatchFileSnapshot /* comment */ ("output/a.txt")',
+    'expect(v).toMatchFileSnapshot("output/\\x61.txt")',
+    'expect(v).toMatchFileSnapsh\\u006ft("output/a.txt")',
+    'expect(v).toMatchFileSnapshot(`output/a.txt`)',
+    're\\u{61}dFileSync("test/output/a.txt")',
+  ]) {
+    const result = plan(vitest + "expect(v).toMatchFileSnapshot('other'); " + expr);
+    expect(result.eligible).toEqual([file]);
+    expect(result.evidence[0].file).toBe(asset);
+  }
+  const initial = vitest + 'expect(v).toMatchFileSnapshot("output/a.txt")';
+  const other = 'expect(v).toMatchFileSnapshot("other")';
+  expect(plan(initial, vitest + other).eligible).toEqual([file]);
+  expect(plan(initial, 'import "node:test"; ' + other).manual).toEqual([file]);
+  const mixed = vitest + other + "; expect(v).toMatchSnapshot()";
+  expect(plan(mixed, mixed, "test/__snapshots__/a.test.ts.snap").eligible).toEqual([file]);
+});

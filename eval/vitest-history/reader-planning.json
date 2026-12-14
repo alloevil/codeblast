@@ -1,0 +1,221 @@
+{
+  "natural": [
+    {
+      "repo": "unjs/knitwork",
+      "head": "66d701b8fe69afccf20a38e40217b700691a9239",
+      "base": "cfaa1be40fcb4fbdc903f565bb7b968d5140e84f",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":53,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":54,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":54,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":54,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":53,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/knitwork",
+      "head": "d32d71147ca427105e2be36eb16c0d784a08e5c2",
+      "base": "fe886095de9509600d2f37fbddb27cdcad7dbf63",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":54,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":59,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":59,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":59,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":54,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/knitwork",
+      "head": "227ec066ec15a9807549d7e2e7b6d88cb55afa6d",
+      "base": "35c1a2fba21b6c1f8f07e1e7ece7c61cab3f72ed",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":53,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":53,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":53,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":53,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/esm.test.ts","test/object.test.ts","test/string.test.ts","test/typescript.test.ts"],"failed":[],"passed":53,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/confbox",
+      "head": "0b8a5603812fab9f256eb17b99d9cf0bdd926819",
+      "base": "65f414f6eb04eec7a8cd4fa2e94aceb0e34101e4",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":54,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":59,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":59,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":59,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":54,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/confbox",
+      "head": "a91779ea19fe7ff688f6cd7c01ec5e40c6c61762",
+      "base": "ac337f1d016b76d7f470d70278686a62bde8b561",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":40,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":53,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":53,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":53,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":40,"skipped":1,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    }
+  ],
+  "costs": {
+    "radix": {
+      "head": "0f437bc267b1098caa0e097ebf74c48cc73d76aa",
+      "base": "0b8fde492c3dd7985eea3c3f73b6023a8f7494f6",
+      "status": "covered",
+      "overlap": [
+        "test/scenarios.test.ts"
+      ],
+      "pairs": [
+        {
+          "before": 1039,
+          "after": 662
+        },
+        {
+          "after": 1510,
+          "before": 3608
+        },
+        {
+          "before": 1024,
+          "after": 705
+        },
+        {
+          "after": 723,
+          "before": 719
+        },
+        {
+          "before": 703,
+          "after": 637
+        },
+        {
+          "after": 638,
+          "before": 672
+        },
+        {
+          "before": 765,
+          "after": 595
+        },
+        {
+          "after": 611,
+          "before": 805
+        }
+      ]
+    },
+    "knit": {
+      "head": "66d701b8fe69afccf20a38e40217b700691a9239",
+      "base": "cfaa1be40fcb4fbdc903f565bb7b968d5140e84f",
+      "status": "no-match",
+      "overlap": [],
+      "pairs": [
+        {
+          "before": 164,
+          "after": 129
+        },
+        {
+          "after": 140,
+          "before": 180
+        },
+        {
+          "before": 136,
+          "after": 187
+        },
+        {
+          "after": 137,
+          "before": 134
+        },
+        {
+          "before": 132,
+          "after": 155
+        },
+        {
+          "after": 154,
+          "before": 193
+        }
+      ]
+    }
+  },
+  "control": {
+    "repo": "h3js/rou3",
+    "head": "f8f2acf9f1d67045bbe28230f0e6380dce056eef",
+    "base": "0f437bc267b1098caa0e097ebf74c48cc73d76aa",
+    "trial": {
+      "baseline": {"exit":0,"files":["test/compiler.test.ts","test/find-all.test.ts"],"failed":[],"passed":91,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {
+        "exit": 1,
+        "files": [
+          "test/compiler.test.ts",
+          "test/find-all.test.ts"
+        ],
+        "failed": [
+          "test/find-all.test.ts"
+        ],
+        "passed": 90,
+        "skipped": 0,
+        "failures": "ad0560e6be811e02e5d62f2c7e66e80194fcfb75559c83b090a976e7e210d375",
+        "failure_evidence": [
+          {
+            "file": "test/find-all.test.ts",
+            "failed_tests": 1,
+            "digest": "ad0560e6be811e02e5d62f2c7e66e80194fcfb75559c83b090a976e7e210d375"
+          }
+        ]
+      },
+      "repeat": {
+        "exit": 1,
+        "files": [
+          "test/compiler.test.ts",
+          "test/find-all.test.ts"
+        ],
+        "failed": [
+          "test/find-all.test.ts"
+        ],
+        "passed": 90,
+        "skipped": 0,
+        "failures": "ad0560e6be811e02e5d62f2c7e66e80194fcfb75559c83b090a976e7e210d375",
+        "failure_evidence": [
+          {
+            "file": "test/find-all.test.ts",
+            "failed_tests": 1,
+            "digest": "ad0560e6be811e02e5d62f2c7e66e80194fcfb75559c83b090a976e7e210d375"
+          }
+        ]
+      },
+      "selected": {"exit":0,"files":["test/compiler.test.ts"],"failed":[],"passed":11,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/compiler.test.ts","test/find-all.test.ts"],"failed":[],"passed":91,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    },
+    "evidence": [
+      {
+        "file": "test/.snapshot/compiled-all.mjs",
+        "source": "test/find-all.test.ts",
+        "line": 52,
+        "kind": "snapshot",
+        "revision": "head"
+      }
+    ],
+    "remaining": [
+      "test/find-all.test.ts"
+    ],
+    "run": {
+      "exit": 1,
+      "files": [
+        "test/find-all.test.ts"
+      ],
+      "failed": [
+        "test/find-all.test.ts"
+      ],
+      "passed": 79,
+      "skipped": 0,
+      "failures": "ad0560e6be811e02e5d62f2c7e66e80194fcfb75559c83b090a976e7e210d375",
+      "failure_evidence": [
+        {
+          "file": "test/find-all.test.ts",
+          "failed_tests": 1,
+          "digest": "ad0560e6be811e02e5d62f2c7e66e80194fcfb75559c83b090a976e7e210d375"
+        }
+      ]
+    }
+  }
+}
