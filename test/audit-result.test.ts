@@ -137,3 +137,25 @@ test("only a verified legacy empty selection can omit its report", () => {
   expect(() => emptySelection("2.1.9", "selected", 1, true)).toThrow();
   expect(() => emptySelection("5.1.2", "selected", 0, true)).toThrow();
 });
+
+test("scoped controls need exact file membership, changed runs may be a subset", () => {
+  const files = new Set(all);
+  const report = (names: string[]) => ({
+    success: true, numTotalTests: names.length, numFailedTests: 0, numPassedTests: names.length,
+    testResults: names.map(name => ({
+      name, status: "passed", assertionResults: [{ status: "passed", fullName: "active" }],
+    })),
+  });
+  for (const names of [[], [a]]) {
+    expect(() => parseReport(report(names), root, 0, { files, selected: false })).toThrow("every --test");
+    expect(parseReport(report(names), root, 0, { files, selected: true }).files).toEqual(names);
+  }
+  for (const selected of [false, true]) {
+    expect(() => parseReport(report([a, "nested/" + b]), root, 0, { files, selected })).toThrow("outside");
+    const inactive = report(all);
+    inactive.numPassedTests--;
+    inactive.testResults[1].assertionResults[0].status = "pending";
+    expect(() => parseReport(inactive, root, 0, { files, selected })).toThrow("no active tests");
+  }
+  expect(parseReport(report([b, a]), root, 0, { files, selected: false })).toEqual(clean);
+});

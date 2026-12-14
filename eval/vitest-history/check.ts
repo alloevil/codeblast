@@ -691,3 +691,52 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
     console.log({ exactInputsMs: totals, batch });
   }
 }
+
+// Commit audits filtered by file vs an independent directory invocation.
+{
+  type Costs = { producer: number; direct: number; repeat: number; reuse: number };
+  const panel: {
+    repository: string; test_scope: string[]; unscoped: Run;
+    cases: Array<{
+      base: string; head: string; runs: Trial; independent_sha256: string;
+      audit_ms: number; independent_ms: Record<string, number>;
+      concurrent_ms: Costs[]; costs_ms: Costs[];
+    }>;
+  } = data("scoped-controls.json");
+  assert.equal(panel.repository, "josdejong/jsonrepair");
+  assert.deepEqual(panel.unscoped.failed, ["test-lib/cli.test.js", "test-lib/lib.test.js"]);
+  assert.equal(panel.unscoped.failure_evidence?.reduce((n, r) => n + r.failed_tests, 0), 11);
+  assert.equal(panel.test_scope.length, 5);
+  assert.equal(new Set(panel.cases.map(c => c.head)).size, 3);
+  const batch = tally();
+  for (const c of panel.cases) {
+    assert.ok(sha.test(c.base) && sha.test(c.head) && c.base !== c.head);
+    count(batch, c.runs);
+    const ordered = steps.map(step => c.runs[step as keyof Trial]);
+    assert.equal(createHash("sha256").update(JSON.stringify(ordered)).digest("hex"), c.independent_sha256);
+    for (const step of steps) {
+      const run = c.runs[step as keyof Trial];
+      if (step !== "selected") assert.deepEqual(run.files, panel.test_scope);
+      assert.ok(run.files.includes("src/index.test.ts"));
+      assert.ok(c.independent_ms[step] > 0);
+    }
+    assert.ok(c.audit_ms > 0);
+  }
+  assert.equal(batch.conclusive, 3);
+  assert.equal(batch.failed, 0);
+  for (const series of ["concurrent_ms", "costs_ms"] as const) {
+    const totals = { direct: 0, repeat: 0, reuse: 0, consumer: 0 };
+    for (const c of panel.cases) {
+      assert.equal(c[series].length, 2);
+      for (const row of c[series]) {
+        for (const k of ["producer", "direct", "repeat", "reuse"] as const)
+          assert.ok(Number.isSafeInteger(row[k]) && row[k] > 0);
+        totals.direct += row.direct;
+        totals.repeat += row.producer + row.repeat;
+        totals.reuse += row.producer + row.reuse;
+        totals.consumer += row.reuse;
+      }
+    }
+    console.log({ scopedAudit: batch, series, totals });
+  }
+}

@@ -205,6 +205,7 @@ With `--compare-list`, tracked sibling files within the repository appear in `li
 <details><summary>Inspect selection without running tests</summary>
 
 * `codeblast inspect-ci . --html selection.html` shows workflow steps, static directory boundaries and other checks.
+* `codeblast audit-selection . --base origin/main --test src/parser.test.ts --json` audits a specific file when package checks require a separate build. Repeat `--test` for each file. The result applies only to `test_scope`.
 * `codeblast audit-selection --discover --plan` finds candidate assets. Remove `--plan` only on trusted, disposable checkouts. Use `--demo --case runtime-file` for a self-contained example with a local Vitest.
 * `check-change --json` lists `affected_test_file_paths` and `file_read_evidence`. Widen verification for `unindexed_paths`.
 

@@ -8,9 +8,10 @@ import { cases, demoFiles } from "./audit-cases";
 import { emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
 import { discover, type Candidate } from "./audit-discover";
 import { changedPaths } from "./change-tests";
+import { trackedFiles } from "./git-tree";
 import { checkoutReplay } from "./replay-checkout";
 
-const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD]
+const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD] [--test <file> ...]
 codeblast audit-selection [repo] --probe <file> [--from <old-ref>] [--base HEAD]
 codeblast audit-selection [repo] --demo [--case <name>]
 codeblast audit-selection [repo] --discover [--plan] [--limit 3] [--base HEAD]
@@ -20,6 +21,7 @@ Run the project's installed Vitest --changed and compare it with repeated full r
 --demo runs built-in cases using an installed Vitest. Cases: ${Object.keys(cases).join(", ")}
 --discover           probe literal file reads and Vitest file snapshots in tracked tests
 --plan               with --discover, list candidates without installing dependencies or running tests
+--test <file>        restrict commit audits to tracked test files (repeat per file)
 --selection <json>   also compare a file list or check-change JSON with observed failures
 --timeout <seconds>  each Vitest invocation (default 120)
 --json               emit one machine-readable report
@@ -113,6 +115,7 @@ async function main() {
       from: { type: "string" },
       runner: { type: "string", default: "vitest" },
       strategy: { type: "string", default: "changed" },
+      test: { type: "string", multiple: true },
       selection: { type: "string" },
       demo: { type: "boolean" },
       case: { type: "string" },
@@ -129,6 +132,7 @@ async function main() {
   if (!Number.isInteger(limit) || limit < 1 || limit > 30 || (!v.discover && v.limit !== undefined))
     throw new Error("--limit requires --discover and a number in 1..30");
   if (
+    (v.test && (v.demo || v.discover || v.probe !== undefined || !v.base)) ||
     (v.plan && !v.discover) ||
     positionals.length > 1 ||
     v.runner !== "vitest" ||
@@ -176,6 +180,22 @@ async function main() {
     const head = v.probe || v.demo || v.discover ? base : resolve(repo, v.head ?? "HEAD");
     const from = v.from ? resolve(repo, v.from) : undefined;
     const proposed = v.selection ? manifest(v.selection, v.probe ? undefined : base + ".." + head) : undefined;
+    const testScope = v.test && [...new Set(v.test)].sort();
+    if (testScope) {
+      for (const file of testScope) {
+        checkFile(file);
+        if (/^-|[:\x00-\x1f]/.test(file)) throw new Error("invalid --test path");
+      }
+      if (testScope.reduce((n, f) => n + Buffer.byteLength(f) + 3, 0) > 48000)
+        throw new Error("--test arguments too long");
+      for (const rev of [base, head]) {
+        const tracked = trackedFiles(repo, rev);
+        if (testScope.some(file => !tracked.has(file)))
+          throw new Error("--test needs tracked regular files in both revisions");
+      }
+      if (proposed?.some(file => !testScope.includes(file)))
+        throw new Error("selection contains files outside --test scope");
+    }
     const scenarios: Scenario[] = [];
     if (v.demo) {
       for (const [name, [file, value]] of Object.entries(cases)) {
@@ -260,6 +280,7 @@ async function main() {
             "Bun" in globalThis ? "node" : process.execPath,
             vitest,
             "run",
+            ...(testScope ? [...testScope.map(file => "./" + file), "--bail=0"] : []),
             ...(step === "selected" ? ["--changed", base] : []),
             "--reporter=json",
             "--outputFile=" + report,
@@ -269,7 +290,10 @@ async function main() {
             runs[step] = emptySelection(version, step, exit, emptyNotice);
           } else {
             if (fs.statSync(report).size > 64 * 1024 * 1024) throw new Error("Vitest report exceeds 64 MiB");
-            runs[step] = parseReport(JSON.parse(fs.readFileSync(report, "utf8")), cwd, exit);
+            runs[step] = parseReport(
+              JSON.parse(fs.readFileSync(report, "utf8")), cwd, exit,
+              testScope && { files: new Set(testScope), selected: step === "selected" },
+            );
             fs.unlinkSync(report);
           }
           fs.rmSync(cwd, { recursive: true, force: true });
@@ -284,6 +308,7 @@ async function main() {
           runs,
           ...classify(trial),
         };
+        if (testScope && result.verdict === "no-failure") result.reason = "no failure observed in requested scope";
         if (proposed && result.verdict !== "inconclusive") {
           const known = new Set(trial.full.files);
           if (proposed.some((f) => !known.has(f)))
@@ -327,6 +352,7 @@ async function main() {
           .update(fs.readFileSync(path.join(origin, lock)))
           .digest("hex"),
       },
+      test_scope: testScope,
       installed_npm_lock_sha256: dependencies,
       planned: scenarios.length,
       summary,
@@ -336,6 +362,7 @@ async function main() {
     if (v.json) console.log(JSON.stringify(report));
     else {
       console.log("Vitest " + version + " / --changed / " + report.mode);
+      if (testScope) console.log("Scoped audit only: " + testScope.join(", "));
       for (const r of results) {
         console.log(r.verdict.padEnd(13) + " " + r.name + "  " + r.files.join(", "));
         if (r.reference)
@@ -347,7 +374,7 @@ async function main() {
               r.runs.selected.files.length +
               "/" +
               r.runs.full.files.length +
-              " files, full run failed in " +
+              (testScope ? " files, scoped run failed in " : " files, full run failed in ") +
               r.runs.full.failed.length,
           );
         if (r.runs.baseline?.failed.length)
