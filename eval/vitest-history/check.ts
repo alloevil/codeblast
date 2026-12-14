@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { directoryMatches } from "../../src/directory-rules";
 import { classify, type Run, type Trial } from "../../src/audit-result";
 
 function data(file: string) {
@@ -494,6 +495,56 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
     reused += producer + reuse;
   }
   console.log({ failureEvidenceMs: { direct, rerun, reused } });
+}
+
+// Deliberately sampled from an upstream snapshot repair. Never pool these
+// scoped observations with consecutive windows or generated mutations.
+{
+  const { bundle, sync, holdout, automatic, rules, directory, remaining, run, timing_ms } = data("repo-roots.json");
+  for (const row of [bundle, sync, holdout]) {
+    assert.match(row.base, sha);
+    assert.match(row.head, sha);
+    assert.notEqual(row.base, row.head);
+  }
+  assert.equal(sync.repo, "tinylibs/tinybench");
+  assert.equal(classify(sync.trial).verdict, "no-failure");
+  assert.equal(bundle.repo, "toss/es-toolkit");
+  const outcome = classify(bundle.trial);
+  assert.equal(outcome.verdict, "missed");
+  assert.deepEqual(outcome.omitted, ["bundle-size/curry.spec.ts"]);
+  assert.deepEqual(bundle.trial.selected.files, []);
+  assert.match(bundle.beforeRepair.sha, sha);
+  assert.match(bundle.repair.sha, sha);
+  assert.deepEqual(bundle.beforeRepair.run, bundle.trial.full);
+  assert.deepEqual(bundle.repair.run, bundle.trial.baseline);
+  assert.deepEqual(automatic, { status: "no-match", remaining: [] });
+  const tracked = new Map<string, string>(bundle.trial.full.files.map((f: string) => [bundle.project + "/" + f, "oid"]));
+  const diff = ["curry.spec.ts", "curry.ts", "curryRight.spec.ts", "curryRight.ts"].map(f => "src/function/" + f);
+  const raw = JSON.stringify(rules) + "\n";
+  const replay = directoryMatches(raw, bundle.project, diff, tracked);
+  assert.equal(holdout.repo, bundle.repo);
+  assert.equal(holdout.project, bundle.project);
+  assert.notEqual(holdout.head, bundle.head);
+  assert.equal(classify(holdout.trial).verdict, "no-failure");
+  assert.deepEqual(holdout.trial.full.files, bundle.trial.full.files);
+  const other = directoryMatches(raw, holdout.project, ["src/function/negate.ts", "src/function/negate.spec.ts"], tracked);
+  assert.deepEqual(other, holdout.directory);
+  assert.deepEqual(other.matches.map(m => m.test), remaining);
+  assert.deepEqual(holdout.run.files, run.files);
+  assert.equal(holdout.run.exit, 0);
+  assert.ok(holdout.run.passed > 0);
+  assert.deepEqual(replay, directory);
+  assert.deepEqual(replay.matches.map(m => m.test), remaining);
+  assert.deepEqual(remaining, run.files.map((f: string) => bundle.project + "/" + f));
+  assert.equal(classify({ ...bundle.trial, selected: run }).verdict, "detected");
+  assert.deepEqual(run.failure_evidence, bundle.trial.full.failure_evidence);
+  const total = (key: string) => timing_ms.reduce((sum: number, row: Record<string, number>) => {
+    assert.ok(Number.isSafeInteger(row[key]) && row[key] > 0);
+    return sum + row[key];
+  }, 0);
+  assert.ok(timing_ms.length > 0);
+  console.log({ bundleLocalMs: { direct: total("full"), repeated: total("producer") + total("repeat"),
+    reused: total("producer") + total("reuse") } });
 }
 
 // Separate passing natural controls from the deliberately stale file snapshot.

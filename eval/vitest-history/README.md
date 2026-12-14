@@ -192,6 +192,23 @@ Replay [failure-evidence.json](failure-evidence.json) with `bun eval/vitest-hist
 - Repeat the previous parse transplant and alternating cost protocol. Compare each supplemental run as the selected arm against the original independent full runs. This diagnoses failure identity separately from native selection. The prepared runs matched the same failed tests. The fresh clone failed in the same file without failed tests. Do not pool this replay with the earlier transplant. Timings are local wall time including the producer and CLI, excluding provisioning and hosted transfers. The supplemental path runs fewer tests than the full suite. Keep full checks.
 - Next, seek an upstream regression with stable test inventory and an independent fix. Matching test names alone cannot distinguish different exceptions inside a single test.
 
+### Repository-relative inputs for a workspace test
+
+[Offline evidence](repo-roots.json) includes a targeted natural omission and passing controls. Run `bun eval/vitest-history/check.ts` to replay the classifier, the directory matcher and the local cost totals. Keep this repair-selected sample separate from the consecutive history panel.
+
+- [es-toolkit change](https://github.com/toss/es-toolkit/commit/6b053cf54796b40b0d18525738c6d3e72857e3fa) changed curry implementation code. A benchmark builds an import string for esbuild. Vitest changed selection ran no files in the specified scope and automatic planning returned `no-match`. Both scoped runs failed the same inline bundle-size assertion. The [repair](https://github.com/toss/es-toolkit/commit/f54c00804ee0dbf4c2565bbc50d139edf0f1084f) changed the expected size. Its immediate parent still failed. This is a local reproduction of a selection omission. Upstream has a dedicated bundle-size workflow.
+- [es-toolkit negate change](https://github.com/toss/es-toolkit/commit/f85cb30c3a3b249b39afcb5343a15a1f3151f87a) used the same scope and frozen rule. The independent control passed. The broad directory still triggered an extra passing curry benchmark. Keep this cost separate from detections.
+- [tinybench change](https://github.com/tinylibs/tinybench/commit/7666eb56f717e62a21e93678e7c1aa45e4da1255) added tests for synchronous setup and teardown. The independent scope passed. It adds no failing file to the denominator.
+
+In disposable offline checkouts with CI=true and Node 24.24.0, run the parent, head twice, changed head and restored parent. Use `node node_modules/vitest/vitest.mjs run <filters> --maxWorkers=2 --bail=0 --reporter=json --outputFile=<absolute-file>` with `--changed <parent> --passWithNoTests` only for selection. Fix the filters across all runs. Install pinned packages with scripts disabled before isolation.
+
+- From es-toolkit's benchmarks directory use Vitest 4.1.10, esbuild 0.28.0, lodash-es 4.18.1 and `bundle-size/{clone,cloneDeep,curry}.spec.ts` expanded into separate arguments. Expose Vitest to the root config and link the workspace as `node_modules/es-toolkit` at the repository root. An initial run lacked root Vitest resolution. A link inside benchmarks made discovery count each suite twice. Discard both setups. Check unique paths and repeat the same scope at the repair and its parent.
+- From tinybench's root use Vitest 5.1.2 and `test/setup-and-teardown-sync.test.ts test/run-sync-hook-rejection.test.ts`.
+
+At the es-toolkit head run `supplement <repo> --project benchmarks --base <parent> --head <head> --auto-dirs --compare-report <changed-json> --report-head <head> --json --run --reuse-checkout` without a rule and again with `--rules <file>`. Write the ledger's rules array as compact JSON followed by a newline. The reviewed mapping was chosen after seeing the failure and recovers its digest. Automatic selection alone still misses it.
+
+Each local timing row starts with a fresh changed run (`producer`). Alternate the order of direct scoped testing (`full`), rerunning changed plus consuming its report (`repeat`) and consuming the first report (`reuse`). Charge the producer to both consumer strategies. Timings include command startup, report I/O, planning and tests on prepared checkouts. Direct testing was faster in aggregate. Hosted scheduling, artifact transfer and installation are unmeasured. Next, evaluate rules fixed before examining held-out failures.
+
 ### Reader planning and a stale file snapshot
 
 Replay [reader-planning.json](reader-planning.json) with `bun eval/vitest-history/check.ts`. This panel uses Node 24.24.0, Linux and Vitest 5.1.2 from eval/selection. It tests runtime suites under a common runner. It does not establish compatibility with every upstream lock or measure their complete CI.
