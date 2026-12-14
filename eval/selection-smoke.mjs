@@ -135,9 +135,18 @@ try {
     "commit-tree", atShallow("write-tree"), "-p", base, "-m", "detached");
   fs.writeFileSync(path.join(shallow, "fixture.txt"), "hello");
   const staged = atShallow("status", "--porcelain");
+  const refs = atShallow("show-ref");
   const isolated = JSON.parse(command([process.execPath, bin, "supplement", shallow,
     "--json", "--base", base, "--head", dangling, "--run"], 1));
   assert.deepEqual(isolated.run.failed, ["b.test.ts"]);
+  for (const args of [["--head", dangling], ["--probe", "fixture.txt", "--from", dangling]]) {
+    const result = audit(1, shallow, "--base", base, ...args).results[0];
+    assert.equal(result.verdict, "missed");
+    assert.deepEqual(result.omitted, ["b.test.ts"]);
+    assert.deepEqual(result.runs.baseline, result.runs.restored);
+    assert.deepEqual(result.runs.full, result.runs.repeat);
+  }
+  assert.equal(atShallow("show-ref"), refs);
   assert.equal(atShallow("rev-parse", "HEAD"), base);
   assert.equal(atShallow("status", "--porcelain"), staged);
   assert.equal(fs.readFileSync(path.join(shallow, "fixture.txt"), "utf8"), "hello");

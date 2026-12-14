@@ -8,6 +8,7 @@ import { cases, demoFiles } from "./audit-cases";
 import { emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
 import { discover, type Candidate } from "./audit-discover";
 import { changedPaths } from "./change-tests";
+import { checkoutReplay } from "./replay-checkout";
 
 const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD]
 codeblast audit-selection [repo] --probe <file> [--from <old-ref>] [--base HEAD]
@@ -219,7 +220,7 @@ async function main() {
         name: from ? "restore-file" : "delete-file",
         files: [file],
         edit: (cwd) => {
-          if (from) git(cwd, "checkout", from, "--", literal);
+          if (from) checkoutReplay(repo, cwd, from, () => git(cwd, "checkout", from, "--", literal));
           else git(cwd, "rm", "-q", "--", literal);
         },
       });
@@ -250,7 +251,8 @@ async function main() {
           // A fresh clone prevents tracked and ignored output leaking between runs.
           // Dependencies are shared. This is deliberately not a security sandbox.
           git(scratch, "clone", "--quiet", "--shared", "--no-checkout", "--", repo, cwd);
-          git(cwd, "checkout", "--detach", "-q", control ? base : head);
+          const target = control ? base : head;
+          checkoutReplay(repo, cwd, target, () => git(cwd, "checkout", "--detach", "-q", target));
           fs.appendFileSync(path.join(cwd, ".git", "info", "exclude"), "\n/node_modules\n");
           if (!control) scenario.edit?.(cwd);
           fs.symlinkSync(fs.realpathSync(deps), path.join(cwd, "node_modules"), "junction");
