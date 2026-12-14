@@ -25,8 +25,8 @@
 | Cohort | Result | Boundary |
 | --- | --- | --- |
 | [Natural history](eval/vitest-history/README.md) | 10 projects × 10 first-parent changes. 66/100 were initially conclusive and 90/100 after recorded retries. All 69 repeated full outcomes reproduced. | One reproducible failing file was caught by native changed selection. No failing file was confirmed omitted, so natural miss recovery is undefined. |
-| [Local partial-report reuse](https://github.com/alloevil/codeblast/pull/94#paired-follow-up-on-the-same-unocss-producer-report) | Reuse was faster in 19/20 paired trials and saved 10.93% net versus repeating the producer-covered scope. | It was still 97.15% slower than directly running the same files when that scope was already known. |
-| [Three hosted matrices](https://github.com/alloevil/codeblast/pull/94#post-merge-observations) | Summed test phases fell 36.55%. | Total job time grew 11.52% and parallel elapsed span grew 3.84%. This is negative end-to-end saving. |
+| [Local UnoCSS report reuse](eval/vitest-history/README.md#reuse-costs) | Reuse won 19/20 pairs and saved 10.93% versus repeating work, including the producer and CLI. | Reuse took 164.053 s, 97.15% longer than the 83.213 s needed to run the same files directly with the scope known in advance. |
+| [Three hosted matrices](https://github.com/alloevil/codeblast/pull/94) | Summed test phases fell 36.55%. | Summed job time grew 11.52% and parallel elapsed span grew 3.84%. Initial queueing was excluded. No job needed extra files. |
 
 These are pinned diagnostic cohorts rather than a general recall or speed claim. Reports include setup failures, negative results and missing denominators. See [reproducible evidence](#evidence-you-can-rerun) before using a number in a decision.
 

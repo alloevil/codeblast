@@ -24,6 +24,18 @@ To replay trusted revisions in isolated, credential-free Linux checkouts, use No
 - mdit-vue uses Vitest 5.1.0, Vite 8.4.2, markdown-it 15.0.3, markdown-it-anchor 10.1.0, markdown-it-emoji 3.1.0, @vue/shared 3.5.45, gray-matter 4.0.3 and @meteorlxy/tsconfig 7.7.1.
 - unplugin-icons uses the [selection harness](../selection/package-lock.json).
 
+## Reuse costs
+
+Run `python3 eval/vitest-history/costs.py` to check [the timing ledger](reuse-costs.json). All durations are milliseconds. A saving uses the sum of reference times as its denominator. For overhead versus direct execution, divide reuse time by direct time and subtract one.
+
+The homepage numbers come from [PR 94](https://github.com/alloevil/codeblast/pull/94). The local rows contain scope, iteration, direct, producer, repeat consumer and reuse consumer. Add the same producer once to each consumer. Hosted rows contain the Actions run ID followed by repeat/reuse pairs for the test-phase sum, job sum and parallel span. Span runs from the earliest runner log to the last in an arm and excludes the initial queue. No hosted arm had eligible supplemental files.
+
+The separate local follow-up compares the pinned builds in the ledger. With Node 24.24.0 on Linux, run each CLI as a fresh process with `supplement . --base "$base" --head "$head" --auto-dirs --json`. Alternate which build runs first. Each plan row contains reference and candidate wall times. Compare all JSON fields except `timing_ms`. All plans agreed. The largest gains were on changes without any matched readers. The unplugin-macros case is planning only. Timings include local machine contention and exclude provisioning and queueing.
+
+For UnoCSS, each execution row contains direct, producer, candidate repeat, candidate reuse and reference reuse. Use Vitest 5.1.2 with the file scopes in `remaining`. Follow the partial producer commands in PR 94 with the producer and consumer at the same Git root. Vary order by rotating direct, repeat, reuse and reference reuse one position per iteration. Include CLI startup, scan, temporary checkout and test execution. The same passing producer report covers just the first file. Require both files to pass in the independent direct run and check the consumer's file list and combined pass count. The deliberately partial producer simulates a shard. It supplies no evidence of missed failures.
+
+An initial UnoCSS pilot stopped when the direct runner wrote its JSON to a file instead of stdout. The completed pairs all specify explicit report files. Direct execution remained cheaper when the exact files were known. Next measure partial coverage on hosted runners with a shared producer before making any latency claim.
+
 ## Sampling and controls
 
 The sample is fixed at the tips in [observations.json](observations.json). For each repository we took the first ten results of `git log --first-parent -10 --format=%H TIP -- src test` and compared each with its first parent. These are ten small libraries from two ecosystems. The sample includes prior pilot repositories, merged changes and test edits. It is neither a random sample nor a sample of ten new production monorepos. No Codeblast recommendation, failure or Vitest selection was required for admission.
