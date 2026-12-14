@@ -1,53 +1,3 @@
-**codeblast** 是面向 TypeScript monorepo 和 AI coding agent 的合并前变更安全检查器：告诉你该看哪里、该跑哪些测试，以及图谱是否完整。
-
-## 复用已通过的 Vitest 结果
-
-GitHub Actions 用户可以[在同一个任务中直接复用报告](actions/vitest/README.md#same-job-no-artifact-transfer)。测试前运行 `prepare`，测试后用 `source: local` 和 `mode: plan` 查看缺口，无需上传报告。跨任务时可[自动汇总分片](actions/vitest/README.md#separate-jobs-and-file-shards)。确认环境可信且依赖齐全后，用 `mode: run` 补测。
-
-确认每份报告来自同一提交、同一配置且成功退出的可信任务。Vitest JSON 本身无法证明提交来源。保留原有 CI，避免使用按用例名筛选的报告。
-
-```sh
-codeblast supplement . --base origin/main --compare-report "$left" --compare-report "$right" --report-head "$tested_sha" --run --json
-```
-
-每个分片的测试文件应互不重叠。去掉 `--run` 可预览计划。补跑时只向 Vitest 传入 `remaining` 中的文件，全部覆盖时返回 `covered` 和 `executed: false`。跨工作目录复用时，用 `--report-root` 指定生成报告时的 Git 根目录。[使用说明](docs/audit-selection.md#compare-a-completed-run)
-
-## 检查历史提交中的漏测
-
-使用源码构建的 CLI，在 Git 根目录执行 `codeblast doctor .`。默认只读已提交的历史，查找测试本身未变、读取的文件或目录发生变化的情况。结果是待验证的候选。
-
-```sh
-codeblast doctor . --json
-# 仅在已安装依赖、无密钥的临时环境中回放可信历史
-codeblast doctor . --verify
-```
-
-用 `codeblast doctor . --ci` 查看每次变更当时的 GitHub Actions 选测条件。标记只说明工作流中可识别的触发条件，所有候选仍会保留。
-
-[回放机制](docs/audit-selection.md#doctor) · 请保留原有 CI。
-
-## 增量测试有没有漏跑？
-
-前端测试可能直接读取 Python 枚举或 Markdown 文档。Codeblast 从变更前后两个版本查找这些依赖。使用预览分支构建的 CLI，在 Git 根目录先生成只读计划。
-
-```sh
-codeblast supplement . --base origin/main --project frontend
-```
-
-测试在仓库根目录时省略 `--project frontend`。用 `--compare-list list.json` 核对已有 Vitest 文件清单。在可信环境加 `--run --with-changed` 可先执行增量测试，再补跑缺少的文件。请保留常规 CI。
-
-对通过 Vite glob 键名生成快照路径的测试，使用 `--auto-dirs`。当只有输出快照变化时，可在 `inferred.evidence` 的 `pairs` 中查看输入和输出的对应关系。
-
-[选测指南](docs/audit-selection.md) · [只读 GitHub Action](actions/selection/README.md) · [实验性筛选](docs/audit-selection.md#review-scope-and-cost)
-
-<details><summary>其他检查入口</summary>
-
-* `codeblast inspect-ci . --html selection.html` 查看工作流和跨目录依赖。
-* `codeblast audit-selection --discover --plan` 列出候选。在可信环境中去掉 `--plan` 会实际运行测试。
-* `check-change --json` 包含 `affected_test_file_paths` 和 `file_read_evidence`。遇到 `unindexed_paths` 应扩大验证范围。
-
-</details>
-
 <p align="center">
   <img src="assets/readme/hero.svg" width="100%" alt="codeblast — deterministic code graph: know what breaks before you merge"/>
 </p>
@@ -62,6 +12,23 @@ codeblast supplement . --base origin/main --project frontend
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent-Skill-7c3aed?style=flat-square" alt="agent skill"/></a>
   <img src="https://img.shields.io/badge/license-MIT-8b949e?style=flat-square" alt="MIT"/>
 </p>
+
+**codeblast** 是面向 TypeScript monorepo 和 AI coding agent 的确定性合并前变更检查器。它把一次改动映射到可能受影响的代码、值得执行的测试、结构变化和图谱盲区。Vitest 选测审计还能把增量测试结果与文件、目录读取关系进行对照。请始终保留原有 CI。
+
+| 工作流 | 回答的问题 | 从这里开始 |
+| --- | --- | --- |
+| 变更评审 | 这个 PR 可能影响哪里，证据在哪？ | `codeblast check-change . origin/main HEAD --json` |
+| Vitest 选测审计 | 增量测试是否覆盖了已知 reader？ | `codeblast supplement . --base origin/main --json` |
+
+## 当前证据
+
+| 样本 | 结果 | 边界 |
+| --- | --- | --- |
+| [自然历史](eval/vitest-history/README.md) | 10 个项目，各取 10 个 first-parent 变更。初始 66/100 个样本有效，记录重试后为 90/100。69 次重复全量运行全部复现。 | 唯一稳定失败文件被原生 changed selection 选中。没有确认被漏掉的失败文件，因此真实漏测恢复率没有分母。 |
+| [本地部分报告复用](https://github.com/alloevil/codeblast/pull/94#paired-follow-up-on-the-same-unocss-producer-report) | 20 组配对实验中复用有 19 组更快，相对重复执行已覆盖范围净节省 10.93%。 | 如果已知准确文件范围，直接执行相同文件仍快 97.15%。 |
+| [三轮托管矩阵](https://github.com/alloevil/codeblast/pull/94#post-merge-observations) | 测试阶段总和下降 36.55%。 | CI job 总耗时增加 11.52%，并行端到端跨度增加 3.84%，属于负收益。 |
+
+这些是固定诊断样本，不能外推为通用召回率或加速结论。记录保留了安装失败、负收益和无分母结果。
 
 ## 是什么
 
@@ -87,6 +54,58 @@ npm i -g codeblast            # 或全局安装；需要 Node ≥ 22.13（内置
 # 作为 agent skill 安装（Claude Code、Codex、Cursor 等）
 npx skills add alloevil/codeblast
 ```
+
+## Vitest 选测审计
+
+在同一次历史回放中有多个 reader 时，可使用 `codeblast doctor . --verify --max-replays 3 --reuse-changed --json` 共享已经成功的 changed run。用 `--record-dirs` 记录可信基线测试中的目录枚举，用 `--auto-dirs` 查看由目录读取和快照路径推断出的候选。目录证据可能包含无关文件，只用于补充检查。
+
+### 复用已通过的 Vitest 结果
+
+GitHub Actions 用户可以[在同一个任务中直接复用报告](actions/vitest/README.md#same-job-no-artifact-transfer)。测试前运行 `prepare`，测试后用 `source: local` 和 `mode: plan` 查看缺口，无需上传报告。跨任务时可[自动汇总分片](actions/vitest/README.md#separate-jobs-and-file-shards)。确认环境可信且依赖齐全后，用 `mode: run` 补测。
+
+确认每份报告来自同一提交、同一配置且成功退出的可信任务。Vitest JSON 本身无法证明提交来源。保留原有 CI，避免使用按用例名筛选的报告。
+
+```sh
+codeblast supplement . --base origin/main --compare-report "$left" --compare-report "$right" --report-head "$tested_sha" --run --json
+```
+
+每个分片的测试文件应互不重叠。去掉 `--run` 可预览计划。补跑时只向 Vitest 传入 `remaining` 中的文件，全部覆盖时返回 `covered` 和 `executed: false`。跨工作目录复用时，用 `--report-root` 指定生成报告时的 Git 根目录。[使用说明](docs/audit-selection.md#compare-a-completed-run)
+
+### 检查历史提交中的漏测
+
+使用源码构建的 CLI，在 Git 根目录执行 `codeblast doctor .`。默认只读已提交的历史，查找测试本身未变、读取的文件或目录发生变化的情况。结果是待验证的候选。
+
+```sh
+codeblast doctor . --json
+# 仅在已安装依赖、无密钥的临时环境中回放可信历史
+codeblast doctor . --verify
+```
+
+用 `codeblast doctor . --ci` 查看每次变更当时的 GitHub Actions 选测条件。标记只说明工作流中可识别的触发条件，所有候选仍会保留。
+
+[回放机制](docs/audit-selection.md#doctor) · 请保留原有 CI。
+
+### 增量测试有没有漏跑？
+
+前端测试可能直接读取 Python 枚举或 Markdown 文档。Codeblast 从变更前后两个版本查找这些依赖。使用预览分支构建的 CLI，在 Git 根目录先生成只读计划。
+
+```sh
+codeblast supplement . --base origin/main --project frontend
+```
+
+测试在仓库根目录时省略 `--project frontend`。用 `--compare-list list.json` 核对已有 Vitest 文件清单。在可信环境加 `--run --with-changed` 可先执行增量测试，再补跑缺少的文件。请保留常规 CI。
+
+对通过 Vite glob 键名生成快照路径的测试，使用 `--auto-dirs`。当只有输出快照变化时，可在 `inferred.evidence` 的 `pairs` 中查看输入和输出的对应关系。
+
+[选测指南](docs/audit-selection.md) · [只读 GitHub Action](actions/selection/README.md) · [实验性筛选](docs/audit-selection.md#review-scope-and-cost)
+
+<details><summary>其他检查入口</summary>
+
+* `codeblast inspect-ci . --html selection.html` 查看工作流和跨目录依赖。
+* `codeblast audit-selection --discover --plan` 列出候选。在可信环境中去掉 `--plan` 会实际运行测试。
+* `check-change --json` 包含 `affected_test_file_paths` 和 `file_read_evidence`。遇到 `unindexed_paths` 应扩大验证范围。
+
+</details>
 
 ## 为什么不是又一个 LLM 画图工具
 
