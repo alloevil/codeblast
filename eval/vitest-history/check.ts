@@ -354,3 +354,48 @@ for (const [i, row] of pairs.entries()) {
   reuse += producer + reported;
 }
 console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {direct, action, rerun, reuse} });
+
+// The independent scope is fixed before selection. Only execute the
+// intersection with that scope, never count the other planned files as hits.
+{
+  const {refs, links} = data("imported-roots.json");
+  for (const row of [refs, links]) {
+    assert.match(row.head, sha);
+    assert.match(row.base, sha);
+    assert(row.base !== row.head && !ids.has(row.repo + "@" + row.head));
+    assert.deepEqual(row.trial.baseline, row.trial.restored);
+    assert.deepEqual(row.trial.full, row.trial.repeat);
+  }
+  assert.equal(classify(refs.trial).verdict, "no-failure");
+  assert.deepEqual([refs.trial.full.files.length, refs.trial.full.passed, refs.trial.selected.passed], [9, 2254, 65]);
+  const {trial, recovery, fixed, prior, remaining, scans, samples} = links;
+  const outcome = classify(trial);
+  assert.equal(outcome.verdict, "missed");
+  assert.deepEqual(outcome.omitted, ["tests/repo/ideas-links.test.ts"]);
+  assert.deepEqual(trial.full.files, [...trial.selected.files, ...outcome.omitted].sort());
+  assert.deepEqual([trial.baseline.passed, trial.selected.passed, trial.full.passed], [9, 9, 9]);
+  assert.match(links.fix, sha);
+  assert.deepEqual(fixed.files, trial.full.files);
+  assert.deepEqual([fixed.exit, fixed.passed, fixed.failed], [0, 10, []]);
+  assert.deepEqual([prior.length, remaining.length], [10, 14]);
+  assert(!prior.includes(outcome.omitted[0]) && prior.every((f: string) => remaining.includes(f)));
+  assert.deepEqual(remaining.filter((f: string) => trial.full.files.includes(f)), outcome.omitted);
+  assert.equal(scans.length, 2);
+  for (const scan of scans) {
+    assert(scan.test === outcome.omitted[0] && scan.eligible && scan.files.length && scan.line > 0);
+    assert.deepEqual(scan.roots, ["ideas/brainstorm", "ideas/done", "ideas/in-progress"]);
+  }
+  assert.deepEqual(recovery.files, outcome.omitted);
+  assert.deepEqual(recovery.failed, outcome.omitted);
+  assert.equal(recovery.exit, 1);
+  assert.equal(recovery.failures, trial.full.failures);
+  let direct = 0, repeated = 0, reused = 0;
+  assert.equal(samples.length, 4);
+  for (const {producer, full, rerun, reuse} of samples) {
+    assert([producer, full, rerun, reuse].every(ms => Number.isSafeInteger(ms) && ms > 0));
+    direct += full;
+    repeated += producer + rerun;
+    reused += producer + reuse;
+  }
+  console.log({ scopedMs: {direct, repeated, reused} });
+}

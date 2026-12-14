@@ -6,8 +6,43 @@ import { posix as path } from "node:path";
 import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
-// Bind a single virtual source file. No tsconfig, module resolution or project execution.
-export function inferDirectories(file: string, code: string, project: string) {
+// Only read simple exported directory constants from a single tracked helper.
+// Never invoke the target's resolver, import a module or follow re-exports.
+function directoryExports(file: string, code: string) {
+  const ts = compiler();
+  const roots = new Map<string, string>();
+  if (code.length > 128 * 1024 || !code.includes("import.meta.dirname")) return roots;
+  const tree = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+  const paths = new Set<string>();
+  for (const stmt of tree.statements) {
+    if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier) ||
+        !["node:path", "path"].includes(stmt.moduleSpecifier.text) || stmt.importClause?.isTypeOnly) continue;
+    const bindings = stmt.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    for (const spec of bindings.elements)
+      if (!spec.isTypeOnly && ["resolve", "join"].includes((spec.propertyName ?? spec.name).text))
+        paths.add(spec.name.text);
+  }
+  for (const stmt of tree.statements) {
+    if (!ts.isVariableStatement(stmt) || !(stmt.declarationList.flags & ts.NodeFlags.Const) ||
+        !stmt.modifiers?.some(m => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
+    for (const {name, initializer: init} of stmt.declarationList.declarations) {
+      if (!ts.isIdentifier(name) || !init || !ts.isCallExpression(init) ||
+          !ts.isIdentifier(init.expression) || !paths.has(init.expression.text)) continue;
+      const [dir, ...parts] = init.arguments;
+      if (parts.length > 32 || dir?.getText(tree) !== "import.meta.dirname" ||
+          !parts.every((p): p is ts.StringLiteralLike =>
+            ts.isStringLiteralLike(p) && !/^(?:[/]|[a-z]:)|[\\\0]/i.test(p.text))) continue;
+      const root = path.resolve("/repo", path.dirname(file), ...parts.map(p => p.text));
+      if (root === "/repo" || root.startsWith("/repo/")) roots.set(name.text, root);
+    }
+  }
+  return roots;
+}
+
+type Lookup = (specifier: string, name: string) => string | undefined;
+
+export function inferDirectories(file: string, code: string, project: string, lookup?: Lookup) {
   const ts = compiler();
   const opts = { noLib: true, noResolve: true, allowJs: true, target: ts.ScriptTarget.Latest };
   const tree = ts.createSourceFile(file, code, opts.target, true);
@@ -79,6 +114,7 @@ export function inferDirectories(file: string, code: string, project: string) {
       return arrayLiteral(d.initializer, depth + 1);
   }
   let expandRoots = false;
+  let sawImport = false, followImports = false;
   function evaluate(n: ts.Expression): string[] {
     if (expandRoots) {
       if (ts.isNonNullExpression(n)) return values(n.expression);
@@ -99,6 +135,15 @@ export function inferDirectories(file: string, code: string, project: string) {
     if (ts.isArrayLiteralExpression(n)) return n.elements.flatMap((x) => values(x));
     if (ts.isIdentifier(n)) {
       const d = decl(n);
+      if (d && ts.isImportSpecifier(d) && !d.isTypeOnly && !d.parent.parent.isTypeOnly) {
+        sawImport = true;
+        if (!followImports) return [];
+        const imp = d.parent.parent.parent;
+        if (ts.isImportDeclaration(imp) && ts.isStringLiteral(imp.moduleSpecifier)) {
+          const root = lookup?.(imp.moduleSpecifier.text, (d.propertyName ?? d.name).text);
+          if (root) return [root];
+        }
+      }
       if (!d && n.text === "__dirname") return [path.dirname(local)];
       if (!d && n.text === "__filename") return [local];
       if (
@@ -221,14 +266,20 @@ export function inferDirectories(file: string, code: string, project: string) {
     }
     if (!["fs.readdirSync", "fs.readdir", "fs/promises.readdir"].includes(target)) continue;
     budget = 0;
+    sawImport = false;
     const direct = values(call.arguments[0]);
     // Give array expansion a separate budget so it cannot displace existing
     // roots at a fan-out or traversal limit.
     expandRoots = true;
     budget = 0;
     const expanded = values(call.arguments[0]);
+    // A third pass preserves all previous matches even at the fan-out limit.
+    budget = 0;
+    followImports = true;
+    const imported = lookup && sawImport ? values(call.arguments[0]) : [];
+    followImports = false;
     expandRoots = false;
-    const roots = [...direct, ...expanded]
+    const roots = [...direct, ...expanded, ...imported]
       .map((s) => path.resolve(cwd, s))
       .filter((s) => s.startsWith("/repo/") && s !== path.resolve(cwd))
       .map((s) => s.slice(6));
@@ -263,9 +314,11 @@ export function addAuto(
 ) {
   const current = index.files(head);
   const changed = new Set(changes);
-  // Identical test sources are scanned once. Include inputs removed at head.
+  // Include inputs removed at head.
   let tracked: Set<string> | undefined;
-  const cache = new Map<string, ReturnType<typeof inferDirectories>>();
+  // A test blob may stay identical while an imported root moves or disappears.
+  const cache = new Map<string, Map<string, string | undefined>>();
+  const helpers = new Map<string, ReturnType<typeof directoryExports>>();
   const evidence = [];
   const prefix = project === "." ? "" : project + "/";
   const forced = new Set<string>();
@@ -281,16 +334,39 @@ export function addAuto(
         /\.(test|spec)\.[cm]?[jt]sx?$/.test(f),
     );
     for (let i = 0; i < entries.length; i += 64) {
-      const part = entries.slice(i, i + 64).filter(([f, id]) => !cache.has(id + ":" + f));
+      const part = entries.slice(i, i + 64).filter(([f, id]) => {
+        const deps = cache.get(id + ":" + f);
+        return !deps || [...deps].some(([name, blob]) => files.get(name) !== blob);
+      });
       const sources = index.sources(part.map(([, id]) => id));
       for (const [j, [f, id]] of part.entries()) {
         const code = sources[j];
+        const deps = new Map<string, string | undefined>();
+        function lookup(spec: string, name: string) {
+          if (!/^\.{1,2}\//.test(spec) || /[\\?#:\0]/.test(spec)) return;
+          const stem = path.join(path.dirname(f), spec);
+          if (stem === ".." || stem.startsWith("../") || /(^|\/)node_modules\//.test(stem)) return;
+          const candidates = path.extname(stem) ? [stem] : [stem + ".ts", stem + ".js"];
+          const matches = candidates.filter(file => {
+            deps.set(file, files.get(file));
+            return files.has(file);
+          });
+          if (matches.length !== 1 || !/\.[cm]?[jt]s$/.test(matches[0])) return;
+          const file = matches[0], blob = files.get(file)!;
+          const key = blob + ":" + file;
+          let roots = helpers.get(key);
+          if (!roots) {
+            roots = directoryExports(file, index.sources([blob])[0]);
+            helpers.set(key, roots);
+          }
+          return roots.get(name);
+        }
         // "global" and "globalThis" are not glob APIs. Escaped identifiers
         // can hide an entire method name, so always parse Unicode escapes.
         const result = /readdir|glob(?!al)|\\u/.test(code)
-          ? inferDirectories(f, code, project)
+          ? inferDirectories(f, code, project, lookup)
           : { vitest: false, scans: [] };
-        cache.set(id + ":" + f, result);
+        cache.set(id + ":" + f, deps);
         for (const scan of result.scans) {
           const pairs = scan.snapshot
             ? snapshotHits(f, scan.snapshot, tracked ??= new Set([...current.keys(), ...index.files(base).keys()]), changed)

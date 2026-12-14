@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { directoryContribution, inferDirectories } from "../src/auto-directories";
+import { addAuto, directoryContribution, inferDirectories } from "../src/auto-directories";
 
 const scan = (source: string) => inferDirectories("web/tests/case.test.ts", source, "web");
 const imports = `import { readdirSync as list } from "node:fs";
@@ -111,4 +111,52 @@ test("array expansion never displaces a previously resolved root at the value li
   `);
   expect(result.scans[0].roots).toContain("web/existing");
   expect(result.scans[0].roots).toContain("web/item0");
+});
+
+const helper = (dir: string) => `
+  import { resolve as at } from "node:path";
+  export const repo = at(import.meta.dirname, "../..", "${dir}");`;
+function imported(head: string, base = head, extra = "", ambiguous = false) {
+  const test = "web/tests/check.test.ts";
+  const sources = new Map([
+    ["test", imports + `
+      import { repo as root } from "./helpers/root";
+      const dirs = ["docs", "ideas"];
+      for (const d of dirs) list(join(root, d));
+      ${extra}`],
+    ["base", base], ["head", head],
+  ]);
+  const index = {
+    files(sha: string) {
+      const files = new Map([[test, "test"]]);
+      if (sources.get(sha)) files.set("web/tests/helpers/root.ts", head === base ? "head" : sha);
+      if (ambiguous) files.set("web/tests/helpers/root.js", "head");
+      return files;
+    },
+    sources(ids: string[]) { return ids.map(id => sources.get(id)!); },
+  };
+  return addAuto(".", "web", "base", "head", ["web/old/ideas/gone.md", "web/new/docs/file.md"],
+    { paths: [], eligible: [], manual: [], evidence: [] }, false, index);
+}
+
+test("directory scans follow named roots in tracked helpers and preserve deleted inputs", () => {
+  const result = imported(helper("new"), helper("old"));
+  expect(result.forced).toEqual(["web/tests/check.test.ts"]);
+  expect(result.evidence.map(e => [e.revision, e.files, e.eligible])).toEqual([
+    ["head", ["web/new/docs/file.md"], true], ["base", ["web/old/ideas/gone.md"], true],
+  ]);
+  expect(imported("", helper("old")).evidence[1].files).toEqual(["web/old/ideas/gone.md"]);
+  expect(imported(helper("new")).evidence).toHaveLength(1);
+});
+
+test("helper resolution respects shadowing, boundaries, type-only imports and ambiguity", () => {
+  const valid = helper("new");
+  const extra = `function shadow(root: string) { list(join(root, "private")); }`;
+  expect(imported(valid, valid, extra).evidence[1].roots).toEqual([]);
+  expect(imported(valid, valid, "", true).forced).toEqual([]);
+  for (const code of [valid.replace("node:path", "custom"), valid.replace("const", "let"),
+    valid.replace("export", ""), valid.replace("import", "import type"),
+    valid.replace('"new"', "getDir()"), helper("../../outside"), 'export {repo} from "./other"']) {
+    expect(imported(code).evidence[0].roots).toEqual([]);
+  }
 });
