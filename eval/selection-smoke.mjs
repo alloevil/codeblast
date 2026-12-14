@@ -123,6 +123,24 @@ try {
     JSON.parse(command([process.execPath, bin, "supplement", repo, "--json", ...args], status));
   save("fixture.txt", "broken");
   const bad = commit();
+  // A shallow CI checkout may have the requested object without a ref to it.
+  const shallow = path.join(tmp, "shallow");
+  git("branch", "shallow-base", base);
+  git("clone", "-q", "--no-local", "--depth=1", "--branch", "shallow-base", "--", repo, shallow);
+  fs.symlinkSync(path.join(pkg, "node_modules"), path.join(shallow, "node_modules"), "junction");
+  const atShallow = (...args) => git("-C", shallow, ...args);
+  fs.writeFileSync(path.join(shallow, "fixture.txt"), "broken");
+  atShallow("add", "fixture.txt");
+  const dangling = atShallow("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "commit-tree", atShallow("write-tree"), "-p", base, "-m", "detached");
+  fs.writeFileSync(path.join(shallow, "fixture.txt"), "hello");
+  const staged = atShallow("status", "--porcelain");
+  const isolated = JSON.parse(command([process.execPath, bin, "supplement", shallow,
+    "--json", "--base", base, "--head", dangling, "--run"], 1));
+  assert.deepEqual(isolated.run.failed, ["b.test.ts"]);
+  assert.equal(atShallow("rev-parse", "HEAD"), base);
+  assert.equal(atShallow("status", "--porcelain"), staged);
+  assert.equal(fs.readFileSync(path.join(shallow, "fixture.txt"), "utf8"), "hello");
   const doctor = (status, ...args) =>
     JSON.parse(command([process.execPath, bin, "doctor", repo, "--json", "--limit", "1", ...args], status));
   const preview = doctor(0);

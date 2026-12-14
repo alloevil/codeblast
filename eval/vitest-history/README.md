@@ -24,6 +24,12 @@ To replay trusted revisions in isolated, credential-free Linux checkouts, use No
 - mdit-vue uses Vitest 5.1.0, Vite 8.4.2, markdown-it 15.0.3, markdown-it-anchor 10.1.0, markdown-it-emoji 3.1.0, @vue/shared 3.5.45, gray-matter 4.0.3 and @meteorlxy/tsconfig 7.7.1.
 - unplugin-icons uses the [selection harness](../selection/package-lock.json).
 
+### Controlled shallow replays
+
+[These synthetic commits](shallow-controls.json) exist only in disposable shallow clones. Starting at the recorded bases, change just `"hasID": true` to false in `test/__snapshots__/idSvg.test.ts.snap` for unplugin-icons and the first `hello vuepress` to `hello example` in `packages/plugin-sfc/tests/__snapshots__/sfc-plugin.spec.ts.snap` for mdit-vue. Use the same independent steps and scopes as above. The changed run already caught each failure. Neither counts as a natural miss.
+
+Compare main at 56a562a (before) and the local fix (cb) using `supplement . --head "$synthetic" --base "$base" --auto-dirs --run --json` without a producer report. For reach, keep detached HEAD on the synthetic commit. For check, return to the base without any branch or tag pointing to the synthetic commit. Both builds agree in reach. In check, the original temporary clone failed before test execution. The fixed build reads the object from the local repository and reproduces the independent failure digest. The packaged selection smoke recreates this scenario without upstream dependencies.
+
 ## Reuse costs
 
 Run `python3 eval/vitest-history/costs.py` to check [the timing ledger](reuse-costs.json). All durations are milliseconds. A saving uses the sum of reference times as its denominator. For overhead versus direct execution, divide reuse time by direct time and subtract one.

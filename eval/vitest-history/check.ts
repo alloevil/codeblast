@@ -174,3 +174,28 @@ for (const row of controls) {
 }
 assert.deepEqual([keys.size, repairs, failures, retries], [5, 2, 3, 3]);
 console.log({ snapshotControls: keys.size, repairs, detectedFiles: failures, retries });
+
+// Synthetic snapshot changes validate checkout, independent of natural recall.
+const shallow: Array<Trial & {
+  repo: string; base: string; synthetic: string;
+  "reach-before": Run; "reach-cb": Run; "check-cb": Run;
+  "check-before": { exit: number; error: string };
+}> = data("shallow-controls.json");
+assert.equal(shallow.length, 2);
+assert.equal(new Set(shallow.map(r => r.repo)).size, shallow.length);
+for (const row of shallow) {
+  assert.match(row.base, sha);
+  assert.match(row.synthetic, sha);
+  assert.notEqual(row.base, row.synthetic);
+  assert.equal(classify(row).verdict, "detected");
+  assert.equal(row.full.failed.length, 1);
+  assert.equal(row["check-before"].exit, 2);
+  assert.match(row["check-before"].error, /^Git /);
+  for (const result of [row.selected, row["reach-before"], row["reach-cb"], row["check-cb"]]) {
+    assert.equal(result.exit, 1);
+    assert.deepEqual(result.files, row.full.failed);
+    assert.deepEqual(result.failed, row.full.failed);
+    assert.equal(result.failures, row.full.failures);
+  }
+}
+console.log({ controlledShallowReplays: shallow.length });
