@@ -176,6 +176,27 @@ The default plan reads committed Git blobs only. Every surviving reader of a cha
 
 Only execute trusted revisions on disposable Linux runners with no credentials. Fresh local clones share installed root and project dependencies and inherit the environment. No custom CI wrapper, sharding, workspace setup or builds are reproduced. Timeouts apply to each Vitest invocation. The selector does not change the original working tree, but tests run with local permissions and can affect external state.
 
+### Named Vitest projects
+
+A package can configure runtime, type and property tests as distinct Vitest projects. On trusted code, use the name from the job and the directory from the checkout.
+
+```sh
+codeblast supplement . --base origin/main --project packages/lib \
+  --vitest-project runtime --run --with-changed --json
+```
+
+`--project` sets the working directory. `--vitest-project` forwards Vitest's own `--project` option to both the changed run and the extra run. The JSON field `vitest_project` records the requested name. Use a single unambiguous name with ASCII letters, digits, underscores, dots, slashes, hyphens or `@`, starting with a letter, digit, underscore or `@`. Avoid names differing only in case. Globs, exclusions and repeated flags are rejected. This option is for supplement execution only. Static plans still inspect the directory. Readers outside the named job can remain missing, which keeps the run incomplete. Keep other jobs enabled.
+
+For report reuse, record the name alongside the producer commit. Pass both values from the trusted job, including for disjoint file shards.
+
+```sh
+codeblast supplement . --base origin/main --project packages/lib \
+  --vitest-project runtime --run --compare-report result.json \
+  --report-head "$PRODUCER_SHA" --report-project "$PRODUCER_PROJECT" --json
+```
+
+The declared name must match exactly. Conflicting per-file `projectName` labels are rejected. Vitest can omit these labels, so this declaration relies on the caller to establish provenance. Do not mix reports from different configurations. Omitting both name flags preserves the default behavior.
+
 ## Review scope and cost
 
 If CI already calls Vitest list, reuse the output from the same checkout. In a trusted project you can capture it as follows.

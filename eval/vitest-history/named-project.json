@@ -1,0 +1,383 @@
+{
+  "repo": "remeda/remeda",
+  "project": "packages/remeda",
+  "vitest_project": "runtime",
+  "node": "v24.24.0",
+  "vitest": "5.0.5",
+  "installed_lock_sha256": "5c0269e7fa044e1e96258832e347eef8785a1eba33e3ea4be9b5db5b4da62734",
+  "rules": [
+    {
+      "test": "src/prop.test.ts",
+      "repoFiles": [
+        "packages/remeda/src/prop.ts"
+      ]
+    },
+    {
+      "test": "src/fromEntries.test.ts",
+      "repoFiles": [
+        "packages/remeda/src/prop.ts"
+      ]
+    },
+    {
+      "test": "src/keys.test.ts",
+      "repoFiles": [
+        "packages/remeda/src/prop.ts"
+      ]
+    },
+    {
+      "test": "src/pick.test.ts",
+      "repoFiles": [
+        "packages/remeda/src/prop.ts"
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "base": "9428d359d430fa7092c3c943a906b5d6418aa376",
+      "head": "b7d47c0acee6a7ae55f1e2312d275e50a0612e73",
+      "independent_ms": {
+        "baseline": 4998,
+        "selected": 4269,
+        "full": 4795,
+        "repeat": 4787,
+        "restored": 4719
+      },
+      "lists": {
+        "all": {
+          "runtime": 18,
+          "prop": 1,
+          "types": 12
+        },
+        "filtered": {
+          "runtime": 18
+        }
+      },
+      "controls": {
+        "baseline": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2985,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        },
+        "selected": {
+          "file_count": 18,
+          "inventory": "5d45ac81aac8d909872cdd6a2ab597eb747951106e4e9acb259c63d9f0be5bab",
+          "passed": 357,
+          "skipped": 0,
+          "exit": 0,
+          "failed": []
+        },
+        "full": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2986,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        },
+        "repeat": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2986,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        },
+        "restored": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2985,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        }
+      },
+      "selected_files": [
+        "src/countBy.test.ts",
+        "src/dropFirstBy.test.ts",
+        "src/fromEntries.test.ts",
+        "src/funnel.lodash-debounce-with-cached-value.test.ts",
+        "src/funnel.lodash-debounce.test.ts",
+        "src/funnel.lodash-throttle-with-cached-value.test.ts",
+        "src/funnel.lodash-throttle.test.ts",
+        "src/funnel.reference-batch.test.ts",
+        "src/funnel.remeda-debounce.test.ts",
+        "src/groupBy.test.ts",
+        "src/indexBy.test.ts",
+        "src/meanBy.test.ts",
+        "src/pipe.test.ts",
+        "src/prop.test.ts",
+        "src/pullObject.test.ts",
+        "src/rankBy.test.ts",
+        "src/sortBy.test.ts",
+        "src/sumBy.test.ts"
+      ],
+      "pairs": [
+        {
+          "wall": {
+            "producer": 4645,
+            "repeat": 7751,
+            "copy_us": 501,
+            "reuse": 1873,
+            "direct": 4887
+          },
+          "producer_sha256": "8d7b7730914fdb3f01096b1aeb9618562d8c9896cc89e5449116dac072a5bad4",
+          "selected": {
+            "file_count": 18,
+            "inventory": "5d45ac81aac8d909872cdd6a2ab597eb747951106e4e9acb259c63d9f0be5bab",
+            "passed": 357,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "supplement": {
+            "file_count": 2,
+            "inventory": "e188ff51f5bbed943f6de0549c69b9ca939b20acf3f18c30259df6a0b572e027",
+            "passed": 14,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "overlap": [
+            "src/fromEntries.test.ts",
+            "src/prop.test.ts"
+          ],
+          "remaining": [
+            "src/keys.test.ts",
+            "src/pick.test.ts"
+          ],
+          "repeat_ms": {
+            "analysis": 96,
+            "selected": 6264,
+            "supplement": 1186,
+            "total": 7578
+          },
+          "reuse_ms": {
+            "analysis": 190,
+            "selected": 0,
+            "supplement": 1515,
+            "total": 1733
+          }
+        },
+        {
+          "wall": {
+            "producer": 5224,
+            "direct": 4704,
+            "copy_us": 572,
+            "reuse": 1598,
+            "repeat": 7870
+          },
+          "producer_sha256": "d13a373bbb2ce1998f1feb6ea94de526ace46ecd265a484123fc1308be0186ca",
+          "selected": {
+            "file_count": 18,
+            "inventory": "5d45ac81aac8d909872cdd6a2ab597eb747951106e4e9acb259c63d9f0be5bab",
+            "passed": 357,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "supplement": {
+            "file_count": 2,
+            "inventory": "e188ff51f5bbed943f6de0549c69b9ca939b20acf3f18c30259df6a0b572e027",
+            "passed": 14,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "overlap": [
+            "src/fromEntries.test.ts",
+            "src/prop.test.ts"
+          ],
+          "remaining": [
+            "src/keys.test.ts",
+            "src/pick.test.ts"
+          ],
+          "repeat_ms": {
+            "analysis": 113,
+            "selected": 6419,
+            "supplement": 1107,
+            "total": 7686
+          },
+          "reuse_ms": {
+            "analysis": 70,
+            "selected": 0,
+            "supplement": 1396,
+            "total": 1485
+          }
+        }
+      ]
+    },
+    {
+      "base": "5bfad2a3bd053a2b44a0d07622e02af14170a3da",
+      "head": "c341f28abbb756b6437c9a7da468edb4528e1986",
+      "independent_ms": {
+        "baseline": 5670,
+        "selected": 4453,
+        "full": 4603,
+        "repeat": 4841,
+        "restored": 5209
+      },
+      "controls": {
+        "baseline": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2967,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        },
+        "selected": {
+          "file_count": 21,
+          "inventory": "5d1af61e469050d4969950adb502fac9bfcf7e8aeee8cfe3451265e7df7576e1",
+          "passed": 460,
+          "skipped": 0,
+          "exit": 0,
+          "failed": []
+        },
+        "full": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2976,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        },
+        "repeat": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2976,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        },
+        "restored": {
+          "file_count": 179,
+          "inventory": "1e8fc33347d1482bfac27ef7bb1a3103fb9b65e9c12934c0c56818a7560326fa",
+          "passed": 2967,
+          "skipped": 1,
+          "exit": 0,
+          "failed": []
+        }
+      },
+      "selected_files": [
+        "src/conditional.test.ts",
+        "src/countBy.test.ts",
+        "src/dropFirstBy.test.ts",
+        "src/funnel.lodash-debounce-with-cached-value.test.ts",
+        "src/funnel.lodash-debounce.test.ts",
+        "src/funnel.lodash-throttle-with-cached-value.test.ts",
+        "src/funnel.lodash-throttle.test.ts",
+        "src/funnel.reference-batch.test.ts",
+        "src/funnel.remeda-debounce.test.ts",
+        "src/groupBy.test.ts",
+        "src/indexBy.test.ts",
+        "src/isEmptyish.test.ts",
+        "src/meanBy.test.ts",
+        "src/nthBy.test.ts",
+        "src/pipe.test.ts",
+        "src/prop.test.ts",
+        "src/pullObject.test.ts",
+        "src/rankBy.test.ts",
+        "src/sortBy.test.ts",
+        "src/splice.test.ts",
+        "src/sumBy.test.ts"
+      ],
+      "pairs": [
+        {
+          "wall": {
+            "producer": 4411,
+            "repeat": 8454,
+            "copy_us": 510,
+            "reuse": 1357,
+            "direct": 4761
+          },
+          "producer_sha256": "b74cf8d28f2b283e70509600b162e87533b74a3dc750d9aba147165217876d3b",
+          "selected": {
+            "file_count": 21,
+            "inventory": "5d1af61e469050d4969950adb502fac9bfcf7e8aeee8cfe3451265e7df7576e1",
+            "passed": 460,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "supplement": {
+            "file_count": 3,
+            "inventory": "02b136f2a732c791fbc8b83c717d96498be04b775097c0cecc93cb43a27cdae7",
+            "passed": 33,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "overlap": [
+            "src/prop.test.ts"
+          ],
+          "remaining": [
+            "src/fromEntries.test.ts",
+            "src/keys.test.ts",
+            "src/pick.test.ts"
+          ],
+          "repeat_ms": {
+            "analysis": 221,
+            "selected": 5733,
+            "supplement": 2106,
+            "total": 8100
+          },
+          "reuse_ms": {
+            "analysis": 113,
+            "selected": 0,
+            "supplement": 1127,
+            "total": 1255
+          }
+        },
+        {
+          "wall": {
+            "producer": 4489,
+            "direct": 4663,
+            "copy_us": 450,
+            "reuse": 1411,
+            "repeat": 8673
+          },
+          "producer_sha256": "1179d6b4b5c487d13e7b5243023e9738e6a807c902740bd2b353b353a78b2ce2",
+          "selected": {
+            "file_count": 21,
+            "inventory": "5d1af61e469050d4969950adb502fac9bfcf7e8aeee8cfe3451265e7df7576e1",
+            "passed": 460,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "supplement": {
+            "file_count": 3,
+            "inventory": "02b136f2a732c791fbc8b83c717d96498be04b775097c0cecc93cb43a27cdae7",
+            "passed": 33,
+            "skipped": 0,
+            "exit": 0,
+            "failed": []
+          },
+          "overlap": [
+            "src/prop.test.ts"
+          ],
+          "remaining": [
+            "src/fromEntries.test.ts",
+            "src/keys.test.ts",
+            "src/pick.test.ts"
+          ],
+          "repeat_ms": {
+            "analysis": 67,
+            "selected": 6942,
+            "supplement": 1497,
+            "total": 8548
+          },
+          "reuse_ms": {
+            "analysis": 221,
+            "selected": 0,
+            "supplement": 1031,
+            "total": 1265
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -100,6 +100,8 @@ codeblast doctor . --verify
 codeblast supplement . --base origin/main --project frontend
 ```
 
+如果同一目录有多个 Vitest 项目，可在可信环境中用 `codeblast supplement . --base origin/main --project frontend --vitest-project runtime --run --with-changed`。目录用 `--project` 指定，[Vitest 项目名](docs/audit-selection.md#named-vitest-projects)用 `--vitest-project` 指定。JSON 回执中的 `vitest_project` 记录所选名称。
+
 测试在仓库根目录时省略 `--project frontend`。用 `--compare-list list.json` 核对已有 Vitest 文件清单。在可信环境加 `--run --with-changed` 可先执行增量测试，再补跑缺少的文件。请保留常规 CI。
 
 如果测试调用了导入的辅助函数，例如 `loadFixture("parse.json")`，可用 `--auto-dirs` 检查 `inferred.evidence` 中的 `fixture`。它会列出辅助函数所在文件、读取行和对应的数据文件路径。
