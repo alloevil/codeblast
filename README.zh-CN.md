@@ -98,6 +98,8 @@ codeblast supplement . --base origin/main --project frontend
 
 测试在仓库根目录时省略 `--project frontend`。用 `--compare-list list.json` 核对已有 Vitest 文件清单。在可信环境加 `--run --with-changed` 可先执行增量测试，再补跑缺少的文件。请保留常规 CI。
 
+如果测试调用了导入的辅助函数，例如 `loadFixture("parse.json")`，可用 `--auto-dirs` 检查 `inferred.evidence` 中的 `fixture`。它会列出辅助函数所在文件、读取行和对应的数据文件路径。
+
 对通过 Vite glob 键名生成快照路径的测试，使用 `--auto-dirs`。当只有输出快照变化时，可在 `inferred.evidence` 的 `pairs` 中查看输入和输出的对应关系。
 
 [选测指南](docs/audit-selection.md) · [只读 GitHub Action](actions/selection/README.md) · [实验性筛选](docs/audit-selection.md#review-scope-and-cost)

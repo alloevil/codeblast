@@ -218,6 +218,26 @@ Aliases work. An extensionless helper must have a unique .ts or .js match.
 Re-exports, custom module resolution and computed paths may remain unresolved.
 The planner does not execute project code.
 
+For an imported fixture reader, the planner follows a literal filename through
+a relative named import to a directly exported function. For example, a test
+calling `loadFixture("parse.json")` can use this helper in `ts/tests/fixtures.ts`.
+
+```ts
+import { readFileSync } from "node:fs";
+export function loadFixture(name: string) {
+  return JSON.parse(readFileSync(new URL(`../../fixtures/${name}`, import.meta.url), "utf8"));
+}
+```
+
+In `inferred.evidence`, the outer line points to the call in the test.
+`fixture.helper` and `fixture.line` identify the read. `fixture.file` is the
+exact repository-relative input, here `fixtures/parse.json`. The planner
+prefers a tracked .js file and can use a .ts source when .js is absent.
+It checks the first argument and a single trailing interpolation in a URL
+relative to the helper. Subpaths in the argument, computed names, nested
+wrappers and generated files may remain unresolved. This is a static hint.
+Keep independent tests and provide any generated data required by the suite.
+
 Read inferred.evidence for test, revision, scan line, possible roots,
 changed paths under those roots and runner eligibility. An unchanged test is scanned again at base if a consulted helper candidate changed. For directory calls, empty roots indicate an unresolved scan. Glob entries use patterns instead of roots.
 `inferred.forced` lists matching test paths before subtracting native coverage.

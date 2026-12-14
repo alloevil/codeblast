@@ -1,3 +1,4 @@
+import { bindSource, fixtureExports } from "./fixture-reader.ts";
 import { snapshotGlob, snapshotHits } from "./snapshot-glob.ts";
 import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns.ts";
 import type ts from "typescript";
@@ -40,26 +41,14 @@ function directoryExports(file: string, code: string) {
   return roots;
 }
 
-type Lookup = (specifier: string, name: string) => string | undefined;
+type Lookup = (specifier: string, basename?: string) => {
+  roots: ReturnType<typeof directoryExports>;
+  readers: ReturnType<typeof fixtureExports>;
+} | undefined;
 
 export function inferDirectories(file: string, code: string, project: string, lookup?: Lookup) {
   const ts = compiler();
-  const opts = { noLib: true, noResolve: true, allowJs: true, target: ts.ScriptTarget.Latest };
-  const tree = ts.createSourceFile(file, code, opts.target, true);
-  const checker = ts
-    .createProgram([file], opts, {
-      getSourceFile: (n) => (n === file ? tree : undefined),
-      fileExists: (n) => n === file,
-      readFile: () => undefined,
-      getCurrentDirectory: () => "",
-      getDefaultLibFileName: () => "",
-      writeFile: () => {},
-      getDirectories: () => [],
-      getCanonicalFileName: (x) => x,
-      useCaseSensitiveFileNames: () => true,
-      getNewLine: () => "\n",
-    })
-    .getTypeChecker();
+  const {tree, checker} = bindSource(file, code);
   const calls: ts.CallExpression[] = [];
   function visit(n: ts.Node) {
     if (ts.isCallExpression(n)) calls.push(n);
@@ -140,7 +129,7 @@ export function inferDirectories(file: string, code: string, project: string, lo
         if (!followImports) return [];
         const imp = d.parent.parent.parent;
         if (ts.isImportDeclaration(imp) && ts.isStringLiteral(imp.moduleSpecifier)) {
-          const root = lookup?.(imp.moduleSpecifier.text, (d.propertyName ?? d.name).text);
+          const root = lookup?.(imp.moduleSpecifier.text)?.roots.get((d.propertyName ?? d.name).text);
           if (root) return [root];
         }
       }
@@ -205,7 +194,24 @@ export function inferDirectories(file: string, code: string, project: string, lo
     return [];
   }
   const scans = [];
+  // Use the caller's binding, but resolve the URL next to the helper.
+  // Only a literal filename can select an exact input, never its siblings.
+  function fixtures(call: ts.CallExpression) {
+    const arg = call.arguments[0];
+    if (!lookup || !ts.isIdentifier(call.expression) || !arg || !ts.isStringLiteralLike(arg) ||
+        !arg.text || /[/\\?#%:\x00-\x1f]/.test(arg.text) || /^\.{1,2}$/.test(arg.text)) return;
+    const d = decl(call.expression);
+    if (!d || !ts.isImportSpecifier(d) || d.isTypeOnly || d.parent.parent.isTypeOnly) return;
+    const imp = d.parent.parent.parent;
+    if (!ts.isImportDeclaration(imp) || !ts.isStringLiteral(imp.moduleSpecifier)) return;
+    const readers = lookup(imp.moduleSpecifier.text, arg.text)?.readers.get((d.propertyName ?? d.name).text);
+    return readers?.map(({helper, line, dir}) => ({helper, line, file: path.join(dir, arg.text)}));
+  }
   for (const call of calls) {
+    for (const fixture of fixtures(call) ?? []) {
+      scans.push({ test: file, line: tree.getLineAndCharacterOfPosition(call.getStart()).line + 1,
+        roots: [] as string[], fixture });
+    }
     const snapshot = snapshotGlob(call, checker, builtin, (dir) => {
       const roots = values(dir);
       return roots.length === 1 && roots[0] === path.dirname(local);
@@ -318,7 +324,8 @@ export function addAuto(
   let tracked: Set<string> | undefined;
   // A test blob may stay identical while an imported root moves or disappears.
   const cache = new Map<string, Map<string, string | undefined>>();
-  const helpers = new Map<string, ReturnType<typeof directoryExports>>();
+  const helpers = new Map<string, NonNullable<ReturnType<Lookup>>>();
+  const names = new Set(changes.map(c => path.basename(c)));
   const evidence = [];
   const prefix = project === "." ? "" : project + "/";
   const forced = new Set<string>();
@@ -342,11 +349,16 @@ export function addAuto(
       for (const [j, [f, id]] of part.entries()) {
         const code = sources[j];
         const deps = new Map<string, string | undefined>();
-        function lookup(spec: string, name: string) {
+        function lookup(spec: string, basename?: string) {
+          if (basename && !names.has(basename)) return;
           if (!/^\.{1,2}\//.test(spec) || /[\\?#:\0]/.test(spec)) return;
           const stem = path.join(path.dirname(f), spec);
           if (stem === ".." || stem.startsWith("../") || /(^|\/)node_modules\//.test(stem)) return;
-          const candidates = path.extname(stem) ? [stem] : [stem + ".ts", stem + ".js"];
+          // Prefer an exact .js file. When missing, remember that absence
+          // and check for the corresponding TypeScript source.
+          const candidates = stem.endsWith(".js") && !files.has(stem)
+            ? [stem, stem.slice(0, -3) + ".ts"]
+            : path.extname(stem) ? [stem] : [stem + ".ts", stem + ".js"];
           const matches = candidates.filter(file => {
             deps.set(file, files.get(file));
             return files.has(file);
@@ -354,24 +366,41 @@ export function addAuto(
           if (matches.length !== 1 || !/\.[cm]?[jt]s$/.test(matches[0])) return;
           const file = matches[0], blob = files.get(file)!;
           const key = blob + ":" + file;
-          let roots = helpers.get(key);
-          if (!roots) {
-            roots = directoryExports(file, index.sources([blob])[0]);
-            helpers.set(key, roots);
+          let facts = helpers.get(key);
+          if (!facts) {
+            const [source] = index.sources([blob]);
+            facts = { roots: directoryExports(file, source), readers: fixtureExports(file, source) };
+            helpers.set(key, facts);
           }
-          return roots.get(name);
+          return facts;
         }
         // "global" and "globalThis" are not glob APIs. Escaped identifiers
         // can hide an entire method name, so always parse Unicode escapes.
-        const result = /readdir|glob(?!al)|\\u/.test(code)
+        // An argument must be a complete basename. Check opening quotes
+        // independently so apostrophes in comments cannot hide a call.
+        let literal = false;
+        if (code.includes("import") && code.includes("from")) {
+          for (const m of code.matchAll(/(?=(["'`])([^"'\x60\r\n/\\]+)\1)/g)) {
+            if (names.has(m[2])) { literal = true; break; }
+          }
+        }
+        const result = literal || /readdir|glob(?!al)|\\u/.test(code)
           ? inferDirectories(f, code, project, lookup)
           : { vitest: false, scans: [] };
         cache.set(id + ":" + f, deps);
         for (const scan of result.scans) {
+          if (scan.fixture) {
+            if (!changed.has(scan.fixture.file)) continue;
+            // A deletion can leave both the caller and helper unchanged.
+            if (!files.has(scan.fixture.file)) {
+              deps.set(scan.fixture.file, undefined);
+              continue;
+            }
+          }
           const pairs = scan.snapshot
             ? snapshotHits(f, scan.snapshot, tracked ??= new Set([...current.keys(), ...index.files(base).keys()]), changed)
             : undefined;
-          const filesInScope = pairs ? [...new Set(pairs.map(p => p.file))].sort() : changes.filter((c) =>
+          const filesInScope = scan.fixture ? [scan.fixture.file] : pairs ? [...new Set(pairs.map(p => p.file))].sort() : changes.filter((c) =>
             scan.patterns ? globHit(c, scan.patterns) : scan.roots.some((r) => c.startsWith(r + "/")),
           );
           const filter = scan.filter;

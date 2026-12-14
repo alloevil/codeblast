@@ -18,6 +18,7 @@ on:
       - src/pr-silence.ts
       - src/compiler.ts
       - src/auto-directories.ts
+      - src/fixture-reader.ts
       - src/snapshot-glob.ts
       - src/scan-patterns.ts
       - src/directory-rules.ts
@@ -42,6 +43,7 @@ on:
       - src/pr-silence.ts
       - src/compiler.ts
       - src/auto-directories.ts
+      - src/fixture-reader.ts
       - src/snapshot-glob.ts
       - src/scan-patterns.ts
       - src/directory-rules.ts
