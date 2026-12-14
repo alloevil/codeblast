@@ -63,3 +63,14 @@ test("disjoint shards preserve digests, project scope and partial skips", () => 
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("named project reuse rejects conflicting labels even on inactive files", () => {
+  const scoped = (projectName: unknown) => reportCoverage({
+    ...report,
+    testResults: report.testResults.map((r, i) => ({ ...r, projectName: i === 1 ? projectName : "runtime" })),
+  }, root, "ui", tracked, "runtime");
+  expect([...scoped("runtime").paths]).toEqual(["ok.ts"]);
+  expect([...scoped(undefined).paths]).toEqual(["ok.ts"]);
+  for (const label of ["types", "Runtime", "", null])
+    expect(() => scoped(label)).toThrow("different named project");
+});

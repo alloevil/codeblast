@@ -13,7 +13,7 @@ import { fileImpact, gitText, history, revision } from "./file-impact.ts";
 import { assess } from "./read-scope.ts";
 import { changedPaths } from "./change-tests.ts";
 
-const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed]] [--compare-list path.json | --compare-report result.json ... --report-head SHA [--report-root DIR]] [--json]
+const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed] [--vitest-project NAME]] [--compare-list path.json | --compare-report result.json ... --report-head SHA [--report-root DIR]] [--json]
 codeblast supplement [repo] --base REF --record-reads NEW_FILE [--record-dirs] --test PATH [--test PATH] --run [--project DIR] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
@@ -23,6 +23,8 @@ Add direct file readers to your existing checks. Never use this to skip other te
 --reads adds observed readers at the exact base and project, including directory descendants.
 --auto-dirs adds possible directory readers without loading a rules file.
 --rules maps project roots, repository directories (repoRoots) or exact repository files (repoFiles) to project tests.
+--vitest-project selects a named Vitest project for both runs. --project sets the directory.
+--report-project declares the named project of all trusted reports. Must match --vitest-project.
 --compare-list reads Vitest list --filesOnly --json for planning only.
 --compare-report uses only fully passing files from trusted Vitest JSON. Repeat for disjoint shards with one full run SHA.
 --report-root specifies the absolute repository root on the reporting runner.
@@ -84,6 +86,8 @@ async function main() {
       project: { type: "string" },
       history: { type: "string" },
       "with-changed": { type: "boolean" },
+      "vitest-project": { type: "string", multiple: true },
+      "report-project": { type: "string", multiple: true },
       run: { type: "boolean" },
       json: { type: "boolean" },
       timeout: { type: "string" },
@@ -93,6 +97,17 @@ async function main() {
   if (v.help) {
     console.log(usage);
     return;
+  }
+  const vitestProject = v["vitest-project"]?.[0];
+  if (vitestProject !== undefined && (
+    !v.run || v["record-reads"] !== undefined || v["vitest-project"]?.length !== 1 ||
+    !/^[A-Za-z0-9_@][A-Za-z0-9_@./-]*$/.test(vitestProject)
+  )) throw Error("--vitest-project requires --run and a single simple project name");
+  // A JSON reporter may omit the project even for multi-project runs.
+  // Require an explicit declaration from the producer alongside its SHA.
+  if (v["report-project"] || (v["compare-report"] && vitestProject)) {
+    if (!v["compare-report"] || v["report-project"]?.length !== 1 || v["report-project"][0] !== vitestProject)
+      throw Error("Named project reuse requires --report-project matching --vitest-project and --compare-report");
   }
   const project = v.project ?? ".",
     timeout = Number(v.timeout ?? 120);
@@ -203,7 +218,7 @@ async function main() {
     const files = v["compare-report"];
     if (!files) return;
     if (v["report-head"]?.[0] !== head) throw Error("Report SHA must match the full candidate commit");
-    return readReports(files, head, v["report-root"]?.[0] ?? repo, project, index.files(head));
+    return readReports(files, head, v["report-root"]?.[0] ?? repo, project, index.files(head), vitestProject);
   })();
   const changes = changedPaths(repo, base, head);
   const plan = fileImpact(repo, base, head, changes, project, index);
@@ -217,7 +232,7 @@ async function main() {
   const observed = v.reads ? applyReads(repo, base, head, project, v.reads, changes, plan, index) : undefined;
   const scan_ms = Math.round(performance.now() - started);
   if (v["with-changed"]) gitText(repo, "merge-base", "--is-ancestor", base, head);
-  const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, { changedBase: base }) : undefined;
+  const selected = v["with-changed"] ? await execute(repo, head, project, [], timeout, { changedBase: base, vitestProject }) : undefined;
   const list = v["compare-list"]
     ? listPaths(v["compare-list"], path.resolve(repo, project), repo, head, index)
     : undefined;
@@ -238,7 +253,7 @@ async function main() {
   const reuseCheckout = v["reuse-checkout"];
   if (reuseCheckout) requireCleanHead(repo, head);
   const run = v.run && remaining.length
-    ? await execute(repo, head, project, remaining, timeout, { supplement: true, reuseCheckout })
+    ? await execute(repo, head, project, remaining, timeout, { supplement: true, reuseCheckout, vitestProject })
     : undefined;
   if (reuseCheckout && run) requireCleanHead(repo, head);
   const incomplete = Boolean(v.run && (plan.manual.length || run?.missing_or_inactive.length));
@@ -260,6 +275,7 @@ async function main() {
     ...common,
     base,
     ...plan,
+    vitest_project: vitestProject,
     ...(directory ? { scope: "direct-and-declared", directory } : {}),
     ...(inferred ? { scope: "with-inferred-directories", inferred } : {}),
     ...(observed ? { observed, scope: "with-observed-reads" } : {}),
@@ -287,6 +303,7 @@ async function main() {
   };
   if (v.json) console.log(JSON.stringify(result));
   else {
+    if (vitestProject) console.log("Vitest project: " + vitestProject);
     console.log(
       status +
         " · " +

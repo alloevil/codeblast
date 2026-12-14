@@ -634,6 +634,36 @@ try {
     "--compare-report", file, "--run", "--reuse-checkout");
   assert.match(dirtyRun.error, /clean/);
   assert.equal(fs.readFileSync(path.join(repo, "unexpected.txt"), "utf8"), "dirty after test");
+  // A second project runs the same files. Both native and extra runs
+  // must forward the name or Vitest returns duplicate file identities.
+  git("checkout", "--detach", "-q", shardHead);
+  save("vitest.config.ts", `export default { test: { projects: ["runtime", "other"].map(name => ({
+    test: { name, include: ["left.test.ts", "right.test.ts"] }
+  })) } };`);
+  git("add", "vitest.config.ts");
+  save("sharded.txt", "before");
+  const namedBase = commit();
+  save("sharded.txt", "after");
+  fs.appendFileSync(path.join(repo, "left.test.ts"), "\n// selected\n");
+  const namedHead = commit();
+  const named = ["--base", namedBase, "--run", "--vitest-project", "runtime"];
+  const native = extra(0, ...named, "--with-changed");
+  assert.equal(native.vitest_project, "runtime");
+  assert.deepEqual(native.selected.files, ["left.test.ts"]);
+  assert.deepEqual(native.run.files, ["right.test.ts"]);
+  command([process.execPath, path.join(pkg, "node_modules/vitest/vitest.mjs"),
+    "run", "--project", "runtime", "left.test.ts", "--reporter=json", "--outputFile=" + file]);
+  const input = ["--compare-report", file, "--report-head", namedHead];
+  const scopedReuse = extra(0, ...named, ...input, "--report-project", "runtime");
+  assert.deepEqual(scopedReuse.overlap, ["left.test.ts"]);
+  assert.deepEqual(scopedReuse.run.files, ["right.test.ts"]);
+  assert.equal(scopedReuse.vitest_project, "runtime");
+  assert.equal(partial.vitest_project, undefined);
+  for (const args of [input, [...input, "--report-project", "other"], ["--report-project", "runtime"],
+    ["--vitest-project", "other"], [...input, "--report-project", "runtime", "--report-project", "runtime"]])
+    assert.equal(extra(2, ...named, ...args).status, "error");
+  for (const name of ["", "!other", "*", "run?", "-h", "a,b"])
+    assert.equal(extra(2, "--base", namedBase, "--run", "--vitest-project=" + name).status, "error");
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

@@ -15,6 +15,7 @@ export async function execute(
   timeout: number,
   options: {
     changedBase?: string;
+    vitestProject?: string;
     tracking?: Map<string, string>;
     recordDirs?: boolean;
     requireAssertions?: boolean;
@@ -63,6 +64,7 @@ export async function execute(
         "Bun" in globalThis ? "node" : process.execPath,
         bin,
         "run",
+        ...(options.vitestProject ? ["--project", options.vitestProject] : []),
         ...(changedBase ? ["--changed", changedBase] : names),
         // A project bail threshold can leave other requested readers inactive.
         // Only the extra run should collect all failures within its time budget.

@@ -146,6 +146,8 @@ A TypeScript test can read a Python enum or a Markdown contract without importin
 codeblast supplement . --base origin/main --project frontend
 ```
 
+For a named Vitest job, use `codeblast supplement . --base origin/main --project frontend --vitest-project runtime --run --with-changed` on trusted code. The directory and [Vitest project name](docs/audit-selection.md#named-vitest-projects) are separate. Check `vitest_project` in JSON output.
+
 Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Use `repoRoots` for shared directories or `repoFiles` for specific repository-relative paths such as a root manifest. Keep normal CI enabled.
 
 To see which changed files drive extra work after report reuse, run

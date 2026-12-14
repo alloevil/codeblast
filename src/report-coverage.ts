@@ -10,15 +10,18 @@ export function reportCoverage(
   root: string,
   project: string,
   tracked: Map<string, string>,
+  vitestProject?: string,
 ) {
   const data = raw as {
     numFailedTestSuites?: number;
-    testResults: { name: string; status: string; assertionResults: { status: string }[] }[];
+    testResults: { projectName?: string; name: string; status: string; assertionResults: { status: string }[] }[];
   };
   if (!Array.isArray(data?.testResults) || (data.numFailedTestSuites ?? 0) !== 0)
     throw Error("Expected a successful Vitest JSON report");
   const rows = data.testResults.map((r) => {
     if (!r?.name || typeof r.name !== "string") throw Error("Missing Vitest report path");
+    if (vitestProject && r.projectName !== undefined && r.projectName !== vitestProject)
+      throw Error("Vitest report contains a different named project");
     return { ...r, name: path.resolve(root, project, r.name) };
   });
   const report = parseReport({ ...data, testResults: rows }, root, 0);
@@ -46,6 +49,7 @@ export function readReports(
   root: string,
   project: string,
   tracked: Map<string, string>,
+  vitestProject?: string,
 ) {
   if (!path.isAbsolute(root)) throw Error("Expected an absolute report checkout root");
   if (!files.length || files.length > 64) throw Error("Expected 1 to 64 Vitest reports");
@@ -65,7 +69,7 @@ export function readReports(
     const digest = createHash("sha256").update(raw).digest("hex");
     if (digests.has(digest)) throw Error("Duplicate Vitest report");
     digests.add(digest);
-    const shard = reportCoverage(JSON.parse(raw.toString("utf8")), root, project, tracked);
+    const shard = reportCoverage(JSON.parse(raw.toString("utf8")), root, project, tracked, vitestProject);
     function register(name: string) {
       if (seen.has(name)) throw Error("Overlapping Vitest shards: " + name);
       seen.add(name);
