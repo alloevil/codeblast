@@ -22,6 +22,7 @@ Add direct file readers to your existing checks. Never use this to skip other te
 --record-dirs also records successful directory listings below the repository root.
 --reads adds observed readers at the exact base and project, including directory descendants.
 --auto-dirs adds possible directory readers without loading a rules file.
+--rules maps project roots, repository directories (repoRoots) or exact repository files (repoFiles) to project tests.
 --compare-list reads Vitest list --filesOnly --json for planning only.
 --compare-report uses only fully passing files from trusted Vitest JSON. Repeat for disjoint shards with one full run SHA.
 --report-root specifies the absolute repository root on the reporting runner.

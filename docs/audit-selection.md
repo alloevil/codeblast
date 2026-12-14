@@ -200,8 +200,24 @@ A benchmark can bundle a sibling package dynamically. For example, with
 }]
 ```
 
-Provide `roots`, `repoRoots` or both. Each supplied list must be nonempty.
-A path matching either list qualifies. The same filters apply to both.
+If only specific files matter, use `repoFiles` to avoid scheduling a test for
+every sibling change. For example, the following rule links a packaging test
+to the root manifest and a shared schema.
+
+```json
+[{
+  "test": "tests/package.test.ts",
+  "repoFiles": ["package.json", "shared/schema.json"]
+}]
+```
+
+Supply at least one of `roots`, `repoRoots` or `repoFiles`. Each supplied list
+must be nonempty. The lists are additive. File paths are literal, case-sensitive
+and relative to the Git root. A deleted path can still trigger its test.
+Directory filters apply only to the two directory lists and require at least
+one of them. An explicit file match always qualifies. Adding files alongside
+an existing directory does not narrow it. Replace the directory only if the
+file list covers all relevant inputs, including any indirect dependencies.
 Only tracked changes are compared. Inputs never change the test working
 directory or permit a test outside the project. This mapping is manual.
 Keep independent controls for inputs the rule does not cover.
