@@ -628,3 +628,66 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
   assert.deepEqual(run.failure_evidence, [{file: run.files[0], failed_tests: 1, digest: trial.full.failures}]);
   assert.equal(classify({...trial, selected: run}).verdict, "detected");
 }
+
+// These are targeted replays. The curry miss and negate control already
+// appear in repo-roots.json and must not inflate the discovery denominator.
+{
+  const { rules, esToolkit, pkgTypes } = data("exact-inputs.json");
+  const prior = data("repo-roots.json");
+  assert.deepEqual(rules.broad, prior.rules);
+  assert.deepEqual(esToolkit[0].trial, prior.bundle.trial);
+  assert.deepEqual(esToolkit[1].trial, prior.holdout.trial);
+  const seenHeads = new Set<string>();
+  for (const row of [...esToolkit, ...pkgTypes]) {
+    assert.match(row.base, sha);
+    assert.match(row.head, sha);
+    assert.notEqual(row.base, row.head);
+    assert.ok(!seenHeads.has(row.head));
+    seenHeads.add(row.head);
+  }
+  for (const { failedBaseline, trial } of pkgTypes) {
+    assert.equal(classify({ ...trial, baseline: failedBaseline }).verdict, "inconclusive");
+    assert.equal(classify(trial).verdict, "no-failure");
+    assert.deepEqual(trial.selected, trial.full);
+    assert.ok(trial.full.passed > 0 && trial.full.skipped > 0);
+  }
+  for (const { trial, diff, plans, head } of esToolkit) {
+    const missed = head === prior.bundle.head;
+    assert.equal(classify(trial).verdict, missed ? "missed" : "no-failure");
+    assert.deepEqual(trial.full.files, prior.bundle.trial.full.files);
+    assert.deepEqual(trial.selected.files, []);
+    const tracked = new Map<string, string>(trial.full.files.map((f: string) => ["benchmarks/" + f, "oid"]));
+    for (const key of ["broad", "exact"]) {
+      const plan = plans[key];
+      const replay = directoryMatches(JSON.stringify(rules[key]) + "\n", "benchmarks", diff, tracked);
+      assert.deepEqual(replay, plan.directory);
+      assert.deepEqual(replay.matches.map(m => m.test), plan.remaining);
+      if (missed || key === "broad") {
+        assert.deepEqual(plan.remaining, prior.remaining);
+        assert.deepEqual(plan.run.files, prior.run.files);
+        assert.equal(plan.status, missed ? "failed" : "passed");
+        assert.equal(classify({ ...trial, selected: plan.run }).verdict, missed ? "detected" : "no-failure");
+        assert.deepEqual(plan.run.failure_evidence, trial.full.failure_evidence);
+      } else {
+        assert.deepEqual(plan.remaining, []);
+        assert.equal(plan.status, "no-match");
+        assert.equal(plan.run, undefined);
+      }
+    }
+  }
+  assert.equal(esToolkit.length, 4);
+  assert.equal(pkgTypes.length, 2);
+  for (const batch of ["timing", "concurrentTiming"]) {
+    const totals = { direct: 0, broad: 0, repeat: 0, exact: 0 };
+    for (const sample of esToolkit) {
+      assert.equal(sample[batch].length, 2);
+      for (const row of sample[batch]) {
+        for (const k of ["producer", "direct", "broad", "repeat", "exact"])
+          assert.ok(Number.isSafeInteger(row[k]) && row[k] > 0);
+        totals.direct += row.direct;
+        for (const k of ["broad", "repeat", "exact"] as const) totals[k] += row.producer + row[k];
+      }
+    }
+    console.log({ exactInputsMs: totals, batch });
+  }
+}

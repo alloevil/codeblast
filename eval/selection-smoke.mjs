@@ -254,6 +254,11 @@ try {
   assert.deepEqual(forced.run.active, ["options.test.ts"]);
   fs.writeFileSync(file, JSON.stringify([{ file: "options.test.ts" }]));
   assert.deepEqual(extra(0,...scopeArgs,"--rules",rules,"--compare-list",file).remaining, []);
+  fs.writeFileSync(rules, JSON.stringify([{ test: "options.test.ts", repoFiles: ["content/info.txt"] }]));
+  const exactRule = extra(0, ...scopeArgs, "--rules", rules);
+  assert.deepEqual(exactRule.directory.matches, [{ rule: 1, test: "options.test.ts", files: ["content/info.txt"] }]);
+  assert.deepEqual(exactRule.remaining, ["options.test.ts"]);
+  assert.deepEqual(extra(0, ...scopeArgs, "--rules", rules, "--compare-list", file).remaining, []);
   save("options.json", JSON.stringify({ ui: { enabled: false }, other: 2 }));
   commit();
   const broken = extra(1, ...scopeArgs, "--run");

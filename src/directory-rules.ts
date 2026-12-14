@@ -7,11 +7,12 @@ type Rule = {
   test: string;
   roots?: string[];
   repoRoots?: string[];
+  repoFiles?: string[];
   extensions?: string[];
   excludeNameContains?: string[];
 };
 const invalid = () => {
-  throw Error("Invalid directory rules. Expected a nonempty JSON array of rules with a project-relative test and roots or repoRoots.");
+  throw Error("Invalid directory rules. Expected a nonempty JSON array of rules with a project-relative test and roots, repoRoots or repoFiles.");
 };
 function safe(s: unknown): s is string {
   return (
@@ -39,8 +40,10 @@ export function directoryMatches(
       !r ||
       !safe(r.test) ||
       !/\.(test|spec)\.[cm]?[jt]sx?$/.test(r.test) ||
-      Object.keys(r).some((k) => !["test", "roots", "repoRoots", "extensions", "excludeNameContains"].includes(k)) ||
-      (r.roots === undefined && r.repoRoots === undefined) ||
+      Object.keys(r).some((k) => !["test", "roots", "repoRoots", "repoFiles", "extensions", "excludeNameContains"].includes(k)) ||
+      (r.roots === undefined && r.repoRoots === undefined &&
+        (r.repoFiles === undefined || r.extensions !== undefined || r.excludeNameContains !== undefined)) ||
+      (r.repoFiles !== undefined && !strings(r.repoFiles, safe)) ||
       (r.roots !== undefined && !strings(r.roots, safe)) ||
       (r.repoRoots !== undefined && !strings(r.repoRoots, safe)) ||
       (r.extensions !== undefined && !strings(r.extensions, (s) => /^\.[a-z0-9]+$/i.test(s))) ||
@@ -54,12 +57,16 @@ export function directoryMatches(
       ...(r.roots ?? []).map((dir) => path.posix.join(project, dir) + "/"),
       ...(r.repoRoots ?? []).map((dir) => dir + "/"),
     ];
-    const files = changed.filter(
-      (f) =>
+    // Explicit file inputs are additive. Filters apply only to scanned directories.
+    const exact = new Set(r.repoFiles);
+    const files = changed.filter((f) => {
+      if (exact.has(f)) return true;
+      return (
         roots.some((dir) => f.startsWith(dir)) &&
         (!r.extensions || r.extensions.some((ext) => f.endsWith(ext))) &&
-        !r.excludeNameContains?.some((token) => path.posix.basename(f).includes(token)),
-    );
+        !r.excludeNameContains?.some((token) => path.posix.basename(f).includes(token))
+      );
+    });
     if (files.length) matches.push({ rule: index + 1, test, files: [...new Set(files)].sort() });
   }
   return { sha256: createHash("sha256").update(raw).digest("hex"), matches };

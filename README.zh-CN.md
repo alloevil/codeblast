@@ -76,7 +76,7 @@ codeblast supplement . --base origin/main --compare-report "$left" --compare-rep
 
 每个分片的测试文件应互不重叠。去掉 `--run` 可预览计划。补跑时只向 Vitest 传入 `remaining` 中的文件，全部覆盖时返回 `covered` 和 `executed: false`。跨工作目录复用时，用 `--report-root` 指定生成报告时的 Git 根目录。[使用说明](docs/audit-selection.md#compare-a-completed-run)
 
-如果子项目的测试依赖仓库内其他目录，可在[目录规则](docs/audit-selection.md#directory-rules)中用 `repoRoots` 声明输入。测试路径仍相对 `--project` 解析。
+如果子项目的测试依赖仓库内其他目录，可在[目录规则](docs/audit-selection.md#directory-rules)中用 `repoRoots` 声明共享目录，或用 `repoFiles` 指定相对仓库根目录的具体文件。测试路径仍相对 `--project` 解析。
 
 ### 检查历史提交中的漏测
 
