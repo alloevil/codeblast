@@ -1,5 +1,5 @@
 import type ts from "typescript";
-import { compiler } from "./compiler";
+import { compiler } from "./compiler.ts";
 import { posix as path } from "node:path";
 
 function expand(pattern: string): string[] {

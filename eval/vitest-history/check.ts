@@ -303,3 +303,54 @@ for (const {repo, base, head, project, stage, trial} of producers) {
 }
 assert.deepEqual(producers.map(r => r.repo), ["date-fns/date-fns", "unjs/errx", "unjs/errx", "unjs/uncrypto"]);
 assert.deepEqual(producers.map(r => r.stage), ["24.24.0", "22.13.0", undefined, undefined]);
+
+// Keep the synthetic rollback out of the natural failure denominator.
+type ConsumerCase = { repo: string; base: string; head: string; trial: Trial };
+const { natural, mutation, pairs, cli }: {
+  natural: ConsumerCase[];
+  mutation: ConsumerCase;
+  pairs: Array<{full: number; total: number; producer: number; setup: number; compare: number;
+    remaining: string[]; failed: string[]; failures: string; exit: number}>;
+  cli: [number, number, number][];
+} = data("consumer.json");
+const ids = new Set([...seen, ...additions, ...producerCases]);
+for (const {repo, base, head, trial} of [...natural, mutation]) {
+  const id = repo + "@" + head;
+  assert.match(base, sha);
+  assert.match(head, sha);
+  assert(base !== head && !ids.has(id));
+  ids.add(id);
+  assert.deepEqual(trial.full, trial.repeat);
+  assert.deepEqual(trial.baseline, trial.restored);
+  assert(trial.selected.passed > 0 && trial.selected.files.every(f => trial.full.files.includes(f)));
+}
+assert.deepEqual(natural.map(c => [c.repo, c.trial.full.passed, c.trial.selected.passed]), [
+  ["unjs/unctx", 42, 23], ["unjs/unctx", 41, 22], ["unjs/unctx", 41, 27],
+  ["unjs/uqr", 5, 5], ["unjs/uqr", 5, 5], ["unjs/uqr", 8, 8],
+]);
+for (const {trial} of natural) assert.equal(classify(trial).verdict, "no-failure");
+assert.equal(mutation.repo, "unjs/uqr");
+assert.equal(mutation.base, natural[3].head);
+assert.deepEqual(mutation.trial.baseline, natural[3].trial.full);
+assert.deepEqual(mutation.trial.selected.files, ["test/hooks.test.ts"]);
+const miss = classify(mutation.trial);
+assert.equal(miss.verdict, "missed");
+assert.deepEqual(miss.omitted, ["test/index.test.ts"]);
+assert.equal(pairs.length, 4);
+assert.equal(cli.length, pairs.length);
+let direct = 0, action = 0, rerun = 0, reuse = 0;
+for (const [i, row] of pairs.entries()) {
+  const [producer, repeat, reported] = cli[i];
+  assert([row.full, row.producer, row.setup, row.compare, producer, repeat, reported]
+    .every(n => Number.isSafeInteger(n) && n > 0));
+  assert.equal(row.total, row.producer + row.setup + row.compare);
+  assert.equal(row.exit, 1);
+  assert.deepEqual(row.remaining, miss.omitted);
+  assert.deepEqual(row.failed, miss.omitted);
+  assert.equal(row.failures, mutation.trial.full.failures);
+  direct += row.full;
+  action += row.total;
+  rerun += producer + repeat;
+  reuse += producer + reported;
+}
+console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {direct, action, rerun, reuse} });

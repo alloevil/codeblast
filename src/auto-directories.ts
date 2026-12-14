@@ -1,9 +1,9 @@
-import { snapshotGlob, snapshotHits } from "./snapshot-glob";
-import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns";
+import { snapshotGlob, snapshotHits } from "./snapshot-glob.ts";
+import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns.ts";
 import type ts from "typescript";
-import { compiler } from "./compiler";
+import { compiler } from "./compiler.ts";
 import { posix as path } from "node:path";
-import { selectionIndex } from "./selection-index";
+import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
 // Bind a single virtual source file. No tsconfig, module resolution or project execution.

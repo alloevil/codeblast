@@ -1,6 +1,6 @@
 import { posix as path } from "node:path";
 import type ts from "typescript";
-import { compiler } from "./compiler";
+import { compiler } from "./compiler.ts";
 
 // Follow the key's declaration rather than its spelling, including nested callbacks.
 function entrySource(key: ts.Expression, checker: ts.TypeChecker) {

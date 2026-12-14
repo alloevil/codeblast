@@ -159,7 +159,8 @@ function localReport(meta: Scope) {
 
 function compare(meta: Scope, run: boolean, source: "artifacts" | "local") {
   const reports = source === "local" ? localReport(meta) : collect(meta);
-  const args = ["node", path.resolve(import.meta.dirname, "../../dist/bin.js"), "supplement", required("GITHUB_WORKSPACE"),
+  const args = [process.execPath, "--experimental-strip-types", path.resolve(import.meta.dirname, "../../src/supplement.ts"),
+    required("GITHUB_WORKSPACE"),
     "--json", "--base=" + required("CB_BASE"), "--head=" + meta.head, "--project=" + meta.project,
     "--report-head=" + meta.head, ...reports.map(r => "--compare-report=" + r.file)];
   if (run) args.push("--run");

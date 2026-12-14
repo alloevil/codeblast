@@ -9,6 +9,19 @@ on:
       - src/proc.ts
       - src/report-coverage.ts
       - src/supplement.ts
+      - src/selection-*.ts
+      - src/replay-checkout.ts
+      - src/runtime-reads.ts
+      - src/file-impact.ts
+      - src/audit-discover.ts
+      - src/change-tests.ts
+      - src/pr-silence.ts
+      - src/compiler.ts
+      - src/auto-directories.ts
+      - src/snapshot-glob.ts
+      - src/scan-patterns.ts
+      - src/directory-rules.ts
+      - src/read-scope.ts
       - .github/workflows/vitest-reuse.yml
   push:
     branches: [main]
@@ -20,6 +33,19 @@ on:
       - src/proc.ts
       - src/report-coverage.ts
       - src/supplement.ts
+      - src/selection-*.ts
+      - src/replay-checkout.ts
+      - src/runtime-reads.ts
+      - src/file-impact.ts
+      - src/audit-discover.ts
+      - src/change-tests.ts
+      - src/pr-silence.ts
+      - src/compiler.ts
+      - src/auto-directories.ts
+      - src/snapshot-glob.ts
+      - src/scan-patterns.ts
+      - src/directory-rules.ts
+      - src/read-scope.ts
       - .github/workflows/vitest-reuse.yml
 permissions:
   contents: read
@@ -93,6 +119,8 @@ jobs:
           assert.deepEqual(d.run.files, ['extra.test.ts']);
           assert.equal(d.status, 'passed');
           NODE
+      # The compatibility smoke still projects a reference shard with Bun.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
       - name: Check missing, stale and failed reports locally
         working-directory: tool
         run: bash eval/vitest-action-smoke.sh

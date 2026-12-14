@@ -1,5 +1,5 @@
-import { trackedFiles } from "./git-tree";
-import { gitBlobs } from "./proc";
+import { trackedFiles } from "./git-tree.ts";
+import { gitBlobs } from "./proc.ts";
 
 // Keep at most two resolved trees, including during a first-parent walk. Never cache mutable
 // refs across commands or retain the trees of an entire history walk.

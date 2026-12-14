@@ -1,9 +1,9 @@
-import { trackedFiles } from "./git-tree";
-export { trackedFiles } from "./git-tree";
+import { trackedFiles } from "./git-tree.ts";
+export { trackedFiles } from "./git-tree.ts";
 import path from "node:path";
 import type ts from "typescript";
-import { compiler } from "./compiler";
-import { spawnSync } from "./proc";
+import { compiler } from "./compiler.ts";
+import { spawnSync } from "./proc.ts";
 
 export interface Candidate {
   file: string;

@@ -6,7 +6,7 @@ Use disposable Linux runners, a clean checkout at the workspace root, read-only 
 
 Replace each `REVIEWED_COMMIT` with the same reviewed Codeblast commit containing this action.
 
-Set up the project's supported Node runtime before calling the action. The prepare and publish steps use Node's built-in TypeScript stripping and Git. They need no Bun setup or Codeblast dependency install. Plan and run still set up Bun and build the pinned analyzer after staging the inputs. Project dependencies and the Vitest command remain your job's responsibility.
+Set up a [supported Node runtime](../../package.json) with npm and Git before calling the action. All modes run from the pinned source with Node's built-in TypeScript stripping. Prepare and publish require no dependency installation. Plan and run install only the [locked TypeScript compiler](runtime/package-lock.json) in a fresh runner temporary directory with lifecycle scripts disabled. Allow npm registry access or prefill the npm cache. The directory is removed when the step exits. The action needs no Bun setup or CLI build. Your job supplies project dependencies and runs the original Vitest command.
 
 ## Same job, no artifact transfer
 
@@ -31,7 +31,7 @@ In a trusted push workflow after checkout with full history and dependency insta
     base: ${{ github.event.before }}
 ```
 
-Set `source: local` **only** on the plan or run step. Omit publish. For a subproject, pass the same `project` and `suite` on prepare and review and use that working directory for Vitest. Local mode requires the prepared report from the same job and checkout. It never searches for older files or downloads artifacts. The action builds Codeblast and reuses installed target dependencies for `mode: run`.
+Set `source: local` **only** on the plan or run step. Omit publish. For a subproject, pass the same `project` and `suite` on prepare and review and use that working directory for Vitest. Local mode requires the prepared report from the same job and checkout. It never searches for older files or downloads artifacts. The action reuses installed target dependencies for `mode: run`.
 
 ## Separate jobs and file shards
 
@@ -99,7 +99,7 @@ jobs:
 
 ### Run the remaining tests
 
-After reviewing a plan, install the matching project dependencies in the consumer and change `mode: plan` to `mode: run`. The action builds the pinned CLI and calls [supplement](../../docs/audit-selection.md#compare-a-completed-run) in the consumer. It submits only remaining files to the installed Vitest in a fresh checkout. Inspect `run.additional` for extra file filter matches. A failed supplement or incomplete execution fails the step. A covered plan in run mode returns `covered` without starting Vitest. Keep the original checks required.
+After reviewing a plan, install the matching project dependencies in the consumer and change `mode: plan` to `mode: run`. The action calls [supplement](../../docs/audit-selection.md#compare-a-completed-run) in the consumer. It submits only remaining files to the installed Vitest in a fresh checkout. Inspect `run.additional` for extra file filter matches. A failed supplement or incomplete execution fails the step. A covered plan in run mode returns `covered` without starting Vitest. Keep the original checks required.
 
 Use run mode only when the project works with its default Vitest configuration. The supplemental command does not reproduce arbitrary CI flags, setup commands or matrix axes. Avoid test-name filters, retries mixed into one shard set, generated or modified test files, and unrelated suites. Keep the Vitest step's exit code intact. Never pass a literal success value or use a step that masks failures.
 

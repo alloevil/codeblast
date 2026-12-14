@@ -11,12 +11,18 @@ for name in producer consumer; do
   mkdir "$GITHUB_WORKSPACE"
   bash eval/vitest-action-fixture.sh
 done
+mkdir "$d/runtime"
+bash actions/vitest/runtime/install.sh "$d/runtime"
+# Never let npm ci replace dependencies in a populated directory.
+if bash actions/vitest/runtime/install.sh "$d/runtime" 2>"$d/refusal"; then exit 1; fi
+grep -q "Expected an empty runtime directory" "$d/refusal"
+node -e 'const p=require(process.argv[1]); if (Object.keys(p.dependencies).join()!=="typescript") process.exit(1)' "$d/runtime/package.json"
 bridge() {
   : > "$GITHUB_OUTPUT"
   if [[ $1 == stage ]]; then
     (cd "$tool/actions/vitest" && node --experimental-strip-types bridge.ts stage)
   else
-    (cd "$tool/actions/vitest" && bun --no-env-file bridge.ts "$1")
+    node --experimental-strip-types "$d/runtime/actions/vitest/bridge.ts" "$1"
   fi
 }
 value() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }

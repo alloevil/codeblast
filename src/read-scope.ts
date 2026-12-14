@@ -1,7 +1,7 @@
 import type ts from "typescript";
-import { compiler } from "./compiler";
-import { gitBlobs } from "./proc";
-import { selectionIndex } from "./selection-index";
+import { compiler } from "./compiler.ts";
+import { gitBlobs } from "./proc.ts";
+import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
 // Only interpret the small AST forms below. Never run repository expressions.

@@ -1,10 +1,10 @@
-import { defaultSnapshot, scanReader, trackedFiles, type Candidate } from "./audit-discover";
-import { gitBlobs } from "./proc";
+import { defaultSnapshot, scanReader, trackedFiles, type Candidate } from "./audit-discover.ts";
+import { gitBlobs } from "./proc.ts";
 import type { selectionIndex } from "./selection-index";
-import { changedPaths } from "./change-tests";
+import { changedPaths } from "./change-tests.ts";
 
-import { gitText } from "./git-tree";
-export { gitText, revision } from "./git-tree";
+import { gitText } from "./git-tree.ts";
+export { gitText, revision } from "./git-tree.ts";
 
 type Reader = { refs: Candidate[]; vitest: boolean };
 type Snapshot = { tracked: Map<string, string>; readers: Map<string, Reader> };
