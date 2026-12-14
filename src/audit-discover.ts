@@ -56,6 +56,10 @@ export function references(source: string, code: string, cwd = "."): Candidate[]
   return scanReader(source, code, cwd).refs;
 }
 
+export function defaultSnapshot(source: string) {
+  return path.posix.join(path.posix.dirname(source), "__snapshots__", path.posix.basename(source) + ".snap");
+}
+
 // The matching imports and paths belong to the same revision. Return small
 // facts together so the file index need not parse or retain a second tree.
 export function scanReader(source: string, code: string, cwd: string) {
@@ -75,7 +79,7 @@ export function scanReader(source: string, code: string, cwd: string) {
       // the matcher is a key, never a path. Consumers verify Git membership.
       if (!conventional && ts.isPropertyAccessExpression(callee) &&
           ["toMatchSnapshot", "matchSnapshot", "toThrowErrorMatchingSnapshot"].includes(name)) {
-        const file = path.posix.join(path.posix.dirname(source), "__snapshots__", path.posix.basename(source) + ".snap");
+        const file = defaultSnapshot(source);
         const line = tree.getLineAndCharacterOfPosition(callee.name.getStart(tree)).line + 1;
         found.push({ file, source, line, kind: "snapshot" });
         conventional = true;

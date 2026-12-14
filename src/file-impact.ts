@@ -1,4 +1,4 @@
-import { scanReader, trackedFiles, type Candidate } from "./audit-discover";
+import { defaultSnapshot, scanReader, trackedFiles, type Candidate } from "./audit-discover";
 import { gitBlobs } from "./proc";
 import type { selectionIndex } from "./selection-index";
 import { changedPaths } from "./change-tests";
@@ -8,7 +8,10 @@ export { gitText, revision } from "./git-tree";
 
 type Reader = { refs: Candidate[]; vitest: boolean };
 type Snapshot = { tracked: Map<string, string>; readers: Map<string, Reader> };
-export function fileIndex(repo: string, project = ".", index?: ReturnType<typeof selectionIndex>) {
+export function fileIndex(
+  repo: string, project = ".", index?: ReturnType<typeof selectionIndex>,
+  needsSnapshot?: (source: string) => boolean,
+) {
   const cache = new Map<string, Reader>();
   const prefix = project === "." ? "" : project + "/";
   return (sha: string): Snapshot => {
@@ -27,9 +30,9 @@ export function fileIndex(repo: string, project = ".", index?: ReturnType<typeof
       const blobs = index ? index.sources(ids) : gitBlobs(repo, ids);
       for (const [j, [f, id]] of group.entries()) {
         const code = blobs[j];
-        const reader = /readFile|toMatchFileSnapshot|[mM]atchSnapshot|toThrowErrorMatchingSnapshot|\\u/.test(code)
-          ? scanReader(f, code, project)
-          : { refs: [], vitest: false };
+        const parse = /readFile|toMatchFileSnapshot|\\u/.test(code) ||
+          (/[mM]atchSnapshot|toThrowErrorMatchingSnapshot/.test(code) && (!needsSnapshot || needsSnapshot(f)));
+        const reader = parse ? scanReader(f, code, project) : { refs: [], vitest: false };
         cache.set(id + ":" + f, reader);
       }
     }
@@ -68,7 +71,12 @@ export function matchAssets(before: Snapshot, after: Snapshot, files: string[]) 
 }
 
 export function fileImpact(repo: string, base: string, head: string, files: string[], project = ".", index?: ReturnType<typeof selectionIndex>) {
-  const read = fileIndex(repo, project, index);
+  // Only prune within a single comparison. A changed suite's new runner
+  // can affect eligibility for a read that exists solely at base.
+  const changed = new Set(files);
+  const read = fileIndex(repo, project, index, index && (source =>
+    changed.has(defaultSnapshot(source)) || index.files(base).get(source) !== index.files(head).get(source)
+  ));
   return matchAssets(read(base), read(head), files);
 }
 export function history(repo: string, head: string, count: number, project: string) {

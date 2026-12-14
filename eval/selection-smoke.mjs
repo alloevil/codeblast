@@ -56,17 +56,23 @@ try {
       require("node:fs").writeFileSync(${JSON.stringify(trace)}, String(loaded));
     });
   `);
-  function checkCompiler(ref, expected) {
+  function checkCompiler(ref, expected, tip = ref) {
     const report = JSON.parse(command([process.execPath, "--require", probe, bin, "supplement",
-      "--auto-dirs", "--base", ref, "--head", ref, "--json"]));
+      "--auto-dirs", "--base", ref, "--head", tip, "--json"]));
     assert.equal(report.exit, 0);
     assert.equal(fs.readFileSync(trace, "utf8"), String(expected));
   }
   git("add", ".");
-  const simple = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-    "commit-tree", git("write-tree"), "-m", "no readers");
-  checkCompiler(simple, false);
+  // Keep compiler probes off the first-parent history exercised below.
+  const probeTree = () => git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "commit-tree", git("write-tree"), "-m", "compiler probe");
+  checkCompiler(probeTree(), false);
+  save("b.test.ts", 'import "vitest"; expect(value).toMatchSnapshot()');
+  git("add", ".");
+  const snapshotOnly = probeTree();
   save("fixture.txt", "hello");
+  git("add", ".");
+  checkCompiler(snapshotOnly, false, probeTree());
   save(
     "b.test.ts",
     "import {test,expect} from 'vitest';import {readFileSync} from 'node:fs';test('read',()=>expect(readFileSync('fixture.txt','utf8')).toBe('hello'))",

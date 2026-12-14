@@ -88,3 +88,31 @@ test("a removed read does not turn a surviving reader into an automatic run", ()
   };
   expect(fileImpact(".", "base", "head", [model], ".", index).manual).toEqual([a]);
 });
+
+test("a replacement snapshot matcher still supplies runner evidence for a base-only read", () => {
+  for (const runner of ["vitest", "node:test"]) {
+    const index = {
+      files: (sha: string) => new Map([[a, sha], [model, "asset"]]),
+      sources: (ids: string[]) => ids.map(id => id === "base"
+        ? 'import "vitest"; readFileSync("backend/model.py")'
+        : `import "${runner}"; expect(value).toMatchSnapshot()`),
+    };
+    const plan = fileImpact(".", "base", "head", [model], ".", index);
+    expect(plan.evidence[0].revision).toBe("base");
+    expect(runner === "vitest" ? plan.eligible : plan.manual).toEqual([a]);
+  }
+});
+
+test("custom snapshots and escaped reads remain visible alongside unrelated default snapshots", () => {
+  const files = new Map([[a, "suite"], [model, "asset"], ["web/result.txt", "custom"]]);
+  const index = {
+    files: () => files,
+    sources: () => [String.raw`import "vitest";
+      expect(value).toMatchSnapshot();
+      expect(value).toMatchFileSnapshot("result.txt");
+      read\u0046ileSync("backend/model.py");`],
+  };
+  const plan = fileImpact(".", "base", "head", [model, "web/result.txt"], ".", index);
+  expect(plan.evidence.map(e => e.file).sort()).toEqual([model, "web/result.txt"]);
+  expect(plan.eligible).toEqual([a]);
+});
