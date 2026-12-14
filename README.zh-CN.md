@@ -25,8 +25,8 @@
 | 样本 | 结果 | 边界 |
 | --- | --- | --- |
 | [自然历史](eval/vitest-history/README.md) | 10 个项目，各取 10 个 first-parent 变更。初始 66/100 个样本有效，记录重试后为 90/100。69 次重复全量运行全部复现。 | 唯一稳定失败文件被原生 changed selection 选中。没有确认被漏掉的失败文件，因此真实漏测恢复率没有分母。 |
-| [本地部分报告复用](https://github.com/alloevil/codeblast/pull/94#paired-follow-up-on-the-same-unocss-producer-report) | 20 组配对实验中复用有 19 组更快，相对重复执行已覆盖范围净节省 10.93%。 | 如果已知准确文件范围，直接执行相同文件仍快 97.15%。 |
-| [三轮托管矩阵](https://github.com/alloevil/codeblast/pull/94#post-merge-observations) | 测试阶段总和下降 36.55%。 | CI job 总耗时增加 11.52%，并行端到端跨度增加 3.84%，属于负收益。 |
+| [UnoCSS 本地报告复用](eval/vitest-history/README.md#reuse-costs) | 20 组配对实验中复用有 19 组更快，计入生成报告和工具开销后，较重复执行净节省 10.93%。 | 已知准确范围时，直接运行共耗时 83.213 秒。复用共耗时 164.053 秒，比直接运行多耗时 97.15%。 |
+| [三轮托管矩阵](https://github.com/alloevil/codeblast/pull/94) | 测试阶段总耗时减少 36.55%。 | 各任务耗时之和增加 11.52%，并行任务的起止跨度增加 3.84%。不含首次排队时间，三轮均无额外补测文件。 |
 
 这些是固定诊断样本，不能外推为通用召回率或加速结论。记录保留了安装失败、负收益和无分母结果。
 

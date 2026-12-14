@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { runTimed } from "./proc";
+import { runTimed, spawnSync } from "./proc";
 import { emptySelection, parseReport } from "./audit-result";
 import { instrument } from "./runtime-reads";
 import { gitText } from "./git-tree";
@@ -45,7 +45,26 @@ export async function execute(
       repo,
       tree,
     );
-    gitText(tree, "-c", "core.hooksPath=/dev/null", "checkout", "--detach", "-q", head);
+    const checkout = () => gitText(tree, "-c", "core.hooksPath=/dev/null", "checkout", "--detach", "-q", head);
+    try {
+      checkout();
+    } catch (error) {
+      // Git can ignore --shared for shallow sources. A local commit without
+      // a ref may then be absent from the temporary clone.
+      if (
+        !fs.existsSync(path.join(tree, ".git", "shallow")) ||
+        !/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(head) ||
+        spawnSync(["git", "cat-file", "-e", head + "^{commit}"], { cwd: tree }).exitCode === 0
+      ) throw error;
+      gitText(
+        tree,
+        "-c", "core.hooksPath=/dev/null",
+        "-c", "protocol.allow=never",
+        "-c", "protocol.file.allow=always",
+        "fetch", "-q", "--no-tags", "--no-recurse-submodules", "--", path.resolve(repo), head,
+      );
+      checkout();
+    }
     const cwd = path.join(tree, project);
     if (fs.realpathSync(cwd) !== fs.realpathSync(tree) + (project === "." ? "" : path.sep + project))
       throw Error("Project must be a tracked directory");

@@ -130,3 +130,72 @@ for (const strategy of ["full", "repeat", "reuse"]) {
   }
   console.log({ strategy, phaseMs, jobMs, spanMs: Math.max(...ends) - Math.min(...starts) });
 }
+
+// Keep repair-selected cases separate from the consecutive first-parent panel.
+const controls: Array<{
+  repo: string; base: string; head: string; repair?: string; scope?: string[];
+  reports: Run[]; initial?: number[]; final: number[];
+}> = data("snapshot-controls.json");
+const keys = new Set<string>();
+let repairs = 0, failures = 0, retries = 0;
+for (const row of controls) {
+  const key = row.repo + "@" + row.head;
+  assert(!keys.has(key) && row.base !== row.head);
+  keys.add(key);
+  assert.match(row.base, sha);
+  assert.match(row.head, sha);
+  const read = (indices: number[]) => {
+    assert.equal(indices.length, row.repair ? 6 : 5);
+    const [baseline, full, repeat, selected, restored, fixed] = indices.map(i => {
+      const r = row.reports[i];
+      assert(r && Number.isInteger(i) && r.exit === Number(r.failed.length > 0));
+      assert.match(r.failures, /^[0-9a-f]{64}$/);
+      assert(r.failed.every(f => r.files.includes(f)));
+      return r;
+    });
+    return { baseline, selected, full, repeat, restored, fixed };
+  };
+  if (row.initial) {
+    assert.equal(classify(read(row.initial)).verdict, "inconclusive", key);
+    retries++;
+  }
+  const trial = read(row.final);
+  const result = classify(trial);
+  if (row.scope) assert.deepEqual(trial.full.files, row.scope);
+  assert.equal(result.verdict, row.repair ? "detected" : "no-failure", key);
+  if (row.repair) {
+    assert.match(row.repair, sha);
+    assert.deepEqual(trial.fixed, trial.baseline, key);
+    assert.equal(trial.full.failures, trial.selected.failures, key);
+    assert(trial.full.passed < trial.baseline.passed);
+    repairs++;
+    failures += trial.full.failed.length;
+  }
+}
+assert.deepEqual([keys.size, repairs, failures, retries], [5, 2, 3, 3]);
+console.log({ snapshotControls: keys.size, repairs, detectedFiles: failures, retries });
+
+// Synthetic snapshot changes validate checkout, independent of natural recall.
+const shallow: Array<Trial & {
+  repo: string; base: string; synthetic: string;
+  "reach-before": Run; "reach-cb": Run; "check-cb": Run;
+  "check-before": { exit: number; error: string };
+}> = data("shallow-controls.json");
+assert.equal(shallow.length, 2);
+assert.equal(new Set(shallow.map(r => r.repo)).size, shallow.length);
+for (const row of shallow) {
+  assert.match(row.base, sha);
+  assert.match(row.synthetic, sha);
+  assert.notEqual(row.base, row.synthetic);
+  assert.equal(classify(row).verdict, "detected");
+  assert.equal(row.full.failed.length, 1);
+  assert.equal(row["check-before"].exit, 2);
+  assert.match(row["check-before"].error, /^Git /);
+  for (const result of [row.selected, row["reach-before"], row["reach-cb"], row["check-cb"]]) {
+    assert.equal(result.exit, 1);
+    assert.deepEqual(result.files, row.full.failed);
+    assert.deepEqual(result.failed, row.full.failed);
+    assert.equal(result.failures, row.full.failures);
+  }
+}
+console.log({ controlledShallowReplays: shallow.length });

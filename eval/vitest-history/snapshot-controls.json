@@ -1,0 +1,60 @@
+[
+  {
+    "repo": "antfu/markdown-it-mdc",
+    "base": "ae8d2074d48d7f04794d4ae17950b30d3cf0a895",
+    "head": "af76cf609b10bdd77a4bebda57fc3b0b22a8888b",
+    "repair": "fb3c3d05ae9aab88c94e826e18f08803240d1ed9",
+    "final": [0,1,1,1,0,0],
+    "reports": [
+      {"exit":0,"files":["src/parse/block-params.test.ts","src/parse/brackets.test.ts","src/parse/props.test.ts","test/fixtures.test.ts"],"failed":[],"passed":25,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      {"exit":1,"files":["src/parse/block-params.test.ts","src/parse/brackets.test.ts","src/parse/props.test.ts","test/fixtures.test.ts"],"failed":["test/fixtures.test.ts"],"passed":24,"skipped":0,"failures":"5ac03ba580b893fda7e5161feb7cf6b4f2ac62b7f7ad6b6c5a14f924d482beea"}
+    ]
+  },
+  {
+    "repo": "unplugin/unplugin-vue-markdown",
+    "base": "851fbff878baba4f86ccc7de8a6d30814894f6a6",
+    "head": "426fbe0f6627c0844f4fa5b9ee764b327bcbe95d",
+    "repair": "ce4f8ad45dd69cd4117c9483a71fb334bf9297df",
+    "initial": [0,0,0,0,0,1],
+    "final": [1,2,2,2,1,1],
+    "reports": [
+      {"exit":1,"files":["test/excerpt.test.ts","test/frontmatterPreprocessor.test.ts","test/transform.test.ts"],"failed":["test/excerpt.test.ts","test/transform.test.ts"],"passed":1,"skipped":0,"failures":"989ddfa03d1802d2c07f1b71b5492ffa589b742c850ff5a3c047f5eb16c65178"},
+      {"exit":0,"files":["test/excerpt.test.ts","test/frontmatterPreprocessor.test.ts","test/transform.test.ts"],"failed":[],"passed":12,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      {"exit":1,"files":["test/excerpt.test.ts","test/frontmatterPreprocessor.test.ts","test/transform.test.ts"],"failed":["test/excerpt.test.ts","test/transform.test.ts"],"passed":1,"skipped":0,"failures":"400253283b91b2f9c8c03c79a7288428bd604c6e95f1a4dd727c187fc2d5a2fc"}
+    ]
+  },
+  {
+    "repo": "mdit-vue/mdit-vue",
+    "base": "3711c2812dfd37aaf44671e65d964101dcc15bf2",
+    "head": "53e4ba24a460e44c043bfb55bcb17dbedef5ecfa",
+    "initial": [0,0,0,0,0],
+    "final": [1,1,1,2,1],
+    "reports": [
+      {"exit":1,"files":["packages/plugin-component/tests/component-plugin-block.spec.ts","packages/plugin-component/tests/component-plugin-component.spec.ts","packages/plugin-component/tests/component-plugin-inline.spec.ts","packages/plugin-component/tests/component-plugin.spec.ts","packages/plugin-frontmatter/tests/frontmatter-plugin.spec.ts","packages/plugin-headers/tests/headers-plugin.spec.ts","packages/plugin-sfc/tests/sfc-plugin.spec.ts","packages/plugin-sfc/tests/sfc-regexp.spec.ts","packages/plugin-title/tests/title-plugin.spec.ts","packages/plugin-toc/tests/toc-plugin.spec.ts","packages/shared/tests/html-escape.spec.ts","packages/shared/tests/html-unescape.spec.ts","packages/shared/tests/resolve-headers-from-tokens.spec.ts","packages/shared/tests/slugify.spec.ts"],"failed":["packages/plugin-component/tests/component-plugin-block.spec.ts","packages/plugin-component/tests/component-plugin-component.spec.ts","packages/plugin-component/tests/component-plugin-inline.spec.ts","packages/plugin-component/tests/component-plugin.spec.ts","packages/plugin-frontmatter/tests/frontmatter-plugin.spec.ts","packages/plugin-headers/tests/headers-plugin.spec.ts","packages/plugin-sfc/tests/sfc-plugin.spec.ts","packages/plugin-sfc/tests/sfc-regexp.spec.ts","packages/plugin-title/tests/title-plugin.spec.ts","packages/plugin-toc/tests/toc-plugin.spec.ts","packages/shared/tests/html-escape.spec.ts","packages/shared/tests/html-unescape.spec.ts","packages/shared/tests/resolve-headers-from-tokens.spec.ts","packages/shared/tests/slugify.spec.ts"],"passed":0,"skipped":0,"failures":"48ff7c4a153fd02684f270e5b13343644a2a8d93e2d65e7ea18022baaf36cc24"},
+      {"exit":0,"files":["packages/plugin-component/tests/component-plugin-block.spec.ts","packages/plugin-component/tests/component-plugin-component.spec.ts","packages/plugin-component/tests/component-plugin-inline.spec.ts","packages/plugin-component/tests/component-plugin.spec.ts","packages/plugin-frontmatter/tests/frontmatter-plugin.spec.ts","packages/plugin-headers/tests/headers-plugin.spec.ts","packages/plugin-sfc/tests/sfc-plugin.spec.ts","packages/plugin-sfc/tests/sfc-regexp.spec.ts","packages/plugin-title/tests/title-plugin.spec.ts","packages/plugin-toc/tests/toc-plugin.spec.ts","packages/shared/tests/html-escape.spec.ts","packages/shared/tests/html-unescape.spec.ts","packages/shared/tests/resolve-headers-from-tokens.spec.ts","packages/shared/tests/slugify.spec.ts"],"failed":[],"passed":15612,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      {"exit":0,"files":["packages/plugin-component/tests/component-plugin-block.spec.ts","packages/plugin-component/tests/component-plugin-component.spec.ts","packages/plugin-component/tests/component-plugin-inline.spec.ts","packages/plugin-component/tests/component-plugin.spec.ts","packages/plugin-frontmatter/tests/frontmatter-plugin.spec.ts","packages/plugin-headers/tests/headers-plugin.spec.ts","packages/plugin-sfc/tests/sfc-plugin.spec.ts","packages/plugin-title/tests/title-plugin.spec.ts","packages/plugin-toc/tests/toc-plugin.spec.ts","packages/shared/tests/resolve-headers-from-tokens.spec.ts"],"failed":[],"passed":15577,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    ]
+  },
+  {
+    "repo": "mdit-vue/mdit-vue",
+    "base": "53e4ba24a460e44c043bfb55bcb17dbedef5ecfa",
+    "head": "85275a8f8b97059e3720d2c72b03b52cd47d7c32",
+    "initial": [0,0,0,0,0],
+    "final": [1,1,1,1,1],
+    "reports": [
+      {"exit":1,"files":["packages/plugin-component/tests/component-plugin-block.spec.ts","packages/plugin-component/tests/component-plugin-component.spec.ts","packages/plugin-component/tests/component-plugin-inline.spec.ts","packages/plugin-component/tests/component-plugin.spec.ts","packages/plugin-frontmatter/tests/frontmatter-plugin.spec.ts","packages/plugin-headers/tests/headers-plugin.spec.ts","packages/plugin-sfc/tests/sfc-plugin.spec.ts","packages/plugin-sfc/tests/sfc-regexp.spec.ts","packages/plugin-title/tests/title-plugin.spec.ts","packages/plugin-toc/tests/toc-plugin.spec.ts","packages/shared/tests/html-escape.spec.ts","packages/shared/tests/html-unescape.spec.ts","packages/shared/tests/resolve-headers-from-tokens.spec.ts","packages/shared/tests/slugify.spec.ts"],"failed":["packages/plugin-component/tests/component-plugin-block.spec.ts","packages/plugin-component/tests/component-plugin-component.spec.ts","packages/plugin-component/tests/component-plugin-inline.spec.ts","packages/plugin-component/tests/component-plugin.spec.ts","packages/plugin-frontmatter/tests/frontmatter-plugin.spec.ts","packages/plugin-headers/tests/headers-plugin.spec.ts","packages/plugin-sfc/tests/sfc-plugin.spec.ts","packages/plugin-sfc/tests/sfc-regexp.spec.ts","packages/plugin-title/tests/title-plugin.spec.ts","packages/plugin-toc/tests/toc-plugin.spec.ts","packages/shared/tests/html-escape.spec.ts","packages/shared/tests/html-unescape.spec.ts","packages/shared/tests/resolve-headers-from-tokens.spec.ts","packages/shared/tests/slugify.spec.ts"],"passed":0,"skipped":0,"failures":"48ff7c4a153fd02684f270e5b13343644a2a8d93e2d65e7ea18022baaf36cc24"},
+      {"exit":0,"files":["packages/plugin-component/tests/component-plugin-block.spec.ts","packages/plugin-component/tests/component-plugin-component.spec.ts","packages/plugin-component/tests/component-plugin-inline.spec.ts","packages/plugin-component/tests/component-plugin.spec.ts","packages/plugin-frontmatter/tests/frontmatter-plugin.spec.ts","packages/plugin-headers/tests/headers-plugin.spec.ts","packages/plugin-sfc/tests/sfc-plugin.spec.ts","packages/plugin-sfc/tests/sfc-regexp.spec.ts","packages/plugin-title/tests/title-plugin.spec.ts","packages/plugin-toc/tests/toc-plugin.spec.ts","packages/shared/tests/html-escape.spec.ts","packages/shared/tests/html-unescape.spec.ts","packages/shared/tests/resolve-headers-from-tokens.spec.ts","packages/shared/tests/slugify.spec.ts"],"failed":[],"passed":15612,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    ]
+  },
+  {
+    "repo": "unplugin/unplugin-icons",
+    "base": "7cda8f9e96f393015a32d1b2485413b36cdfaca3",
+    "head": "813e1c72064a4d43b439112056d2c0fc4babc5dd",
+    "scope": ["test/idSvg.test.ts"],
+    "final": [0,0,0,1,0],
+    "reports": [
+      {"exit":0,"files":["test/idSvg.test.ts"],"failed":[],"passed":1,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      {"exit":0,"files":[],"failed":[],"passed":0,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    ]
+  }
+]

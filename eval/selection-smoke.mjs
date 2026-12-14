@@ -56,17 +56,23 @@ try {
       require("node:fs").writeFileSync(${JSON.stringify(trace)}, String(loaded));
     });
   `);
-  function checkCompiler(ref, expected) {
+  function checkCompiler(ref, expected, tip = ref) {
     const report = JSON.parse(command([process.execPath, "--require", probe, bin, "supplement",
-      "--auto-dirs", "--base", ref, "--head", ref, "--json"]));
+      "--auto-dirs", "--base", ref, "--head", tip, "--json"]));
     assert.equal(report.exit, 0);
     assert.equal(fs.readFileSync(trace, "utf8"), String(expected));
   }
   git("add", ".");
-  const simple = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-    "commit-tree", git("write-tree"), "-m", "no readers");
-  checkCompiler(simple, false);
+  // Keep compiler probes off the first-parent history exercised below.
+  const probeTree = () => git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "commit-tree", git("write-tree"), "-m", "compiler probe");
+  checkCompiler(probeTree(), false);
+  save("b.test.ts", 'import "vitest"; expect(value).toMatchSnapshot()');
+  git("add", ".");
+  const snapshotOnly = probeTree();
   save("fixture.txt", "hello");
+  git("add", ".");
+  checkCompiler(snapshotOnly, false, probeTree());
   save(
     "b.test.ts",
     "import {test,expect} from 'vitest';import {readFileSync} from 'node:fs';test('read',()=>expect(readFileSync('fixture.txt','utf8')).toBe('hello'))",
@@ -117,6 +123,24 @@ try {
     JSON.parse(command([process.execPath, bin, "supplement", repo, "--json", ...args], status));
   save("fixture.txt", "broken");
   const bad = commit();
+  // A shallow CI checkout may have the requested object without a ref to it.
+  const shallow = path.join(tmp, "shallow");
+  git("branch", "shallow-base", base);
+  git("clone", "-q", "--no-local", "--depth=1", "--branch", "shallow-base", "--", repo, shallow);
+  fs.symlinkSync(path.join(pkg, "node_modules"), path.join(shallow, "node_modules"), "junction");
+  const atShallow = (...args) => git("-C", shallow, ...args);
+  fs.writeFileSync(path.join(shallow, "fixture.txt"), "broken");
+  atShallow("add", "fixture.txt");
+  const dangling = atShallow("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+    "commit-tree", atShallow("write-tree"), "-p", base, "-m", "detached");
+  fs.writeFileSync(path.join(shallow, "fixture.txt"), "hello");
+  const staged = atShallow("status", "--porcelain");
+  const isolated = JSON.parse(command([process.execPath, bin, "supplement", shallow,
+    "--json", "--base", base, "--head", dangling, "--run"], 1));
+  assert.deepEqual(isolated.run.failed, ["b.test.ts"]);
+  assert.equal(atShallow("rev-parse", "HEAD"), base);
+  assert.equal(atShallow("status", "--porcelain"), staged);
+  assert.equal(fs.readFileSync(path.join(shallow, "fixture.txt"), "utf8"), "hello");
   const doctor = (status, ...args) =>
     JSON.parse(command([process.execPath, bin, "doctor", repo, "--json", "--limit", "1", ...args], status));
   const preview = doctor(0);

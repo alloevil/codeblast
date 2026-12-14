@@ -2,6 +2,46 @@
 
 Run `bun eval/vitest-history/check.ts` from the repository root. This reads local observations, reclassifies complete trials using the production classifier and checks the timing arithmetic. It executes no upstream tests. It cannot authenticate the original reports.
 
+## Independent snapshot controls
+
+The [snapshot controls](snapshot-controls.json) form a separate sample. We looked back from upstream snapshot repairs, then checked both sides of the regression with the default Vitest suite. The other changes exercise planning on repositories with conventional snapshots. Keep this targeted sample separate from the consecutive window below.
+
+| Change | Scope and result |
+| --- | --- |
+| [markdown-it-mdc](https://github.com/antfu/markdown-it-mdc/commit/af76cf609b10bdd77a4bebda57fc3b0b22a8888b) | A fixture failed after a URL edit. The changed run caught it. The [snapshot repair](https://github.com/antfu/markdown-it-mdc/commit/fb3c3d05ae9aab88c94e826e18f08803240d1ed9) passed. |
+| [unplugin-vue-markdown](https://github.com/unplugin/unplugin-vue-markdown/commit/426fbe0f6627c0844f4fa5b9ee764b327bcbe95d) | The dependency migration changed snapshot formatting. The changed run caught both failing suites. The [updated snapshots](https://github.com/unplugin/unplugin-vue-markdown/commit/ce4f8ad45dd69cd4117c9483a71fb334bf9297df) passed. |
+| mdit-vue | The constructor refactor and lint migration passed the full suite. |
+| unplugin-icons | Only `test/idSvg.test.ts` was checked. The scoped changed run selected nothing and the independent control passed. |
+
+All final full results reproduced. Neither regression establishes an upstream CI escape. There was no omitted failing file to recover. For the next sample, prioritize fixes to standalone data files with unchanged dependency manifests. Both regressions here also changed package.json.
+
+Each index list references the row's normalized reports in order of baseline, full head, repeated full head, changed head, restored baseline and optional repaired revision. The verifier uses the production classifier. Initial failures remain in the ledger. The first unplugin-vue-markdown attempt ran Vitest 5.1.2 on both sides and failed even on the parent. Both mdit-vue attempts initially lacked the shared TypeScript config.
+
+To replay trusted revisions in isolated, credential-free Linux checkouts, use Node 24.24.0, CI=true and separate dependencies installed with scripts disabled. For each step run `node node_modules/vitest/vitest.mjs run --reporter=json --outputFile="$out"` with fresh output outside the checkout. Add `--changed "$base" --passWithNoTests` only to the selected step. Apply any recorded scope to every step. Use `--maxWorkers=2 --bail=0` except for the older runner pair below. Use `parseReport` from [audit-result.ts](../../src/audit-result.ts) to normalize each result before comparing. These are harness versions without a guarantee of historical transitive dependency parity.
+
+- markdown-it-mdc uses Vitest 4.1.11, Vite 8.4.2, markdown-it 14.1.1, @mdit-vue/plugin-component and plugin-frontmatter 3.0.2, markdown-it-task-checkbox 1.0.6, scule 1.3.0, prettier 3.9.10 and yaml 2.8.4.
+- unplugin-vue-markdown uses Vitest 0.34.6 with `--threads=false` on the parent and restoration, then 1.2.2 with `--pool=forks --poolOptions.forks.singleFork` on head and repair. Match the corresponding Vite, Vue, markdown-it, @antfu/utils and @mdit-vue plugin versions in the two upstream lockfiles.
+- mdit-vue uses Vitest 5.1.0, Vite 8.4.2, markdown-it 15.0.3, markdown-it-anchor 10.1.0, markdown-it-emoji 3.1.0, @vue/shared 3.5.45, gray-matter 4.0.3 and @meteorlxy/tsconfig 7.7.1.
+- unplugin-icons uses the [selection harness](../selection/package-lock.json).
+
+### Controlled shallow replays
+
+[These synthetic commits](shallow-controls.json) exist only in disposable shallow clones. Starting at the recorded bases, change just `"hasID": true` to false in `test/__snapshots__/idSvg.test.ts.snap` for unplugin-icons and the first `hello vuepress` to `hello example` in `packages/plugin-sfc/tests/__snapshots__/sfc-plugin.spec.ts.snap` for mdit-vue. Use the same independent steps and scopes as above. The changed run already caught each failure. Neither counts as a natural miss.
+
+Compare main at 56a562a (before) and the local fix (cb) using `supplement . --head "$synthetic" --base "$base" --auto-dirs --run --json` without a producer report. For reach, keep detached HEAD on the synthetic commit. For check, return to the base without any branch or tag pointing to the synthetic commit. Both builds agree in reach. In check, the original temporary clone failed before test execution. The fixed build reads the object from the local repository and reproduces the independent failure digest. The packaged selection smoke recreates this scenario without upstream dependencies.
+
+## Reuse costs
+
+Run `python3 eval/vitest-history/costs.py` to check [the timing ledger](reuse-costs.json). All durations are milliseconds. A saving uses the sum of reference times as its denominator. For overhead versus direct execution, divide reuse time by direct time and subtract one.
+
+The homepage numbers come from [PR 94](https://github.com/alloevil/codeblast/pull/94). The local rows contain scope, iteration, direct, producer, repeat consumer and reuse consumer. Add the same producer once to each consumer. Hosted rows contain the Actions run ID followed by repeat/reuse pairs for the test-phase sum, job sum and parallel span. Span runs from the earliest runner log to the last in an arm and excludes the initial queue. No hosted arm had eligible supplemental files.
+
+The separate local follow-up compares the pinned builds in the ledger. With Node 24.24.0 on Linux, run each CLI as a fresh process with `supplement . --base "$base" --head "$head" --auto-dirs --json`. Alternate which build runs first. Each plan row contains reference and candidate wall times. Compare all JSON fields except `timing_ms`. All plans agreed. The largest gains were on changes without any matched readers. The unplugin-macros case is planning only. Timings include local machine contention and exclude provisioning and queueing.
+
+For UnoCSS, each execution row contains direct, producer, candidate repeat, candidate reuse and reference reuse. Use Vitest 5.1.2 with the file scopes in `remaining`. Follow the partial producer commands in PR 94 with the producer and consumer at the same Git root. Vary order by rotating direct, repeat, reuse and reference reuse one position per iteration. Include CLI startup, scan, temporary checkout and test execution. The same passing producer report covers just the first file. Require both files to pass in the independent direct run and check the consumer's file list and combined pass count. The deliberately partial producer simulates a shard. It supplies no evidence of missed failures.
+
+An initial UnoCSS pilot stopped when the direct runner wrote its JSON to a file instead of stdout. The completed pairs all specify explicit report files. Direct execution remained cheaper when the exact files were known. Next measure partial coverage on hosted runners with a shared producer before making any latency claim.
+
 ## Sampling and controls
 
 The sample is fixed at the tips in [observations.json](observations.json). For each repository we took the first ten results of `git log --first-parent -10 --format=%H TIP -- src test` and compared each with its first parent. These are ten small libraries from two ecosystems. The sample includes prior pilot repositories, merged changes and test edits. It is neither a random sample nor a sample of ten new production monorepos. No Codeblast recommendation, failure or Vitest selection was required for admission.
