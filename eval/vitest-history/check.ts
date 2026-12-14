@@ -199,3 +199,44 @@ for (const row of shallow) {
   }
 }
 console.log({ controlledShallowReplays: shallow.length });
+
+// Different checkout paths appear in mlly's test names. Compare failing
+// files across worktrees, and require identical digests within each trial.
+const mlly = data("mlly.json");
+const reader = "test/syntax.test.ts";
+const edge = { file: "test/fixture/imports/mixed/index.js", test: reader, method: "promise", line: 140 };
+assert.equal(mlly.pre_fix.exit, 2);
+assert.match(mlly.pre_fix.reason, /^selected: git checkout failed/);
+assert.equal(mlly.capture.base, mlly.base);
+assert.equal(mlly.capture.passed, 177);
+assert.equal(mlly.reads.base, mlly.base);
+assert.deepEqual(mlly.reads.edges.filter((e: { file: string }) => e.file === edge.file), [edge]);
+assert.deepEqual(mlly.static, []);
+for (const key of ["natural", "mutation"] as const) {
+  const { independent, audit, supplement } = mlly[key];
+  const controlled = key === "mutation";
+  const omitted = controlled ? [reader] : [];
+  assert.equal(supplement.head, controlled ? mlly.synthetic : mlly.head);
+  assert.deepEqual(supplement.observed.evidence, [edge]);
+  assert.deepEqual(supplement.remaining, [reader]);
+  assert.deepEqual(supplement.run.files, [reader]);
+  assert.deepEqual(supplement.run.failed, omitted);
+  assert.equal(supplement.exit, Number(controlled));
+  for (const trial of controlled ? [independent, audit, mlly.probe] : [independent, audit]) {
+    const outcome = classify(trial);
+    assert.equal(outcome.verdict, controlled ? "missed" : "no-failure");
+    assert.deepEqual(outcome.omitted, omitted);
+    assert.equal(trial.full.files.length, 6);
+    assert.equal(trial.full.passed, 177 - Number(controlled));
+    assert.deepEqual(trial.selected.files, []);
+    assert.equal(trial.selected.evidence, "vitest-empty-notice");
+  }
+}
+let fullMs = 0, supplementedMs = 0;
+for (const [full, supplemented] of mlly.pairs_ms) {
+  assert(full > 0 && supplemented > full);
+  fullMs += full;
+  supplementedMs += supplemented;
+}
+assert.deepEqual([mlly.pairs_ms.length, fullMs, supplementedMs, mlly.wall_ms.capture], [4, 7836, 9214, 2421]);
+console.log({ mllyControlledMisses: 1, fullMs, supplementedMs, withCaptureMs: supplementedMs + mlly.wall_ms.capture });
