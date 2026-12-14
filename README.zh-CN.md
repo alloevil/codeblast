@@ -111,6 +111,7 @@ codeblast supplement . --base origin/main --project frontend
 <details><summary>其他检查入口</summary>
 
 * `codeblast inspect-ci . --html selection.html` 查看工作流和跨目录依赖。
+* 在可信项目中运行 `codeblast audit-selection . --base origin/main --timing --json`，对比选测与两次完整对照的耗时。用 `--overhead-ms "$EXTRA_MS"` 计入实测额外开销。[时间余量](docs/audit-selection.md#measure-selection-headroom)为负表示更慢。
 * 如果打包测试依赖独立构建，可用 `codeblast audit-selection . --base origin/main --test src/parser.test.ts --json` 回放源码测试。多个文件重复传入 `--test`。结论仅适用于 `test_scope`。
 * `codeblast audit-selection --discover --plan` 列出候选。在可信环境中去掉 `--plan` 会实际运行测试。
 * `check-change --json` 包含 `affected_test_file_paths` 和 `file_read_evidence`。遇到 `unindexed_paths` 应扩大验证范围。

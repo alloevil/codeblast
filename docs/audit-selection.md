@@ -35,6 +35,22 @@ This opt-in applies to commit audits only. Supply literal Git paths with forward
 
 The JSON field `test_scope` lists the sorted, unique paths. In this mode `runs.full` and every verdict refer only to those files. Individual tests may still be skipped by project configuration. Keep the packaging job and normal suite enabled. Omit `--test` for the default project-wide audit.
 
+### Measure selection headroom
+
+On a trusted commit range, check whether a changed run leaves enough time to pay for reuse. Keep regular CI enabled. Timing adds no test invocations to the audit.
+
+```sh
+codeblast audit-selection . --base origin/main --head HEAD --timing --json
+# EXTRA_MS is the separately measured incremental wall time in whole milliseconds.
+codeblast audit-selection . --base origin/main --head HEAD --timing --overhead-ms "$EXTRA_MS"
+```
+
+After all phases complete, `results[].timing_ms.runner` measures each Vitest process from launch to close, including startup and report output. `audit` includes the sequence of disposable checkouts, executions, report parsing and trial cleanup. Initial CLI setup and final report rendering fall outside that interval. An aborted trial has no timing object. Clocks never participate in failure comparison.
+
+For a clean trial with active selected tests, subtract the selected runner time and any supplied `overhead` from each of `full` and `repeat`. The smaller and larger differences appear as `headroom.min` and `headroom.max`. If both are negative, direct execution was cheaper under these assumptions. A range spanning zero is ambiguous. A positive range alone cannot establish safety or predict future savings.
+
+Without `--overhead-ms`, the range is the remaining budget before extra costs. When supplying overhead, include extra work on the critical path such as artifact transfer, Codeblast startup and any supplementary tests. Exclude the selected producer already measured and shared steps. Do not charge the entire diagnostic audit to a normal job. Compare like scopes, including `--test` boundaries. This compares selection with direct execution. Avoiding a duplicate producer is a different comparison.
+
 ## Interpret the report
 
 For each failed file, `failure_evidence` gives its project-relative `file` and the number of failed Vitest test entries (`failed_tests`). When positive, `digest` hashes the sorted file and full test name identities. Titles and error messages stay out of the receipt. Equal names cannot establish identical causes. A test can also fail outside an expectation.

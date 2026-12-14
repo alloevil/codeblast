@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { directoryMatches } from "../../src/directory-rules";
-import { classify, type Run, type Trial } from "../../src/audit-result";
+import { auditTiming, classify, type Run, type Trial } from "../../src/audit-result";
 
 function data(file: string) {
   return JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
@@ -739,4 +739,49 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
     }
     console.log({ scopedAudit: batch, series, totals });
   }
+}
+
+// Price each audit with the first consumer, then check direction against
+// the second pair. Do not use the held-out consumer to set the budget.
+{
+  type Pair = { direct: number; producer: number; repeat: number; reuse: number };
+  const panel: { repo: string; cases: Array<{
+    base: string; head: string; runs: Trial; independent_sha256: string;
+    timing_ms: ReturnType<typeof auditTiming>; wall: number;
+    costs_ms: Pair[]; independent_ms: Record<string, number>;
+  }> } = data("timing-budget.json");
+  assert.equal(panel.repo, "unjs/std-env");
+  assert.equal(panel.cases.length, 3);
+  assert.equal(new Set(panel.cases.map(c => c.head)).size, panel.cases.length);
+  const batch = tally();
+  const totals = { direct: 0, repeat: 0, reuse: 0, consumer: 0, slower: 0, corroborated: 0 };
+  for (const c of panel.cases) {
+    assert.ok(sha.test(c.base) && sha.test(c.head) && c.base !== c.head);
+    count(batch, c.runs);
+    const ordered = steps.map(step => c.runs[step as keyof Trial]);
+    assert.equal(createHash("sha256").update(JSON.stringify(ordered)).digest("hex"), c.independent_sha256);
+    for (const step of steps) {
+      if (step !== "selected")
+        assert.deepEqual(c.runs[step as keyof Trial].files, ["test/agents.test.ts", "test/index.test.ts"]);
+      assert.ok(c.independent_ms[step] > 0 && c.timing_ms.runner[step as keyof Trial] > 0);
+    }
+    assert.equal(c.costs_ms.length, 2);
+    const [first, second] = c.costs_ms;
+    const { runner, audit, headroom } = c.timing_ms;
+    assert.ok(c.wall >= audit && audit >= Math.max(...Object.values(runner)));
+    assert.deepEqual(c.timing_ms, auditTiming(classify(c.runs).verdict, c.runs.selected, runner, audit, first.reuse));
+    assert.ok(headroom && headroom.max < 0);
+    totals.corroborated += Number(second.producer + second.reuse > second.direct);
+    for (const row of c.costs_ms) {
+      for (const key of ["direct", "producer", "repeat", "reuse"] as const)
+        assert.ok(Number.isSafeInteger(row[key]) && row[key] > 0);
+      totals.direct += row.direct;
+      totals.repeat += row.producer + row.repeat;
+      totals.reuse += row.producer + row.reuse;
+      totals.consumer += row.reuse;
+      totals.slower += Number(row.producer + row.reuse > row.direct);
+    }
+  }
+  assert.equal(batch.failed, 0);
+  console.log({ timingBudgetMs: totals, batch });
 }

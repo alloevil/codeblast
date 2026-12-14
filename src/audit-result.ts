@@ -147,3 +147,23 @@ export function emptySelection(version: string, step: string, exit: number, empt
     evidence: "vitest-empty-notice",
   };
 }
+
+// Keep clocks outside Run: repeatability compares the normalized reports exactly.
+export type RunnerTimes = Record<keyof Trial, number>;
+export function auditTiming(
+  verdict: Verdict, selected: Run, runner: RunnerTimes, audit: number, overhead?: number,
+) {
+  const cost = runner.selected + (overhead ?? 0);
+  const controls = [runner.full, runner.repeat];
+  return {
+    runner,
+    audit,
+    overhead,
+    // A failed or incomplete trial cannot justify an optimization. Signed
+    // bounds compare one selection to both observations, never to their sum.
+    headroom: verdict === "no-failure" && selected.passed > 0 ? {
+      min: Math.min(...controls) - cost,
+      max: Math.max(...controls) - cost,
+    } : undefined,
+  };
+}
