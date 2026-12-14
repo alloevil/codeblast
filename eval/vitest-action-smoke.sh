@@ -13,7 +13,11 @@ for name in producer consumer; do
 done
 bridge() {
   : > "$GITHUB_OUTPUT"
-  (cd "$tool/actions/vitest" && bun --no-env-file bridge.ts "$1")
+  if [[ $1 == stage ]]; then
+    (cd "$tool/actions/vitest" && node --experimental-strip-types bridge.ts stage)
+  else
+    (cd "$tool/actions/vitest" && bun --no-env-file bridge.ts "$1")
+  fi
 }
 value() { sed -n "s/^$1=//p" "$GITHUB_OUTPUT"; }
 reject() {
@@ -44,7 +48,7 @@ consume() {
   export CB_DOWNLOAD
   [[ $(value pattern) == 'cb-vitest-123-1-web.*' ]]
 }
-reject env CB_MODE=prepare CB_SHARD=3 bun --no-env-file actions/vitest/bridge.ts stage
+reject env CB_MODE=prepare CB_SHARD=3 node --experimental-strip-types actions/vitest/bridge.ts stage
 export CB_SHARD=1
 start
 CB_MODE=publish reject bridge stage
@@ -53,6 +57,13 @@ CB_MODE=publish reject bridge stage
 produce left
 first=$(value name)
 one=$(value upload)
+# A shard produced with Node must match the previous Bun implementation byte for byte.
+mv "$one" "$d/node-shard"
+(cd "$tool/actions/vitest" && bun --no-env-file bridge.ts stage)
+cmp "$d/node-shard/manifest.json" "$one/manifest.json"
+cmp "$d/node-shard/report.json" "$one/report.json"
+mv "$one" "$d/bun-shard"
+mv "$d/node-shard" "$one"
 export CB_SHARD=2
 produce right
 second=$(value name)

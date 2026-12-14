@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { parseReport } from "./audit-result";
+import { parseReport } from "./audit-result.ts";
 
 // Vitest JSON does not contain the checkout SHA. Compare the caller's provenance
 // with the plan and expose a digest of the exact artifact in the receipt.
