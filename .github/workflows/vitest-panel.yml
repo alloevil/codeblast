@@ -6,11 +6,13 @@ on:
     paths:
       - .github/workflows/vitest-panel.yml
       - eval/vitest-panel/measure.py
+      - eval/vitest-panel/checkout.py
       - eval/vitest-panel/package*.json
   pull_request:
     paths:
       - .github/workflows/vitest-panel.yml
       - eval/vitest-panel/measure.py
+      - eval/vitest-panel/checkout.py
       - eval/vitest-panel/package*.json
 permissions:
   contents: read
@@ -33,6 +35,22 @@ jobs:
           - id: mdc
             repo: antfu/markdown-it-mdc
             sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+        include:
+          - sample:
+              id: mdc-controlled
+              repo: antfu/markdown-it-mdc
+              sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+            strategy: checkout-repeat
+          - sample:
+              id: mdc-controlled
+              repo: antfu/markdown-it-mdc
+              sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+            strategy: checkout-reuse
+          - sample:
+              id: mdc-controlled
+              repo: antfu/markdown-it-mdc
+              sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+            strategy: checkout-current
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:

@@ -87,6 +87,19 @@ bridge compare
 test "$(value status)" = passed
 node -e 'const d = require(process.argv[1]); if(d.run.files.join()!=="extra.test.ts" || d.producer.sources.length!==2 || d.producer.head!==d.head)process.exit(1)' "$(value report)"
 if grep -q -F -e 'private-title' -e 'data.txt' "$GITHUB_STEP_SUMMARY"; then exit 1; fi
+# A separate consumer can opt in only with a clean, disposable checkout.
+CB_MODE=plan CB_REUSE_CHECKOUT=true reject bridge stage
+CB_REUSE_CHECKOUT=typo reject bridge compare
+for name in producer consumer; do
+  echo /web/node_modules >> "$d/$name/.git/info/exclude"
+done
+touch "$GITHUB_WORKSPACE/untracked"
+CB_REUSE_CHECKOUT=true reject bridge compare
+rm "$GITHUB_WORKSPACE/untracked"
+CB_REUSE_CHECKOUT=true bridge compare
+test "$(value status)" = passed
+node -e 'const d = require(process.argv[1]); if(d.checkout!=="current" || d.run.files.join()!=="extra.test.ts")process.exit(1)' "$(value report)"
+grep -Fq 'Checkout reuse enabled' "$GITHUB_STEP_SUMMARY"
 # With one artifact the downloader can place the files directly in the destination.
 export CB_SHARDS=1 CB_SHARD=1
 # A single producer can compare the original bytes in place without transfers.
@@ -146,4 +159,9 @@ code=0
 GITHUB_WORKSPACE="$d/producer" CB_SOURCE=local CB_MODE=run bridge compare || code=$?
 test "$code" = 1
 test "$(value status)" = failed
+code=0
+GITHUB_WORKSPACE="$d/producer" CB_SOURCE=local CB_MODE=run CB_REUSE_CHECKOUT=true bridge compare || code=$?
+test "$code" = 1
+test "$(value status)" = failed
+node -e 'const d = require(process.argv[1]); if(d.checkout!=="current" || d.run.failed.join()!=="extra.test.ts")process.exit(1)' "$(value report)"
 echo "Vitest action smoke passed"

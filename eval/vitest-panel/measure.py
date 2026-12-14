@@ -61,6 +61,11 @@ def measure(repo, strategy):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path)
-    parser.add_argument("strategy", choices=["full", "repeat", "reuse"])
+    parser.add_argument("strategy", choices=["full", "repeat", "reuse",
+                                                "checkout-repeat", "checkout-reuse", "checkout-current"])
     args = parser.parse_args()
-    print("PANEL " + json.dumps(measure(args.repo.resolve(), args.strategy)))
+    if args.strategy.startswith("checkout-"):
+        from checkout import measure_checkout
+        print("CHECKOUT " + json.dumps(measure_checkout(args.repo.resolve(), args.strategy.removeprefix("checkout-"))))
+    else:
+        print("PANEL " + json.dumps(measure(args.repo.resolve(), args.strategy)))

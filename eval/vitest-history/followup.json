@@ -1,0 +1,41 @@
+[
+  {
+    "repo": "unjs/nanotar",
+    "base": "d572cba207138bf193e035d75153cf4d1d0cf9cf",
+    "head": "9ecad855a5a825c399232fa7b173e9ff4381d9c7",
+    "recheck": false,
+    "trial": {
+      "baseline": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  {
+    "repo": "unjs/nanotar",
+    "base": "7bab07c3295c5d1db4c47eca1846eb6f38dcafd9",
+    "head": "a55201982d91704a15f6ee6c6b93268a806337cb",
+    "recheck": false,
+    "trial": {
+      "baseline": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/create.test.ts","test/parse.test.ts"],"failed":[],"passed":16,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  {
+    "repo": "unjs/pathe",
+    "base": "55a21be8a14b70ec67098d3f68f54a34f3796fd4",
+    "head": "b52fcacc59717a1e4a8783d4bbfae7fa81b4db07",
+    "recheck": true,
+    "trial": {
+      "baseline": {"exit":0,"files":["test/glob.spec.ts","test/index.spec.ts","test/node-glob.spec.ts","test/utils.spec.ts"],"failed":[],"passed":457,"skipped":16,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["test/glob.spec.ts","test/index.spec.ts","test/node-glob.spec.ts","test/utils.spec.ts"],"failed":[],"passed":467,"skipped":16,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["test/glob.spec.ts","test/index.spec.ts","test/node-glob.spec.ts","test/utils.spec.ts"],"failed":[],"passed":467,"skipped":16,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["test/index.spec.ts","test/node-glob.spec.ts","test/utils.spec.ts"],"failed":[],"passed":439,"skipped":8,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/glob.spec.ts","test/index.spec.ts","test/node-glob.spec.ts","test/utils.spec.ts"],"failed":[],"passed":457,"skipped":16,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  }
+]
