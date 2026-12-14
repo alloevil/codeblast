@@ -1,4 +1,5 @@
 import { defaultSnapshot, scanReader, trackedFiles, type Candidate } from "./audit-discover.ts";
+import { posix as path } from "node:path";
 import { gitBlobs } from "./proc.ts";
 import type { selectionIndex } from "./selection-index";
 import { changedPaths } from "./change-tests.ts";
@@ -10,7 +11,7 @@ type Reader = { refs: Candidate[]; vitest: boolean };
 type Snapshot = { tracked: Map<string, string>; readers: Map<string, Reader> };
 export function fileIndex(
   repo: string, project = ".", index?: ReturnType<typeof selectionIndex>,
-  needsSnapshot?: (source: string) => boolean,
+  needsReader?: (source: string, code: string) => boolean,
 ) {
   const cache = new Map<string, Reader>();
   const prefix = project === "." ? "" : project + "/";
@@ -30,8 +31,8 @@ export function fileIndex(
       const blobs = index ? index.sources(ids) : gitBlobs(repo, ids);
       for (const [j, [f, id]] of group.entries()) {
         const code = blobs[j];
-        const parse = /readFile|toMatchFileSnapshot|\\u/.test(code) ||
-          (/[mM]atchSnapshot|toThrowErrorMatchingSnapshot/.test(code) && (!needsSnapshot || needsSnapshot(f)));
+        const parse = /readFile|toMatchFileSnapshot|\\u|[mM]atchSnapshot|toThrowErrorMatchingSnapshot/.test(code) &&
+          (!needsReader || needsReader(f, code));
         const reader = parse ? scanReader(f, code, project) : { refs: [], vitest: false };
         cache.set(id + ":" + f, reader);
       }
@@ -70,14 +71,39 @@ export function matchAssets(before: Snapshot, after: Snapshot, files: string[]) 
   return { paths, eligible, manual: paths.filter((f) => !eligible.includes(f)), evidence };
 }
 
+// Only rule out plain literal file snapshots when even their basename
+// is absent from the diff. Unknown syntax, comments and escapes fall back
+// to scanReader. Never use these text matches as evidence for selection.
+function mayRead(code: string, names: Set<string>) {
+  if (code.includes("readFile")) return true;
+  // The supported method names are ASCII. Keep ambiguous escapes and
+  // escaped ASCII, but avoid parsing unrelated Unicode samples in tests.
+  for (const m of code.matchAll(/\\u(?:([\da-fA-F]{4})|\{([\da-fA-F]{1,6})\})?/g)) {
+    const hex = m[1] ?? m[2];
+    if (!hex || parseInt(hex, 16) < 128) return true;
+  }
+  for (const m of code.matchAll(/toMatchFileSnapshot/g)) {
+    const rest = code.slice(m.index + m[0].length);
+    const literal = /^\s*\(\s*(["'])([.\w/-]+)\1/.exec(rest);
+    if (!literal) return true;
+    const name = path.basename(literal[2]);
+    if (!name || name === "." || name === ".." || names.has(name)) return true;
+  }
+  return false;
+}
+
 export function fileImpact(repo: string, base: string, head: string, files: string[], project = ".", index?: ReturnType<typeof selectionIndex>) {
   // Only prune within a single comparison. A changed suite's new runner
   // can affect eligibility for a read that exists solely at base.
   const changed = new Set(files);
-  const read = fileIndex(repo, project, index, index && (source =>
-    changed.has(defaultSnapshot(source)) || index.files(base).get(source) !== index.files(head).get(source)
+  const names = new Set(files.map(f => path.basename(f)));
+  let before: Snapshot | undefined;
+  const read = fileIndex(repo, project, index, index && ((source, code) =>
+    !!before?.readers.get(source)?.refs.some(ref => changed.has(ref.file)) ||
+    changed.has(defaultSnapshot(source)) || mayRead(code, names)
   ));
-  return matchAssets(read(base), read(head), files);
+  before = read(base);
+  return matchAssets(before, read(head), files);
 }
 export function history(repo: string, head: string, count: number, project: string) {
   const commits = gitText(repo, "rev-list", "--first-parent", "--max-count=" + (count + 1), head).split("\n");

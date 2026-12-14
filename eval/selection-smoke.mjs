@@ -73,6 +73,12 @@ try {
   save("fixture.txt", "hello");
   git("add", ".");
   checkCompiler(snapshotOnly, false, probeTree());
+  save("b.test.ts", 'import "vitest"; expect(value).toMatchFileSnapshot("./other.txt")');
+  git("add", ".");
+  checkCompiler(snapshotOnly, false, probeTree());
+  save("b.test.ts", 'import "vitest"; expect(value).toMatchFileSnapshot("./fixture.txt")');
+  git("add", ".");
+  checkCompiler(snapshotOnly, true, probeTree());
   save(
     "b.test.ts",
     "import {test,expect} from 'vitest';import {readFileSync} from 'node:fs';test('read',()=>expect(readFileSync('fixture.txt','utf8')).toBe('hello'))",

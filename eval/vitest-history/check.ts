@@ -495,3 +495,45 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
   }
   console.log({ failureEvidenceMs: { direct, rerun, reused } });
 }
+
+// Separate passing natural controls from the deliberately stale file snapshot.
+{
+  const { natural, costs, control } = data("reader-planning.json");
+  assert.deepEqual(natural.map((r: ConsumerCase) => r.repo), [
+    "unjs/knitwork", "unjs/knitwork", "unjs/knitwork", "unjs/confbox", "unjs/confbox",
+  ]);
+  for (const {repo, head, base, trial} of natural) {
+    assert.match(head, sha);
+    assert.match(base, sha);
+    assert(head !== base && !ids.has(repo + "@" + head));
+    ids.add(repo + "@" + head);
+    assert.equal(classify(trial).verdict, "no-failure");
+    assert.deepEqual(trial.selected, trial.full);
+  }
+  for (const key of ["radix", "knit"]) {
+    const sample = costs[key];
+    const covered = key === "radix";
+    assert.equal(sample.status, covered ? "covered" : "no-match");
+    assert.deepEqual(sample.overlap, covered ? ["test/scenarios.test.ts"] : []);
+    assert.equal(sample.head, covered ? control.base : natural[0].head);
+    assert.equal(sample.pairs.length, covered ? 8 : 6);
+    function median(field: "before" | "after") {
+      const ms: number[] = sample.pairs.map((row: Record<string, number>) => row[field]);
+      assert(ms.every(t => Number.isSafeInteger(t) && t > 0));
+      ms.sort((a, b) => a - b);
+      return (ms[ms.length / 2 - 1] + ms[ms.length / 2]) / 2;
+    }
+    console.log({ readerPlanning: key, beforeMs: median("before"), afterMs: median("after") });
+  }
+  assert.equal(control.repo, "h3js/rou3");
+  assert.match(control.head, sha);
+  assert.match(control.base, sha);
+  const outcome = classify(control.trial);
+  assert.equal(outcome.verdict, "missed");
+  assert.deepEqual(outcome.omitted, ["test/find-all.test.ts"]);
+  assert.deepEqual(control.remaining, outcome.omitted);
+  assert.equal(control.evidence[0].file, "test/.snapshot/compiled-all.mjs");
+  assert.equal(control.evidence[0].kind, "snapshot");
+  assert.equal(classify({...control.trial, selected: control.run}).verdict, "detected");
+  assert.deepEqual(control.run.failure_evidence, control.trial.full.failure_evidence);
+}
