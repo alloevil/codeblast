@@ -34,12 +34,23 @@ Only --run executes tests. By default it uses a fresh checkout sharing installed
 Use trusted repositories and a disposable environment. Keep generated files and reports outside a reused checkout.
 0 = plan, no matches or passed. 1 = test failure. 2 = incomplete or invalid.`;
 
-function requireCleanHead(repo: string, head: string) {
+function requireCleanHead(repo: string, head: string, project: string, tracked: ReadonlyMap<string, string>) {
   // Status alone hides skipped paths and files marked assume-unchanged.
   if (revision(repo, "HEAD") !== head ||
       gitText(repo, "status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none") ||
       /(?:^|\0)[Sa-z] /.test(gitText(repo, "ls-files", "-v", "-z")))
     throw Error("--reuse-checkout requires a clean, complete checkout at the report SHA");
+  // A generated config can shadow the committed runner settings while
+  // status stays clean. Check names in the launch directory without loading config code.
+  for (const stem of ["vitest.config", "vite.config"]) {
+    for (const ext of ["ts", "mts", "cts", "js", "mjs", "cjs"]) {
+      const file = path.posix.join(project, stem + "." + ext);
+      const entry = fs.lstatSync(path.join(repo, file), { throwIfNoEntry: false });
+      if (entry && (!entry.isFile() || !tracked.has(file)))
+        throw Error("--reuse-checkout requires a tracked regular runner config: " + file +
+          ". Use a fresh checkout or omit --reuse-checkout.");
+    }
+  }
 }
 
 function listPaths(file: string, root: string, repo: string, head: string, index: ReturnType<typeof selectionIndex>) {
@@ -251,11 +262,11 @@ async function main() {
     ? { ...scans, ...directoryContribution(scans.evidence, remaining, otherReaders) }
     : undefined;
   const reuseCheckout = v["reuse-checkout"];
-  if (reuseCheckout) requireCleanHead(repo, head);
+  if (reuseCheckout) requireCleanHead(repo, head, project, index.files(head));
   const run = v.run && remaining.length
     ? await execute(repo, head, project, remaining, timeout, { supplement: true, reuseCheckout, vitestProject })
     : undefined;
-  if (reuseCheckout && run) requireCleanHead(repo, head);
+  if (reuseCheckout && run) requireCleanHead(repo, head, project, index.files(head));
   const incomplete = Boolean(v.run && (plan.manual.length || run?.missing_or_inactive.length));
   const code = incomplete ? 2 : selected?.exit || run?.exit || 0;
   const status = incomplete
