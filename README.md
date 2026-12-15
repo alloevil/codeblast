@@ -146,9 +146,13 @@ A TypeScript test can read a Python enum or a Markdown contract without importin
 codeblast supplement . --base origin/main --project frontend
 ```
 
+With `supplement --run --with-changed --json`, a file can appear in both `selected.active` and `selected.partial` when only some assertions ran. Codeblast requests eligible partial readers again. Check `run.skipped` for persistent skips.
+
 For a named Vitest job, use `codeblast supplement . --base origin/main --project frontend --vitest-project runtime --run --with-changed` on trusted code. The directory and [Vitest project name](docs/audit-selection.md#named-vitest-projects) are separate. Check `vitest_project` in JSON output.
 
 Omit `--project frontend` for a root suite. To compare an existing Vitest file list, add `--compare-list list.json`. To run changed tests and then missing readers on trusted code, use `--run --with-changed`. To infer possible directory readers and literal Vite or Node globs, try [--auto-dirs](docs/audit-selection.md#discover-directory-readers). For precise coverage add [explicit directory rules](docs/audit-selection.md#directory-rules) with `--rules rules.json`. Use `repoRoots` for shared directories or `repoFiles` for specific repository-relative paths such as a root manifest. Keep normal CI enabled.
+
+A reviewed [directory rule](docs/audit-selection.md#directory-rules) can also target a Vitest suite such as `__tests__/records.js` without a test suffix. Confirm that the project includes that path and check the active files after running.
 
 To see which changed files drive extra work after report reuse, run
 `codeblast supplement . --base origin/main --auto-dirs --compare-report vitest.json --report-head "$(git rev-parse HEAD)" --json`
@@ -165,8 +169,10 @@ On GitHub Actions, [reuse a report in the same job](actions/vitest/README.md#sam
 If a trusted Vitest job has already passed, reuse its [JSON report](docs/audit-selection.md#compare-a-completed-run) and the full commit ID recorded by that job. Repeat `--compare-report` for disjoint file shards of that same job. The default is a plan. Add `--run` to submit only missing readers to Vitest. Inspect `report.artifacts` for input digests. A fully covered selection returns `covered` with `executed: false` in run mode.
 
 ```sh
-codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --json
+codeblast supplement . --base origin/main --compare-report "$result" --report-head "$tested_sha" --report-exit "$vitest_exit" --json
 ```
+
+Record `vitest_exit` from the producer process. Vitest can report passing assertions while exiting unsuccessfully due to an unhandled error. Supply `--report-exit` for every report to check the recorded outcomes. The receipt lists these declarations in `report.producer_exits`. Without them, verify producer success separately before importing JSON.
 
 When a supplement fails, inspect `run.failure_evidence` in the JSON receipt. A file with `failed_tests: 0` failed without a failed test entry. Check fixture generation, imports and hooks before counting a detection. [How audits compare failures](docs/audit-selection.md#interpret-the-report)
 
@@ -207,7 +213,8 @@ With `--compare-list`, tracked sibling files within the repository appear in `li
 <details><summary>Inspect selection and replay trusted tests</summary>
 
 * `codeblast inspect-ci . --html selection.html` shows workflow steps, static directory boundaries and other checks.
-* `codeblast audit-selection . --base origin/main --timing --json` compares changed-test time with both head runs. Add `--overhead-ms "$EXTRA_MS"` for measured extra costs. Negative [headroom](docs/audit-selection.md#measure-selection-headroom) means slower.
+* `codeblast audit-selection . --base origin/main --vitest-project runtime --json` limits every phase to the [named Vitest project](docs/audit-selection.md#audit-a-named-vitest-project). Check `vitest_project` before comparing results.
+* `codeblast audit-selection . --base origin/main --timing --json` compares changed-test time with both head runs. Add `--overhead-ms "$EXTRA_MS"` for measured extra costs. Read `timing_ms.comparison.outcome` and `overhead_limit_exclusive` for the [break-even point](docs/audit-selection.md#measure-selection-headroom). Keep existing checks.
 * `codeblast audit-selection . --base origin/main --test src/parser.test.ts --json` audits a specific file when package checks require a separate build. Repeat `--test` for each file. The result applies only to `test_scope`.
 * `codeblast audit-selection --discover --plan` finds candidate assets. Remove `--plan` only on trusted, disposable checkouts. Use `--demo --case runtime-file` for a self-contained example with a local Vitest.
 * `check-change --json` lists `affected_test_file_paths` and `file_read_evidence`. Widen verification for `unindexed_paths`.

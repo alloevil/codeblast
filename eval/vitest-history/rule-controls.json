@@ -1,0 +1,284 @@
+{
+  "main": "040dbbf333b0f1b4379bc22d048a7e2afc3ebff0",
+  "panels": [
+    {
+      "url": "https://github.com/alloevil/codeblast/actions/runs/49198976826",
+      "workflow_s": 31,
+      "samples": {
+        "mdc": {
+          "repeat": [
+            23,
+            25,
+            2
+          ],
+          "full": [
+            12,
+            14,
+            1
+          ],
+          "reuse": [
+            28,
+            30,
+            1
+          ]
+        },
+        "alerts": {
+          "reuse": [
+            12,
+            14,
+            1
+          ],
+          "full": [
+            12,
+            14,
+            1
+          ],
+          "repeat": [
+            15,
+            17,
+            2
+          ]
+        },
+        "hookable": {
+          "repeat": [
+            23,
+            25,
+            2
+          ],
+          "full": [
+            18,
+            20,
+            0
+          ],
+          "reuse": [
+            12,
+            14,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "url": "https://github.com/alloevil/codeblast/actions/runs/49129293277",
+      "workflow_s": 21,
+      "samples": {
+        "mdc": {
+          "full": [
+            13,
+            15,
+            1
+          ],
+          "repeat": [
+            15,
+            18,
+            2
+          ],
+          "reuse": [
+            15,
+            18,
+            1
+          ]
+        },
+        "alerts": {
+          "full": [
+            18,
+            21,
+            0
+          ],
+          "reuse": [
+            15,
+            18,
+            1
+          ],
+          "repeat": [
+            16,
+            19,
+            2
+          ]
+        }
+      }
+    }
+  ],
+  "artifacts": [
+    {
+      "url": "https://github.com/alloevil/codeblast/actions/runs/49310846709",
+      "wall": 53,
+      "producer_end": 17,
+      "gap": 2,
+      "setup": 13,
+      "consume": 2,
+      "tail": 19
+    },
+    {
+      "url": "https://github.com/alloevil/codeblast/actions/runs/49298448851",
+      "wall": 57,
+      "producer_end": 14,
+      "gap": 3,
+      "setup": 15,
+      "consume": 3,
+      "tail": 22
+    },
+    {
+      "url": "https://github.com/alloevil/codeblast/actions/runs/49287630392",
+      "wall": 60,
+      "producer_end": 12,
+      "gap": 1,
+      "setup": 23,
+      "consume": 3,
+      "tail": 21
+    },
+    {
+      "url": "https://github.com/alloevil/codeblast/actions/runs/49277058316",
+      "wall": 53,
+      "producer_end": 25,
+      "gap": 2,
+      "setup": 4,
+      "consume": 2,
+      "tail": 20
+    },
+    {
+      "url": "https://github.com/alloevil/codeblast/actions/runs/49275817905",
+      "wall": 56,
+      "producer_end": 17,
+      "gap": 3,
+      "setup": 5,
+      "consume": 4,
+      "tail": 27
+    }
+  ],
+  "blocked": [
+    {
+      "repo": "tinypool",
+      "base": "a067b09853620fcc6ea1202744de1cb3dd338196",
+      "head": "dd30ced739d5eb56fcd83e31daedbd22e93a409a",
+      "scope": [
+        "test/simple.test.ts"
+      ],
+      "version": "4.1.11",
+      "before": "baseline: no active tests in scoped file test/simple.test.ts",
+      "after": "baseline: scoped file failed before any active test in test/simple.test.ts. module resolution failed, check installed dependencies, aliases and build outputs in the fresh checkout"
+    },
+    {
+      "repo": "tinyrainbow",
+      "base": "d97eab59abcb1431e4e5c3f6e22bf8d9fa42630e",
+      "head": "fdbd8cc97b96530f6e46dcf5344aca35928bdb82",
+      "scope": [
+        "tests/main.spec.ts"
+      ],
+      "version": "5.1.2",
+      "before": "baseline: no active tests in scoped file tests/main.spec.ts",
+      "after": "baseline: scoped file failed before any active test in tests/main.spec.ts. module resolution failed, check installed dependencies, aliases and build outputs in the fresh checkout"
+    }
+  ],
+  "natural": {
+    "head": "254e7b1b1a18a839c28b4f75452a0516e4a33890",
+    "base": "6b8034c420c5885e5ecc745c34ca07247b38dde9",
+    "runs": {
+      "baseline": {
+        "ms": 854,
+        "files": [
+          "src/test/env_test.ts",
+          "src/test/stream_test.ts"
+        ],
+        "passed": 16,
+        "digest": "e02b854c34fab674cf27c0a4dd8d47f785272c840d6d054ef64f219ad8c7dbd3"
+      },
+      "selected": {
+        "ms": 734,
+        "files": [
+          "src/test/stream_test.ts"
+        ],
+        "passed": 7,
+        "digest": "8879ca5bcb1510a8ac4ea32b28f9ffa43a88a44f33952ad8cb1ccb768823d3ca"
+      },
+      "full": {
+        "ms": 670,
+        "files": [
+          "src/test/env_test.ts",
+          "src/test/stream_test.ts"
+        ],
+        "passed": 17,
+        "digest": "01a5aded42e85dafec3be97cf7c6caee61a9dc35d342859dd9eecb858909f64b"
+      },
+      "repeat": {
+        "ms": 800,
+        "files": [
+          "src/test/env_test.ts",
+          "src/test/stream_test.ts"
+        ],
+        "passed": 17,
+        "digest": "01a5aded42e85dafec3be97cf7c6caee61a9dc35d342859dd9eecb858909f64b"
+      },
+      "restored": {
+        "ms": 583,
+        "files": [
+          "src/test/env_test.ts",
+          "src/test/stream_test.ts"
+        ],
+        "passed": 16,
+        "digest": "e02b854c34fab674cf27c0a4dd8d47f785272c840d6d054ef64f219ad8c7dbd3"
+      }
+    },
+    "cost_ms": [
+      {
+        "direct": 582,
+        "producer": 579,
+        "repeat": 1094,
+        "reuse": 1136
+      },
+      {
+        "producer": 656,
+        "reuse": 1115,
+        "repeat": 1100,
+        "direct": 636
+      },
+      {
+        "direct": 615,
+        "producer": 762,
+        "repeat": 1028,
+        "reuse": 1014
+      },
+      {
+        "producer": 604,
+        "reuse": 1131,
+        "repeat": 1023,
+        "direct": 547
+      }
+    ],
+    "concurrent_cost_ms": [
+      {
+        "direct": 682,
+        "producer": 1067,
+        "repeat": 1477,
+        "reuse": 1341
+      },
+      {
+        "producer": 1058,
+        "reuse": 1213,
+        "repeat": 1301,
+        "direct": 779
+      },
+      {
+        "direct": 604,
+        "producer": 580,
+        "repeat": 1124,
+        "reuse": 1256
+      },
+      {
+        "producer": 975,
+        "reuse": 1213,
+        "repeat": 1160,
+        "direct": 809
+      }
+    ]
+  },
+  "mutation": {
+    "digest": "b690a6ff3911b8544e1a6ab156931f6081c6c166816f9f674992e6ace233ce61",
+    "omitted": [
+      "src/test/env_test.ts"
+    ],
+    "caught": [
+      "src/test/env_test.ts"
+    ]
+  }
+}

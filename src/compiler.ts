@@ -18,3 +18,10 @@ export function mayEscapeAscii(code: string): boolean {
   }
   return false;
 }
+
+export function isImportMetaDirname(node: import("typescript").Expression): boolean {
+  const ts = compiler();
+  return ts.isPropertyAccessExpression(node) && !node.questionDotToken && node.name.text === "dirname" &&
+    ts.isMetaProperty(node.expression) && node.expression.keywordToken === ts.SyntaxKind.ImportKeyword &&
+    node.expression.name.text === "meta";
+}

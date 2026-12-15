@@ -60,3 +60,45 @@ test("exact inputs are always included while directory filters still apply", () 
   expect(() => plan({ repoFiles: ["package.json"], extensions: [".ts"] })).toThrow();
   expect(() => plan({ repoFiles: ["package.json"], excludeNameContains: ["foo"] })).toThrow();
 });
+
+test("explicit rules can target tracked Vitest _test files without relaxing path checks", () => {
+  const match = (test: string, trackedTest = test, code = 'import { test } from "vitest";') => directoryMatches(
+    JSON.stringify([{ test, repoFiles: ["data.txt"] }]), "pkg", ["data.txt"],
+    new Map([["pkg/" + trackedTest, "oid"]]),
+    ids => {
+      expect(ids).toEqual(["oid"]);
+      return [code];
+    },
+  ).matches;
+  for (const test of ["src/test/stream_test.ts", "unit_test.mjs", "view_test.tsx"])
+    expect(match(test)).toEqual([{ rule: 1, test: "pkg/" + test, files: ["data.txt"] }]);
+  for (const test of ["streamtest.ts", "stream_test.ts.bak", "stream_test.py", "../stream_test.ts",
+    "node_modules/x_test.ts", "-x_test.js", "**/x_test.js"])
+    expect(() => match(test)).toThrow();
+  const file = "unit_test.ts";
+  for (const code of ['// import {test} from "vitest"', 'import type {it} from "vitest"',
+                      'import {test} from "vitest"; import "node:test";', 'import {test} from "./helper"'])
+    expect(() => match(file, file, code)).toThrow("named test or it import");
+  expect(match(file, file, 'import { it as check } from "vitest";')).toHaveLength(1);
+  expect(() => match("missing_test.ts", "other_test.ts")).toThrow("not tracked");
+});
+
+test("custom Vitest imports after helpers respect parser boundaries and competing runners", () => {
+  const target = "src/colors_test.ts";
+  const check = (code: string) => directoryMatches(
+    JSON.stringify([{test: target, repoFiles: ["colors.json"]}]), ".", ["colors.json"],
+    new Map([[target, "oid"]]), () => [code],
+  ).matches;
+  const prefix = "/** license */\nimport helper from './helper'\nimport { red, blue } from './colors';\n";
+  const suite = "import { describe, test } from 'vitest';";
+  for (const valid of [prefix + suite, prefix + 'import { it } from "vitest"\n',
+    prefix + "import {it as run} from 'vitest';", prefix + suite + " // node:test",
+    prefix + suite + " const path = '\\\\';"])
+    expect(check(valid)).toHaveLength(1);
+  for (const invalid of [prefix + "/* " + suite + " */", prefix + "const example = \x60" + suite + "\x60;",
+    "/*/ " + suite, prefix + "import { type test } from 'vitest';",
+    prefix + suite + "import 'node:test';", prefix + suite + "import 'bun:\\x74est';",
+    prefix + suite + "import '@playwright/\\u0074est';", prefix + suite + "import '@jest/globals';",
+    "import 'bun:test';" + prefix + suite])
+    expect(() => check(invalid)).toThrow("named test or it import");
+});

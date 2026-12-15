@@ -1,3 +1,4 @@
+import { namedProject, checkProjectLabels } from "./vitest-project.ts";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -5,13 +6,13 @@ import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import { spawnSync, runTimed } from "./proc";
 import { cases, demoFiles } from "./audit-cases";
-import { auditTiming, type RunnerTimes, emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
+import { auditTiming, type RunnerTimes, emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome, type Inventories } from "./audit-result";
 import { discover, type Candidate } from "./audit-discover";
 import { changedPaths } from "./change-tests";
 import { trackedFiles } from "./git-tree";
 import { checkoutReplay } from "./replay-checkout";
 
-const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD] [--test <file> ...]
+const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD] [--vitest-project NAME] [--test <file> ...]
 codeblast audit-selection [repo] --probe <file> [--from <old-ref>] [--base HEAD]
 codeblast audit-selection [repo] --demo [--case <name>]
 codeblast audit-selection [repo] --discover [--plan] [--limit 3] [--base HEAD]
@@ -21,9 +22,10 @@ Run the project's installed Vitest --changed and compare it with repeated full r
 --demo runs built-in cases using an installed Vitest. Cases: ${Object.keys(cases).join(", ")}
 --discover           probe literal file reads and Vitest file snapshots in tracked tests
 --plan               with --discover, list candidates without installing dependencies or running tests
+--vitest-project NAME  run every commit audit phase in one named Vitest project
 --test <file>        restrict commit audits to tracked test files (repeat per file)
 --selection <json>   also compare a file list or check-change JSON with observed failures
---timing             show commit audit wall and runner headroom against both head controls
+--timing             show commit audit wall, headroom and break-even against both head controls
 --overhead-ms <ms>   subtract measured extra pipeline cost from headroom (requires --timing)
 --timeout <seconds>  each Vitest invocation (default 120)
 --json               emit one machine-readable report
@@ -118,6 +120,7 @@ async function main() {
       from: { type: "string" },
       runner: { type: "string", default: "vitest" },
       strategy: { type: "string", default: "changed" },
+      "vitest-project": { type: "string", multiple: true },
       test: { type: "string", multiple: true },
       selection: { type: "string" },
       demo: { type: "boolean" },
@@ -133,11 +136,12 @@ async function main() {
     console.log(usage);
     return;
   }
+  const vitestProject = namedProject(v["vitest-project"]);
   const limit = Number(v.limit ?? 3);
   if (!Number.isInteger(limit) || limit < 1 || limit > 30 || (!v.discover && v.limit !== undefined))
     throw new Error("--limit requires --discover and a number in 1..30");
   if (
-    ((v.test || v.timing) && (v.demo || v.discover || v.probe !== undefined || !v.base)) ||
+    ((v.test || v.timing || vitestProject) && (v.demo || v.discover || v.probe !== undefined || !v.base)) ||
     (v.plan && !v.discover) ||
     positionals.length > 1 ||
     v.runner !== "vitest" ||
@@ -271,6 +275,9 @@ async function main() {
     const results: Result[] = [];
     for (const scenario of scenarios) {
       const runs: Partial<Trial> = {};
+      const inventories: Inventories = {
+        baseline: new Map(), selected: new Map(), full: new Map(), repeat: new Map(), restored: new Map(),
+      };
       const started = performance.now();
       const runner = {} as RunnerTimes;
       let phase = "setup";
@@ -292,7 +299,9 @@ async function main() {
             "Bun" in globalThis ? "node" : process.execPath,
             vitest,
             "run",
-            ...(testScope ? [...testScope.map(file => "./" + file), "--bail=0"] : []),
+            ...(vitestProject ? ["--project", vitestProject] : []),
+            ...(testScope ?? []).map(file => "./" + file),
+            ...(testScope || vitestProject ? ["--bail=0"] : []),
             ...(step === "selected" ? ["--changed", base] : []),
             "--reporter=json",
             "--outputFile=" + report,
@@ -304,15 +313,23 @@ async function main() {
             runs[step] = emptySelection(version, step, exit, emptyNotice);
           } else {
             if (fs.statSync(report).size > 64 * 1024 * 1024) throw new Error("Vitest report exceeds 64 MiB");
+            const data = JSON.parse(fs.readFileSync(report, "utf8"));
+            checkProjectLabels(data, vitestProject);
             runs[step] = parseReport(
-              JSON.parse(fs.readFileSync(report, "utf8")), cwd, exit,
+              data, cwd, exit,
               testScope && { files: new Set(testScope), selected: step === "selected" },
+              inventories[step],
             );
             fs.unlinkSync(report);
           }
           fs.rmSync(cwd, { recursive: true, force: true });
-          if (step === "baseline" && (exit || !runs.baseline?.passed))
+          if (step === "baseline" && (exit || !runs.baseline?.passed)) {
+            const suite = runs.baseline?.failure_evidence?.find(row => !row.failed_tests);
+            if (suite)
+              throw new Error("file failed without a failed assertion in " + suite.file +
+                ". Check imports, build outputs, setup and teardown in the fresh checkout");
             throw new Error("baseline must pass with active tests");
+          }
         }
         const trial = runs as Trial;
         const result: Result = {
@@ -320,9 +337,9 @@ async function main() {
           reference: scenario.reference,
           files: scenario.files,
           runs,
-          ...classify(trial),
+          ...classify(trial, inventories),
         };
-        if (testScope && result.verdict === "no-failure") result.reason = "no failure observed in requested scope";
+        if ((testScope || vitestProject) && result.verdict === "no-failure") result.reason = "no failure observed in requested scope";
         if (proposed && result.verdict !== "inconclusive") {
           const known = new Set(trial.full.files);
           if (proposed.some((f) => !known.has(f)))
@@ -371,6 +388,7 @@ async function main() {
           .update(fs.readFileSync(path.join(origin, lock)))
           .digest("hex"),
       },
+      vitest_project: vitestProject,
       test_scope: testScope,
       installed_npm_lock_sha256: dependencies,
       planned: scenarios.length,
@@ -381,6 +399,7 @@ async function main() {
     if (v.json) console.log(JSON.stringify(report));
     else {
       console.log("Vitest " + version + " / --changed / " + report.mode);
+      if (vitestProject) console.log("Scoped Vitest project: " + vitestProject);
       if (testScope) console.log("Scoped audit only: " + testScope.join(", "));
       for (const r of results) {
         console.log(r.verdict.padEnd(13) + " " + r.name + "  " + r.files.join(", "));
@@ -393,15 +412,21 @@ async function main() {
               r.runs.selected.files.length +
               "/" +
               r.runs.full.files.length +
-              (testScope ? " files, scoped run failed in " : " files, full run failed in ") +
+              (testScope || vitestProject ? " files, scoped run failed in " : " files, full run failed in ") +
               r.runs.full.failed.length,
           );
         if (r.timing_ms) {
           const { runner, audit, headroom } = r.timing_ms;
           console.log(`  trial ${audit} ms, selected ${runner.selected} ms, head controls ${runner.full} and ${runner.repeat} ms`);
-          if (headroom) {
+          const { comparison } = r.timing_ms;
+          if (headroom && comparison) {
             const basis = overhead === undefined ? "before extra costs" : `after ${overhead} ms supplied overhead`;
             console.log(`  headroom ${headroom.min} to ${headroom.max} ms (${basis}). Negative means slower.`);
+            const limit = comparison.overhead_limit_exclusive;
+            const budget = limit > 0
+              ? `total extra cost must be below ${limit} ms to beat both controls`
+              : "no non-negative extra cost can beat both controls";
+            console.log(`  ${comparison.outcome}: ${budget}. Keep existing checks.`);
           } else console.log("  no headroom estimate: need active selected tests and a clean trial.");
         }
         if (r.runs.baseline?.failed.length)

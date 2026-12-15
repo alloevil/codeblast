@@ -1,0 +1,289 @@
+{
+  "repository": "standard-schema/standard-schema",
+  "scope": "packages/utils",
+  "node": "24.24.0",
+  "vitest": "5.1.2",
+  "files": [
+    "src/SchemaError/SchemaError.test.ts",
+    "src/getDotPath/getDotPath.test.ts"
+  ],
+  "history": [
+    {
+      "case": "v1",
+      "verdict": "no-failure",
+      "omitted": [],
+      "selected": [
+        "src/SchemaError/SchemaError.test.ts",
+        "src/getDotPath/getDotPath.test.ts"
+      ],
+      "entries": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "control_ms": [
+        1305,
+        766,
+        711,
+        645,
+        603
+      ],
+      "audit_ms": 3551,
+      "full_sha256": "7e14182c670fe703d76c2231ba5a078f6951605e00e825d66b4232e4c01174d3",
+      "base": "ba94e9f6ba7e9845eb038011ee1dc5d939b4d63e",
+      "head": "a9d5e3522259f70938a5b0c125a19d671c975fd9",
+      "base_tree": "961bfaf718c428d8e73dad0c162146471feecb61",
+      "head_tree": "2c799c2e9e44438bd68985c0b4390ff318d77553"
+    },
+    {
+      "case": "v3",
+      "verdict": "no-failure",
+      "omitted": [],
+      "selected": [
+        "src/SchemaError/SchemaError.test.ts",
+        "src/getDotPath/getDotPath.test.ts"
+      ],
+      "entries": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "control_ms": [
+        683,
+        993,
+        1000,
+        696,
+        589
+      ],
+      "audit_ms": 3774,
+      "full_sha256": "7e14182c670fe703d76c2231ba5a078f6951605e00e825d66b4232e4c01174d3",
+      "base": "51501d9fecf0db07eba2174e644f1d01ae7cb897",
+      "head": "81eae46a7d249cb0ecd7f51c5ee51f63c2e86e5b",
+      "base_tree": "37f14ccd2ed93fe4c8fa18cc3cdcd4d98dcc9160",
+      "head_tree": "42d22956d1fdf6cd9ea6265d1fab70caf28caa19"
+    },
+    {
+      "case": "v5",
+      "verdict": "no-failure",
+      "omitted": [],
+      "selected": [
+        "src/getDotPath/getDotPath.test.ts"
+      ],
+      "entries": [
+        5,
+        5,
+        6,
+        6,
+        5
+      ],
+      "control_ms": [
+        671,
+        685,
+        605,
+        747,
+        639
+      ],
+      "audit_ms": 3917,
+      "full_sha256": "7e14182c670fe703d76c2231ba5a078f6951605e00e825d66b4232e4c01174d3",
+      "base": "1e86d3f0daf90983d9d6309c7da7b810cf359345",
+      "head": "f9a04f743996c00aebab7372f7876081bb3f05f9",
+      "base_tree": "4ee58f88c93ce225d098df99bd32a2e1621360c2",
+      "head_tree": "a998288c19ea2430a5c49459d9d8b9682eb7ec5b"
+    }
+  ],
+  "controlled": [
+    {
+      "case": "rollback",
+      "verdict": "detected",
+      "omitted": [],
+      "selected": [
+        "src/getDotPath/getDotPath.test.ts"
+      ],
+      "entries": [
+        6,
+        5,
+        6,
+        6,
+        6
+      ],
+      "control_ms": [
+        638,
+        601,
+        581,
+        685,
+        855
+      ],
+      "audit_ms": 3259,
+      "full_sha256": "9be2bbe2c8411777594d8b4e45a0baa0c364c7ed64bd52833897940c3f59c602",
+      "previous": "detected",
+      "selected_sha256": "2ac614c56783ec46f4a769d7c32a42b51043a0cff21b3ddc061bbb23ad791fc9"
+    },
+    {
+      "case": "miss",
+      "verdict": "missed",
+      "omitted": [
+        "src/SchemaError/SchemaError.test.ts"
+      ],
+      "selected": [],
+      "entries": [
+        7,
+        0,
+        7,
+        7,
+        7
+      ],
+      "control_ms": [
+        1083,
+        827,
+        821,
+        635,
+        631
+      ],
+      "audit_ms": 3619,
+      "full_sha256": "21871d43aca7f2bcfa87934b1d010ac75055d4cb91e3332eb2407fe783457b64",
+      "previous": "missed",
+      "selected_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "case": "partial",
+      "verdict": "partial",
+      "omitted": [
+        "src/SchemaError/SchemaError.test.ts"
+      ],
+      "selected": [
+        "src/getDotPath/getDotPath.test.ts"
+      ],
+      "entries": [
+        7,
+        5,
+        7,
+        7,
+        7
+      ],
+      "control_ms": [
+        603,
+        802,
+        613,
+        676,
+        575
+      ],
+      "audit_ms": 3432,
+      "full_sha256": "d0113e0f2f913ce6697c823df954d87c6f7ec5d92c39c6a7d3bd2adedb29f111",
+      "previous": "partial",
+      "selected_sha256": "2ac614c56783ec46f4a769d7c32a42b51043a0cff21b3ddc061bbb23ad791fc9"
+    },
+    {
+      "case": "drift",
+      "verdict": "inconclusive",
+      "omitted": [],
+      "selected": [
+        "src/getDotPath/getDotPath.test.ts"
+      ],
+      "entries": [
+        6,
+        5,
+        6,
+        6,
+        6
+      ],
+      "control_ms": [
+        668,
+        670,
+        894,
+        988,
+        1371
+      ],
+      "audit_ms": 3481,
+      "full_sha256": "7e14182c670fe703d76c2231ba5a078f6951605e00e825d66b4232e4c01174d3",
+      "previous": "no-failure",
+      "selected_sha256": "5f6f95b8fccac006920d6aa3adfbd1d8a36760ddd242f94c2eaddbba50bc5a5a"
+    }
+  ],
+  "rules": [
+    {
+      "test": "src/getDotPath/getDotPath.test.ts",
+      "repoFiles": [
+        "src/getDotPath/getDotPath.ts"
+      ]
+    },
+    {
+      "test": "src/SchemaError/SchemaError.test.ts",
+      "repoFiles": [
+        "src/getDotPath/getDotPath.ts",
+        "contract.txt"
+      ]
+    }
+  ],
+  "pairs_ms": [
+    {
+      "producer": 852,
+      "direct": 809,
+      "repeat": 4651,
+      "copy_us": 238,
+      "reuse": 1280,
+      "reuse_analysis": 73,
+      "reuse_supplement": 1082,
+      "repeat_analysis": 75,
+      "repeat_supplement": 2085
+    },
+    {
+      "producer": 698,
+      "copy_us": 150,
+      "reuse": 836,
+      "repeat": 1645,
+      "direct": 724,
+      "reuse_analysis": 35,
+      "reuse_supplement": 686,
+      "repeat_analysis": 37,
+      "repeat_supplement": 687
+    },
+    {
+      "producer": 716,
+      "direct": 592,
+      "repeat": 1838,
+      "copy_us": 148,
+      "reuse": 860,
+      "reuse_analysis": 36,
+      "reuse_supplement": 714,
+      "repeat_analysis": 41,
+      "repeat_supplement": 712
+    },
+    {
+      "producer": 899,
+      "copy_us": 129,
+      "reuse": 770,
+      "repeat": 1637,
+      "direct": 646,
+      "reuse_analysis": 33,
+      "reuse_supplement": 636,
+      "repeat_analysis": 34,
+      "repeat_supplement": 674
+    },
+    {
+      "producer": 888,
+      "direct": 630,
+      "repeat": 1650,
+      "copy_us": 119,
+      "reuse": 898,
+      "reuse_analysis": 34,
+      "reuse_supplement": 766,
+      "repeat_analysis": 48,
+      "repeat_supplement": 807
+    },
+    {
+      "producer": 585,
+      "copy_us": 134,
+      "reuse": 1041,
+      "repeat": 1654,
+      "direct": 613,
+      "reuse_analysis": 49,
+      "reuse_supplement": 748,
+      "repeat_analysis": 29,
+      "repeat_supplement": 812
+    }
+  ]
+}

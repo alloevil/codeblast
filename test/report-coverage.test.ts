@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readReports, reportCoverage } from "../src/report-coverage";
+import { fullyPassed, producerExits, readReports, reportCoverage } from "../src/report-coverage";
 import fs from "node:fs";
 import os from "node:os";
 import { createHash } from "node:crypto";
@@ -10,6 +10,15 @@ const tracked = new Map(["ui/ok.ts", "ui/mixed.ts", "ui/empty.ts", "lib/other.ts
 function row(name: string, ...states: string[]) {
   return { name, status: "passed", assertionResults: states.map(status => ({status, fullName: name})) };
 }
+test("live and imported reuse require a nonempty, entirely passed file", () => {
+  expect(fullyPassed(row("test.ts", "passed"))).toBe(true);
+  expect(fullyPassed(row("test.ts"))).toBe(false);
+  for (const status of ["pending", "skipped", "todo", "disabled", "failed"]) {
+    expect(fullyPassed(row("test.ts", "passed", status))).toBe(false);
+    expect(fullyPassed({ ...row("test.ts", "passed"), status })).toBe(false);
+  }
+});
+
 const report = {
   success: true, numTotalTests: 4, numPassedTests: 3, numFailedTests: 0,
   testResults: [row(path.join(root,"ui","ok.ts"),"passed"), row("mixed.ts","passed","pending"),
@@ -73,4 +82,19 @@ test("named project reuse rejects conflicting labels even on inactive files", ()
   expect([...scoped(undefined).paths]).toEqual(["ok.ts"]);
   for (const label of ["types", "Runtime", "", null])
     expect(() => scoped(label)).toThrow("different named project");
+});
+
+test("declared producer outcomes must be complete, literal and successful", () => {
+  const files = ["a", "b"];
+  expect(producerExits(files)).toBeUndefined();
+  expect(producerExits(files, ["0", "0"])).toEqual([0, 0]);
+  expect(() => producerExits(undefined, ["0"])).toThrow();
+  for (const exits of [[], ["0"], ["0", "0", "0"]])
+    expect(() => producerExits(files, exits)).toThrow("one --report-exit");
+  for (const value of ["1", "127", "137", "00", "", " ", "0.0", "+0", "0x0", "success"])
+    expect(() => producerExits(files, ["0", value])).toThrow(/exit 0.*report 2/);
+});
+
+test("a failed external report cannot imply an observed process exit", () => {
+  expect(() => coverage({ ...report, success: false })).toThrow("Expected a successful Vitest JSON report");
 });

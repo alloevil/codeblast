@@ -747,7 +747,7 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
   type Pair = { direct: number; producer: number; repeat: number; reuse: number };
   const panel: { repo: string; cases: Array<{
     base: string; head: string; runs: Trial; independent_sha256: string;
-    timing_ms: ReturnType<typeof auditTiming>; wall: number;
+    timing_ms: Omit<ReturnType<typeof auditTiming>, "comparison">; wall: number;
     costs_ms: Pair[]; independent_ms: Record<string, number>;
   }> } = data("timing-budget.json");
   assert.equal(panel.repo, "unjs/std-env");
@@ -769,7 +769,13 @@ console.log({ consumerNatural: natural.length, controlledMiss: 1, localMs: {dire
     const [first, second] = c.costs_ms;
     const { runner, audit, headroom } = c.timing_ms;
     assert.ok(c.wall >= audit && audit >= Math.max(...Object.values(runner)));
-    assert.deepEqual(c.timing_ms, auditTiming(classify(c.runs).verdict, c.runs.selected, runner, audit, first.reuse));
+    // These archived reports predate comparison. Check every original field
+    // and independently derive the expected decision for each losing pair.
+    const replay = auditTiming(classify(c.runs).verdict, c.runs.selected, runner, audit, first.reuse);
+    assert.deepEqual(replay, { ...c.timing_ms, comparison: {
+      overhead_limit_exclusive: c.timing_ms.headroom!.min + first.reuse,
+      outcome: "direct-faster",
+    } });
     assert.ok(headroom && headroom.max < 0);
     totals.corroborated += Number(second.producer + second.reuse > second.direct);
     for (const row of c.costs_ms) {

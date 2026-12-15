@@ -35,6 +35,12 @@ This opt-in applies to commit audits only. Supply literal Git paths with forward
 
 The JSON field `test_scope` lists the sorted, unique paths. In this mode `runs.full` and every verdict refer only to those files. Individual tests may still be skipped by project configuration. Keep the packaging job and normal suite enabled. Omit `--test` for the default project-wide audit.
 
+### Audit a named Vitest project
+
+`codeblast audit-selection . --base origin/main --vitest-project runtime --timing --json` runs the parent, changed selection, both head controls and restored parent with the same Vitest `--project` filter and bail disabled. Use this on trusted checkouts when a single file runs in multiple projects. For commit audits only, supply one simple name and optionally repeat `--test` to restrict the files further. The working directory stays at the repository root.
+
+The JSON field `vitest_project` records the requested name. Vitest can omit project labels in JSON. A conflicting file label or duplicate file makes the audit inconclusive. Keep the runner configuration and dependencies compatible across revisions. Review changes to the named project's definition separately. A clean result applies only to this scope. Keep all other projects and required CI checks enabled.
+
 ### Measure selection headroom
 
 On a trusted commit range, check whether a changed run leaves enough time to pay for reuse. Keep regular CI enabled. Timing adds no test invocations to the audit.
@@ -51,9 +57,23 @@ For a clean trial with active selected tests, subtract the selected runner time 
 
 Without `--overhead-ms`, the range is the remaining budget before extra costs. When supplying overhead, include extra work on the critical path such as artifact transfer, Codeblast startup and any supplementary tests. Exclude the selected producer already measured and shared steps. Do not charge the entire diagnostic audit to a normal job. Compare like scopes, including `--test` boundaries. This compares selection with direct execution. Avoiding a duplicate producer is a different comparison.
 
+When headroom is available, `results[].timing_ms.comparison.overhead_limit_exclusive` is the faster head control minus selected runner time in milliseconds. Total extra cost must be strictly below this signed limit to beat both controls. A nonpositive limit rules out a win against both. The limit stays fixed when you supply overhead. Do not subtract it twice.
+
+`comparison.outcome` is `direct-faster` when both controls cost less, even before supplying overhead if selection already loses. Otherwise omitted overhead gives `overhead-needed`. With explicit overhead (including zero), a strict win against both gives `selection-faster`, and any tie or split gives `mixed-or-tied`. This describes the observed sample only. Keep required checks and the correctness verdict independent of timing.
+
 ## Interpret the report
 
+Live audits compare full test names and statuses within each file, including skipped tests and duplicate titles. Order can vary. The restored run must match the baseline, both full runs must agree, and each selected file must match its full counterpart. A mismatch makes the trial inconclusive and suppresses timing headroom. Tests may change between revisions. Generated titles that vary across runs can prevent a comparison. These checks use the original Vitest reports in memory and cannot be reconstructed from saved summary counts.
+
+When Vitest supplies suite names and the individual test title, the audit
+also compares those parts separately. A group called `api read` and nested
+groups called `api` and `read` can otherwise produce the same full name.
+Reports missing these fields on both sides only allow the less precise
+full-name comparison. Identical titles cannot prove identical test bodies.
+
 For each failed file, `failure_evidence` gives its project-relative `file` and the number of failed Vitest test entries (`failed_tests`). When positive, `digest` hashes the sorted file and full test name identities. Titles and error messages stay out of the receipt. Equal names cannot establish identical causes. A test can also fail outside an expectation.
+
+If a scoped file fails before any active test, inspect the collection hint in `reason`. For module resolution errors, verify installed dependencies, aliases and generated imports in the disposable checkout. A local build can pass while a fresh checkout lacks ignored build outputs. The audit does not automatically run your build. Keep the result inconclusive until you can reproduce both revisions with matching prerequisites. A skipped file without a suite error still reports no active tests.
 
 A file failure with no failed test entries makes the audit inconclusive, even when another file has failed tests. Check imports, setup and teardown. For selected files the failed test identities must agree with the full run. Older archived rows lack this per-file detail. When both reports predate the field, only file membership and, for equal failing sets, the aggregate digest can be compared.
 
@@ -134,7 +154,18 @@ If there are no discoverable assets, replace discovery with a tracked `--probe` 
 codeblast audit-selection . --discover --plan --limit 3 --json
 ```
 
-The plan reads committed Git blobs. It never invokes Vitest. The CLI itself must be installed. Inspect the returned base revision, candidate source paths and lines. A successful plan with no candidates only means discovery had no matches. Direct file reads using literal paths with `new URL(..., import.meta.url)`, `join(__dirname, ...)` and `resolve(__dirname, ...)` are also considered. Both dirname forms accept multiple literal path segments. The scanner also follows simple local const chains built with join or resolve, including process.cwd() rooted at the selected project. Confirm that the suite uses the expected working directory. Dynamic segments, recursive directory traversal and runtime aliases require independent verification. Confirm paths against the job's working directory, filters, shard settings and fallback rules. Some CI jobs explicitly run extra checks that already cover these files.
+For ESM tests, discovery and supplement planning can follow a relative
+`new URL("./fixture.txt", import.meta.url)` stored in a local constant.
+A reader can pass the URL to `readFileSync` or `readFile`, or convert it
+with `fileURLToPath`. A common directory anchor is
+`const here = dirname(fileURLToPath(import.meta.url))` followed by
+`readFileSync(join(here, "fixture.txt"))`. Resolution starts at the test
+file even when the project runs from a different directory. These are
+syntactic hints. Check helper bindings before relying on a match. Computed
+URL segments, encoded paths, query strings and fragments are outside this
+pattern.
+
+The plan reads committed Git blobs. It never invokes Vitest. The CLI itself must be installed. Inspect the returned base revision, candidate source paths and lines. A successful plan with no candidates only means discovery had no matches. Direct file reads using literal paths with `new URL(..., import.meta.url)`, `join(__dirname, ...)` and `resolve(__dirname, ...)` are also considered. For ESM tests, the same join and resolve calls accept `import.meta.dirname` directly or through a local const. The scanner resolves literal segments relative to the test module. Automatic directory discovery also recognizes this root in local directory scans. The scanner also recognizes literal calls to a top-level const arrow such as `const read = p => readFileSync(resolve(process.cwd(), p), "utf8")` with named imports from Node fs and path. Evidence points to the helper call. Confirm the working directory and check dynamic arguments separately. The scanner also follows simple local const chains built with join or resolve, including process.cwd() rooted at the selected project. Confirm that the suite uses the expected working directory. Dynamic segments, recursive directory traversal and runtime aliases require independent verification. Confirm paths against the job's working directory, filters, shard settings and fallback rules. Some CI jobs explicitly run extra checks that already cover these files.
 
 For Vitest `2.1.9`, an empty changed run can exit successfully without writing a JSON report. Only for that exact version and the selected phase, Codeblast recognizes the exact standalone stdout notice `No test files found, exiting with code 0` with successful exit. The run carries `evidence: "vitest-empty-notice"`. Missing reports otherwise remain inconclusive. Verify the runner output independently before reporting an upstream issue.
 
@@ -170,7 +201,7 @@ The default plan reads committed Git blobs only. Every surviving reader of a cha
 * `paths` lists repository-relative readers, `evidence` records asset, source, line, kind and revision. The union also feeds `check-change` via `file_read_evidence` with root working directory. Graph warnings are retained.
 * `eligible` requires a supported test or spec filename with a Vitest import and no recognized competing runner in the current reader. Review `manual` paths independently.
 * The extra Vitest invocation passes `--bail=0` so a failure in one reader does not stop the remaining checks. This can lengthen failing runs. The timeout and failure exit codes still apply. Native changed runs, recording and doctor replays retain the project bail setting.
-* `--run` alone supplements an existing CI job without inspecting that job. It runs all eligible files, possibly duplicating tests. With `--with-changed`, first run the local Vitest changed command against an ancestor and record the files with a passed assertion or a failure. Only `remaining` eligible files are requested next. Runner paths in `selected` and `run` are project-relative. Substring matches can run additional files. This is file-level activity, not assertion coverage.
+* `--run` alone supplements an existing CI job without inspecting that job. It runs all eligible files, possibly duplicating tests. With `--with-changed`, first run the local Vitest changed command against an ancestor and record the files with a passed assertion or a failure. A nonfailing active file with skipped assertions appears in `selected.partial` when present. These project-relative paths do not count toward `overlap`. Eligible partial readers run again even with `--narrow`. A failed file already fails the command and is not retried. Check `run.skipped` for skips that persist. Only `remaining` eligible files are requested next. Runner paths in `selected` and `run` are project-relative. Substring matches can run additional files. This is file-level activity, not assertion coverage.
 * Exit 0 covers plans, empty matches and successful runs. Exit 1 indicates a test failure. Exit 2 takes priority for manual, missing or inactive files during execution, short history, invalid input or runner errors. A prior failure remains a failure even if the extra tests pass. Inspect both runs. Keep required CI jobs enabled.
 * History reads successive first-parent pairs and compares snapshots at the time of each change. Results show potential workload. They do not establish actual misses or developer adoption.
 
@@ -218,6 +249,14 @@ By default, the entire file counts as a dependency. `projections` adds advisory 
 The matcher handles specific syntax only. It recognizes a synchronous Node filesystem UTF-8 read with an immediate scalar JSON property chain, a fixed pair of literal split delimiters selecting a text section, or a restricted class-block regular expression applied to Python source. The class matcher is textual. No repository expressions are evaluated to compute a slice. Changed test sources, ambiguous boundaries, unsupported values, multiple recognized reads and missing blobs keep the file-level candidate. Indirect reads, mocks, lexical shadowing and side effects may escape the analysis. Always validate the broad run first and keep full-suite controls. Narrowing remains experimental and should stay off for required jobs.
 
 ## Directory rules
+
+For a custom Vitest include pattern such as `__tests__/*.js`, a reviewed rule can target a tracked suite without the usual test or spec suffix.
+
+```json
+[{ "test": "__tests__/records.js", "repoFiles": ["fixtures/records.csv"] }]
+```
+
+Codeblast reads the target from the candidate Git tree. It looks for a direct `test` or `it` call with an inline callback, including `.each(...)(...)`. A named Vitest import may use an alias. For globals, keep a single project-local `vitest.config.*` with an object default export or a `defineConfig` object and literal `test.globals: true`. Codeblast does not execute the config during planning. Computed settings, wrappers and competing runners may prevent recognition. A declaration is only static evidence. Confirm the runner actually includes the file. This exception applies to explicit mappings only and leaves manual entries unchanged.
 
 Some checks walk a directory recursively and read files discovered at runtime.
 Pass a reviewed JSON file explicitly. The path to the JSON file is relative to the invoking shell.
@@ -275,7 +314,12 @@ Keep independent controls for inputs the rule does not cover.
 Use literal subdirectories, without glob syntax or trailing slashes. Both filters are optional.
 Extension checks use case-sensitive suffixes and exclusions match substrings of the basename.
 Additions, edits, deletions and either side of a move can match. Use a tracked Vitest test or spec
-at the new revision. Review rules when tests or source folders move. A missing test fails planning.
+at the new revision. Explicit rules also accept names like `src/test/stream_test.ts`
+when your Vitest configuration includes them. For this custom suffix the committed
+file must have a named runtime import of `test` or `it` from `vitest` and no recognized
+competing runner import. This does not change automatic discovery.
+Check that each requested file has active tests before relying on the result.
+Review rules when tests or source folders move. A missing test fails planning.
 A misspelled source folder can silently match nothing because deleted directories are allowed.
 
 The report sets scope to direct-and-declared. It records the rule file hash and the matching rule
@@ -496,8 +540,13 @@ base=$(git merge-base origin/main HEAD)
 tested_sha=$(git rev-parse HEAD)
 result=$(mktemp -d)/vitest.json
 npx vitest run --changed "$base" --reporter=default --reporter=json --outputFile.json="$result"
-codeblast supplement . --base "$base" --auto-dirs --compare-report "$result" --report-head "$tested_sha" --json
+vitest_exit=$?
+codeblast supplement . --base "$base" --auto-dirs --compare-report "$result" --report-head "$tested_sha" --report-exit "$vitest_exit" --json
 ```
+
+Keep `set -e` so a failed producer stops the job. Capture the exit immediately, before any other command. A reporter can write `success: true` even when Vitest exits unsuccessfully after an unhandled rejection or a typecheck error. For a runner status conflict, inspect the original console output. Codeblast keeps the audit inconclusive and does not copy private test output to the diagnostic.
+
+The optional `--report-exit` check requires a literal zero for each input, in report order. A missing entry in a declared set, a malformed status or a failure stops the entire comparison before reading reports or running tests. `report.producer_exits` records the supplied statuses alongside `report.artifacts`. This relies on the caller to pass the actual values. Omitting all statuses preserves compatibility with pipelines that enforce success separately. Do not pass a constant or the status of a later command.
 
 Use a fresh artifact from the same project and checkout. The JSON cannot authenticate its own revision. Codeblast verifies that the supplied SHA equals the resolved head and includes the input digest in `report.sha256`. The caller must establish the artifact's provenance and preserve the runner exit status. Do not reuse failed or stale runs. Absolute paths must resolve inside the same repository. Relative paths are project-relative.
 
@@ -507,7 +556,7 @@ Without `--run`, review the plan with `executed: false`. To supplement a sharded
 
 ```sh
 codeblast supplement . --base "$base" --head "$tested_sha" --auto-dirs \
-  --compare-report "$left" --compare-report "$right" \
+  --compare-report "$left" --report-exit "$left_exit" --compare-report "$right" --report-exit "$right_exit" \
   --report-head "$tested_sha" --report-root "$producer_git_root" --run --json
 ```
 

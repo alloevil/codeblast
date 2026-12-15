@@ -66,7 +66,27 @@ try {
   // Keep compiler probes off the first-parent history exercised below.
   const probeTree = () => git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
     "commit-tree", git("write-tree"), "-m", "compiler probe");
+  function checkDiscoveryCompiler(ref, expected) {
+    command([process.execPath, "--require", probe, bin, "audit-selection", "--base", ref,
+      "--discover", "--plan", "--json"]);
+    assert.equal(fs.readFileSync(trace, "utf8"), String(expected));
+  }
   checkCompiler(probeTree(), false);
+  const mappedRules = path.join(tmp, "mapped.json");
+  fs.writeFileSync(mappedRules, JSON.stringify([{ test: "mapped_test.ts", repoFiles: ["a.ts"] }]));
+  for (const [code, loaded] of [
+    ["import { helper } from './a'; import { test } from 'vitest';", false],
+    ["/** license */\nimport helper from './a'\nimport { it } from 'vitest'\n", false],
+    ["import { test as check } from 'vitest';", true],
+  ]) {
+    save("mapped_test.ts", code);
+    git("add", "mapped_test.ts");
+    const ref = probeTree();
+    command([process.execPath, "--require", probe, bin, "supplement", repo,
+      "--base", ref, "--head", ref, "--rules", mappedRules, "--json"]);
+    assert.equal(fs.readFileSync(trace, "utf8"), String(loaded));
+  }
+  git("rm", "-f", "mapped_test.ts");
   save("b.test.ts", 'import "vitest"; expect(value).toMatchSnapshot()');
   git("add", ".");
   const snapshotOnly = probeTree();
@@ -76,12 +96,14 @@ try {
   // Non-ASCII samples alone cannot spell an escaped directory method.
   save("b.test.ts", 'import { it } from "vitest"; it("\\u2028", () => {})');
   git("add", ".");
+  checkDiscoveryCompiler(probeTree(), false);
   checkCompiler(snapshotOnly, false, probeTree());
   save("b.test.ts", 'import "vitest"; expect(value).toMatchFileSnapshot("./other.txt")');
   git("add", ".");
   checkCompiler(snapshotOnly, false, probeTree());
   save("b.test.ts", 'import "vitest"; expect(value).toMatchFileSnapshot("./fixture.txt")');
   git("add", ".");
+  checkDiscoveryCompiler(probeTree(), true);
   checkCompiler(snapshotOnly, true, probeTree());
   save(
     "b.test.ts",
@@ -120,6 +142,7 @@ try {
   const scoped = audit(0, repo, "--base", base, "--head", head, "--test", "a.test.ts", "--selection", file, "--timing");
   assert.equal(scoped.summary.detected, 1);
   assert.equal(scoped.results[0].timing_ms.headroom, undefined);
+  assert.equal(scoped.results[0].timing_ms.comparison, undefined);
   assert.deepEqual(scoped.test_scope, ["a.test.ts"]);
   for (const run of Object.values(scoped.results[0].runs)) assert.deepEqual(run.files, scoped.test_scope);
   for (const invalid of ["missing.test.ts", "../a.test.ts", "a.test.ts:2", "--help"])
@@ -153,6 +176,33 @@ try {
   assert.deepEqual(Object.keys(runner), ["baseline", "selected", "full", "repeat", "restored"]);
   assert.equal(headroom.min, Math.min(runner.full, runner.repeat) - runner.selected - 50);
   assert.equal(headroom.max, Math.max(runner.full, runner.repeat) - runner.selected - 50);
+  assert.deepEqual(timed.results[0].timing_ms.comparison, {
+    overhead_limit_exclusive: Math.min(runner.full, runner.repeat) - runner.selected,
+    outcome: headroom.max < 0 ? "direct-faster" : headroom.min > 0 ? "selection-faster" : "mixed-or-tied",
+  });
+  git("checkout", "--detach", "-q", base);
+  // The same selected file can silently skip a test while its peers pass.
+  save("vitest.config.mjs", 'export default {define:{CHANGED:JSON.stringify(process.argv.includes("--changed"))}}');
+  git("add", "vitest.config.mjs");
+  const conditional = commit();
+  fs.appendFileSync(path.join(repo, "a.test.ts"), '\ntest.skipIf(CHANGED)("extra", () => expect(value()).toBe(1))\n');
+  const drift = audit(2, repo, "--base", conditional, "--head", commit(), "--test", "a.test.ts", "--timing").results[0];
+  assert.equal(drift.verdict, "inconclusive");
+  assert.match(drift.reason, /test names or statuses/);
+  assert.equal(drift.runs.selected.skipped, 1);
+  assert.equal(drift.runs.full.passed, 2);
+  assert.equal(drift.timing_ms.headroom, undefined);
+  // Both branches serialize as "api read record" in Vitest's fullName.
+  save("a.test.ts", `import { describe, test, expect } from "vitest"
+if (CHANGED) describe("api read", () => test("record", () => expect(1).toBe(1)))
+else describe("api", () => describe("read", () => test("record", () => expect(2).toBe(2))))
+`);
+  const collision = audit(2, repo, "--base", conditional, "--head", commit(), "--test", "a.test.ts", "--timing").results[0];
+  assert.equal(collision.verdict, "inconclusive");
+  assert.match(collision.reason, /test names or statuses/);
+  assert.equal(collision.runs.selected.passed, 1);
+  assert.equal(collision.runs.full.passed, 1);
+  assert.equal(collision.timing_ms.headroom, undefined);
   git("checkout", "--detach", "-q", base);
   const extra = (status, ...args) =>
     JSON.parse(command([process.execPath, bin, "supplement", repo, "--json", ...args], status));
@@ -231,6 +281,24 @@ try {
   );
   commit();
   assert.equal(extra(2, "--base", base, "--run").status, "incomplete");
+  // The changed job can run a file without executing its affected assertion.
+  save("vitest.config.ts", "export default {test:{env:{IS_CHANGED:String(process.argv.includes('--changed'))}}}");
+  git("add", "vitest.config.ts");
+  save("b.test.ts", `import {test, expect} from 'vitest'
+import {readFileSync} from 'node:fs'
+test('active', () => expect(true).toBe(true))
+test.skipIf(process.env.IS_CHANGED === 'true')('reader', () => expect(readFileSync('fixture.txt','utf8')).toBe('never'))`);
+  commit();
+  const mixedRun = extra(1, ...flags);
+  assert.deepEqual(mixedRun.selected.active, ["a.test.ts", "b.test.ts"]);
+  assert.deepEqual(mixedRun.selected.partial, ["b.test.ts"]);
+  assert.equal(mixedRun.selected.skipped, 1);
+  assert.deepEqual(mixedRun.overlap, []);
+  assert.deepEqual(mixedRun.remaining, ["b.test.ts"]);
+  assert.deepEqual(mixedRun.run.failed, ["b.test.ts"]);
+  git("rm", "-q", "vitest.config.ts");
+  git("restore", "--source=HEAD^", "b.test.ts");
+  commit();
   save("options.json", JSON.stringify({ ui: { enabled: true }, other: 1 }));
   save(
     "options.test.ts",
@@ -453,6 +521,15 @@ try {
   git("update-index", "--no-skip-worktree", "sharded.txt");
   const both = [...one, "--compare-report", right];
   const all = extra(0, ...both);
+  assert.equal(all.report.producer_exits, undefined);
+  const withExits = extra(0, ...both, "--report-exit", "0", "--report-exit", "0");
+  assert.deepEqual(withExits.report.producer_exits, [0, 0]);
+  assert.deepEqual(withExits.report.artifacts, all.report.artifacts);
+  assert.equal(withExits.status, "covered");
+  assert.match(extra(2, ...both, "--report-exit", "0").error, /one --report-exit/);
+  assert.match(extra(2, ...both, "--report-exit", "0", "--report-exit", "1").error, /report 2/);
+  assert.match(extra(2, ...one, "--report-exit", "1").error, /report 1/);
+  assert.match(extra(2, "--base", shardBase, "--report-exit", "0").error, /one --report-exit/);
   assert.equal(all.status, "covered");
   assert.equal(all.executed, false);
   assert.equal(all.report.passed, 2);
@@ -656,6 +733,26 @@ try {
   save("sharded.txt", "after");
   fs.appendFileSync(path.join(repo, "left.test.ts"), "\n// selected\n");
   const namedHead = commit();
+  // Both projects own the same test files. A changed test passes but the
+  // unselected reader of the changed fixture fails in the requested project.
+  save("sharded.txt", "broken");
+  save("left.test.ts", "import {test} from 'vitest';test('selected',()=>{})");
+  const auditHead = commit();
+  const range = ["--base", namedHead, "--head", auditHead, "--vitest-project", "runtime"];
+  const scopedAudit = audit(1, repo, ...range, "--test", "left.test.ts", "--test", "right.test.ts", "--timing");
+  assert.equal(scopedAudit.vitest_project, "runtime");
+  assert.equal(scopedAudit.results[0].verdict, "missed");
+  assert.deepEqual(scopedAudit.results[0].omitted, ["right.test.ts"]);
+  assert.deepEqual(scopedAudit.results[0].runs.selected.files, ["left.test.ts"]);
+  assert.equal(scopedAudit.results[0].timing_ms.comparison, undefined);
+  const projectAudit = audit(1, repo, ...range);
+  assert.equal(projectAudit.test_scope, undefined);
+  assert.deepEqual(projectAudit.results[0].runs, scopedAudit.results[0].runs);
+  const unknown = audit(2, repo, "--base", namedHead, "--head", auditHead, "--vitest-project", "missing");
+  assert.equal(unknown.summary.inconclusive, 1);
+  for (const bad of [["--demo"], ["--discover"], ["--probe", "sharded.txt"], ["--vitest-project", "runtime"]])
+    assert.equal(audit(2, repo, ...range, ...bad).exit, 2);
+  git("checkout", "--detach", "-q", namedHead);
   const named = ["--base", namedBase, "--run", "--vitest-project", "runtime"];
   const native = extra(0, ...named, "--with-changed");
   assert.equal(native.vitest_project, "runtime");
@@ -674,6 +771,63 @@ try {
     assert.equal(extra(2, ...named, ...args).status, "error");
   for (const name of ["", "!other", "*", "run?", "-h", "a,b"])
     assert.equal(extra(2, "--base", namedBase, "--run", "--vitest-project=" + name).status, "error");
+  // Only an explicit rule requests this custom Vitest filename.
+  save("vitest.config.ts", "export default { test: { include: ['**/*_test.ts'] } };");
+  save("stream_test.ts", `
+    import { test, expect } from 'vitest';
+    import { readFileSync } from 'node:fs';
+    test('reads data', () => expect(readFileSync('data.txt', 'utf8')).toBe('good'));
+  `);
+  save("data.txt", "good");
+  git("add", "vitest.config.ts", "stream_test.ts", "data.txt");
+  const customBase = commit();
+  save("data.txt", "broken");
+  commit();
+  fs.writeFileSync(rules, JSON.stringify([{ test: "stream_test.ts", repoFiles: ["data.txt"] }]));
+  const custom = extra(1, "--base", customBase, "--rules", rules, "--run");
+  assert.deepEqual(custom.remaining, ["stream_test.ts"]);
+  assert.deepEqual(custom.run.failed, ["stream_test.ts"]);
+  assert.equal(custom.status, "failed");
+
+  // A missing import fails collection even though there are no failed assertions.
+  save("vitest.config.ts", "export default { test: { include: ['collection.test.ts'] } };");
+  save("collection.test.ts", "import './private-missing-build.js';");
+  git("add", "vitest.config.ts", "collection.test.ts");
+  const brokenBase = commit();
+  fs.appendFileSync(path.join(repo, "collection.test.ts"), "\n// selected\n");
+  commit();
+  for (const scope of [[], ["--test", "collection.test.ts"]]) {
+    const failure = audit(2, repo, "--base", brokenBase, "--timing", ...scope).results[0];
+    assert.equal(failure.verdict, "inconclusive");
+    assert.match(failure.reason, /^baseline: .*collection[.]test[.]ts.*build outputs/);
+    assert.doesNotMatch(JSON.stringify(failure), /private-missing-build/);
+    assert.equal(failure.timing_ms, undefined);
+    assert.deepEqual(failure.omitted, []);
+  }
+  // Custom include patterns can use globals. Validate the committed suite and
+  // config, even when the caller has different worktree contents.
+  {
+    const folder = "__tests__/records.js";
+    fs.mkdirSync(path.join(repo, "__tests__"), { recursive: true });
+    save(folder, 'import { readFileSync } from "node:fs"; const key = "records.txt"; test.each([1])("data", () => expect(readFileSync(key,"utf8")).toBe("ok"))');
+    save("vitest.config.ts", 'export default {test:{globals:true,include:["__tests__/*.js"]}}');
+    save("records.txt", "ok");
+    git("add", folder, "records.txt", "vitest.config.ts");
+    const start = commit();
+    save("records.txt", "broken");
+    const end = commit();
+    const args = ["--base", start, "--head", end];
+    fs.writeFileSync(rules, JSON.stringify([{ test: folder, repoFiles: ["records.txt"] }]));
+    save(folder, "export const helper = true");
+    save("vitest.config.ts", "export default {}");
+    assert.deepEqual(extra(0, ...args).eligible, []);
+    const result = extra(1, ...args, "--rules", rules, "--run");
+    assert.deepEqual(result.run.failed, [folder]);
+    assert.deepEqual(result.directory.matches, [{rule:1, test:folder, files:["records.txt"]}]);
+    const helper = commit();
+    save(folder, 'import {test} from "vitest"; test("a", () => {})');
+    assert.match(extra(2, "--base", start, "--head", helper, "--rules", rules).error, /Vitest test or it/);
+  }
   console.log("selection smoke passed");
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
