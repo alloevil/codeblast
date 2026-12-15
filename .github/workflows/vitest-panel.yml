@@ -1,0 +1,86 @@
+name: Vitest comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/vitest-panel.yml
+      - eval/vitest-panel/measure.py
+      - eval/vitest-panel/checkout.py
+      - eval/vitest-panel/package*.json
+  pull_request:
+    paths:
+      - .github/workflows/vitest-panel.yml
+      - eval/vitest-panel/measure.py
+      - eval/vitest-panel/checkout.py
+      - eval/vitest-panel/package*.json
+permissions:
+  contents: read
+jobs:
+  compare:
+    name: ${{ matrix.sample.id }} / ${{ matrix.strategy }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        strategy: [full, repeat, reuse]
+        sample:
+          - id: hookable
+            repo: unjs/hookable
+            sha: 20fc8cd9f9f479693a76bf71b708005941b7e865
+          - id: alerts
+            repo: antfu/markdown-it-github-alerts
+            sha: fc388da324182abd23b5acc5a8e16f93ddf771fe
+          - id: mdc
+            repo: antfu/markdown-it-mdc
+            sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+        include:
+          - sample:
+              id: mdc-controlled
+              repo: antfu/markdown-it-mdc
+              sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+            strategy: checkout-repeat
+          - sample:
+              id: mdc-controlled
+              repo: antfu/markdown-it-mdc
+              sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+            strategy: checkout-reuse
+          - sample:
+              id: mdc-controlled
+              repo: antfu/markdown-it-mdc
+              sha: a8661fbc378d1b8dc51efe3938d679fef04d802b
+            strategy: checkout-current
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: tool
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ matrix.sample.repo }}
+          ref: ${{ matrix.sample.sha }}
+          fetch-depth: 2
+          path: project
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - if: matrix.strategy != 'full'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - if: matrix.strategy != 'full'
+        working-directory: tool
+        run: |
+          bun install --frozen-lockfile --ignore-scripts
+          bun run build
+      - name: Install locked test dependencies
+        run: |
+          npm ci --prefix tool/eval/vitest-panel --ignore-scripts --no-audit --no-fund
+          ln -s "$PWD/tool/eval/vitest-panel/node_modules" project/node_modules
+      - name: Verify recorded controls
+        run: python3 tool/eval/vitest-panel/check.py
+      - name: Measure the test phase
+        env:
+          STRATEGY: ${{ matrix.strategy }}
+        run: python3 tool/eval/vitest-panel/measure.py project "$STRATEGY"

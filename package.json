@@ -31,11 +31,14 @@
   "files": [
     "dist",
     "SKILL.md",
+    "docs/audit-selection.md",
+    "actions/selection/README.md",
+    "actions/vitest/README.md",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "bun build src/bin.ts --target=node --outdir=dist --entry-naming=bin.js --external typescript --external @dagrejs/dagre && cp src/archmap-client.js src/py_extract.py dist/",
+    "build": "bun build src/bin.ts --target=node --outdir=dist --entry-naming=bin.js --external typescript --external @dagrejs/dagre --external yaml && bun build src/vitest.ts --target=node --outdir=dist --external typescript && cp src/read-hook.cjs src/archmap-client.js src/py_extract.py dist/",
     "prepack": "bun run build",
     "typecheck": "tsc -p .",
     "agent-smoke": "bun run build && node eval/agent-workflow-smoke.mjs",
@@ -54,7 +57,8 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.1",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@types/node": "^26.4.0",

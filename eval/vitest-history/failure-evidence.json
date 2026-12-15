@@ -1,0 +1,155 @@
+{
+  "natural": [
+    {
+      "repo": "verifiably/nodes",
+      "head": "c2a010bbc3b7c8362b694f33f0981a99e5e53608",
+      "base": "dd3771eb16ffdee3b862dafa192e85359d81b486",
+      "trial": {
+        "baseline": {"exit":0,"files":["tests/frontmatter.test.ts","tests/ids.test.ts","tests/node.test.ts"],"failed":[],"passed":111,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["tests/frontmatter.test.ts","tests/ids.test.ts","tests/node.test.ts"],"failed":[],"passed":112,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["tests/frontmatter.test.ts","tests/ids.test.ts","tests/node.test.ts"],"failed":[],"passed":112,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["tests/frontmatter.test.ts","tests/node.test.ts"],"failed":[],"passed":106,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["tests/frontmatter.test.ts","tests/ids.test.ts","tests/node.test.ts"],"failed":[],"passed":111,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "verifiably/refs",
+      "head": "ab230a64848165c05601f95a23417b38fe7032d0",
+      "base": "627336a6f0ffe29879e56c27879161d668651741",
+      "trial": {
+        "baseline": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2120,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2198,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2198,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2198,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2120,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    }
+  ],
+  "mutation": {
+    "repo": "verifiably/refs",
+    "head": "75f797ba256be4adcbf806aabde341ed57e86b57",
+    "base": "56a4d104891a60df9a12fc713b0aef876a69b13d",
+    "trial": {
+      "baseline": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2202,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {
+        "exit": 1,
+        "files": [
+          "tests/boundary.test.ts",
+          "tests/dialect.test.ts",
+          "tests/facet.test.ts",
+          "tests/parse.test.ts",
+          "tests/reference.test.ts",
+          "tests/registry.test.ts",
+          "tests/ucum.test.ts",
+          "tests/verdicts.test.ts",
+          "tests/vocab.test.ts"
+        ],
+        "failed": [
+          "tests/parse.test.ts"
+        ],
+        "passed": 2202,
+        "skipped": 0,
+        "failures": "65a2072e47a641bbba2e3d48d27e43e0f50a309ac6023c9e5aec4249e56229d8",
+        "failure_evidence": [
+          {
+            "file": "tests/parse.test.ts",
+            "failed_tests": 48,
+            "digest": "65a2072e47a641bbba2e3d48d27e43e0f50a309ac6023c9e5aec4249e56229d8"
+          }
+        ]
+      },
+      "repeat": {
+        "exit": 1,
+        "files": [
+          "tests/boundary.test.ts",
+          "tests/dialect.test.ts",
+          "tests/facet.test.ts",
+          "tests/parse.test.ts",
+          "tests/reference.test.ts",
+          "tests/registry.test.ts",
+          "tests/ucum.test.ts",
+          "tests/verdicts.test.ts",
+          "tests/vocab.test.ts"
+        ],
+        "failed": [
+          "tests/parse.test.ts"
+        ],
+        "passed": 2202,
+        "skipped": 0,
+        "failures": "65a2072e47a641bbba2e3d48d27e43e0f50a309ac6023c9e5aec4249e56229d8",
+        "failure_evidence": [
+          {
+            "file": "tests/parse.test.ts",
+            "failed_tests": 48,
+            "digest": "65a2072e47a641bbba2e3d48d27e43e0f50a309ac6023c9e5aec4249e56229d8"
+          }
+        ]
+      },
+      "selected": {"exit":0,"files":["tests/boundary.test.ts"],"failed":[],"passed":11,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2202,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    },
+    "prepared": {
+      "exit": 1,
+      "files": [
+        "tests/parse.test.ts"
+      ],
+      "failed": [
+        "tests/parse.test.ts"
+      ],
+      "passed": 58,
+      "skipped": 0,
+      "failures": "65a2072e47a641bbba2e3d48d27e43e0f50a309ac6023c9e5aec4249e56229d8",
+      "failure_evidence": [
+        {
+          "file": "tests/parse.test.ts",
+          "failed_tests": 48,
+          "digest": "65a2072e47a641bbba2e3d48d27e43e0f50a309ac6023c9e5aec4249e56229d8"
+        }
+      ]
+    },
+    "fresh": {
+      "exit": 1,
+      "files": [
+        "tests/parse.test.ts"
+      ],
+      "failed": [
+        "tests/parse.test.ts"
+      ],
+      "passed": 0,
+      "skipped": 0,
+      "failures": "1a947fae363b2db443967aab9d71279595a4e2677bbbf65028eac3fb5b003dd7",
+      "failure_evidence": [
+        {
+          "file": "tests/parse.test.ts",
+          "failed_tests": 0
+        }
+      ]
+    },
+    "samples": [
+      {
+        "producer": 1024,
+        "full": 3318,
+        "repeat": 2938,
+        "reuse": 1781
+      },
+      {
+        "producer": 981,
+        "reuse": 1909,
+        "repeat": 2958,
+        "full": 3134
+      },
+      {
+        "producer": 1018,
+        "full": 3396,
+        "repeat": 2781,
+        "reuse": 2043
+      },
+      {
+        "producer": 853,
+        "reuse": 2035,
+        "repeat": 2985,
+        "full": 3931
+      }
+    ]
+  }
+}

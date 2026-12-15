@@ -2,8 +2,42 @@
   "project": "codeblast",
   "url": "https://alloevil.github.io/codeblast/",
   "repository": "https://github.com/alloevil/codeblast",
-  "updated": "2026-09-13",
+  "updated": "2026-12-14",
   "claims": [
+    {
+      "id": "vitest-scoped-repairs",
+      "claim": "Two repair-selected upstream changes have reproducible scoped failures missed by native selection and caught with static readers.",
+      "value": "2/2 within 25 test files, separate from consecutive history",
+      "metric": "Repeatedly failing files omitted by the passing producer and reproduced by the supplement, divided by all such omissions in the independent scopes.",
+      "method": "Compare normalized file sets, failure digests, passing parents and repairs. Charge each consumer the same producer time per pair.",
+      "repro": "python3 eval/vitest-history/field.py",
+      "evidence": "https://github.com/alloevil/codeblast/blob/main/eval/vitest-history/field.json",
+      "as_of": "2026-12-14",
+      "check": {
+        "cmd": "python3 eval/vitest-history/field.py",
+        "expect": {
+          "equals": "Scoped files 25 recovered 2/2 knitwork omissions 0\nLocal ms repeat 130569 reuse 72612 current 69922 saved 46.45%\nCheckout 8/8 consumer 67950 -> 43263 saved 36.33% with producer 280938 -> 256251 saved 8.79%"
+        },
+        "timeout": 30
+      }
+    },
+    {
+      "id": "vitest-reuse-comparisons",
+      "claim": "In the PR 94 samples, local reuse saved time against duplicate execution but took longer than direct execution. Hosted elapsed span increased.",
+      "value": "10.93% local saving vs repeat, 97.15% overhead vs direct, 3.84% longer hosted span",
+      "metric": "One minus summed treatment time divided by summed reference time. The overhead denominator is direct execution.",
+      "method": "Count the same producer once in both local arms. Compute hosted phase, job and span savings separately. The follow-up uses separate local comparisons.",
+      "repro": "python3 eval/vitest-history/costs.py",
+      "evidence": "https://github.com/alloevil/codeblast/blob/main/eval/vitest-history/reuse-costs.json",
+      "as_of": "2026-12-14",
+      "check": {
+        "cmd": "python3 eval/vitest-history/costs.py",
+        "expect": {
+          "equals": "PR94 local 19/20 saved 10.93% direct 83213 reuse 164053 overhead 97.15%\nPR94 hosted savings 36.55% -11.52% -3.84%\nplanning 33/36 20270 -> 13857 saved 31.64%\npaired 6/8 direct 17023 repeat 45228 reuse 42956 saved 5.02% vs prior reuse 4.12%"
+        },
+        "timeout": 30
+      }
+    },
     {
       "id": "trpc-mutation-impact-recall",
       "claim": "On the tRPC benchmark, codeblast's predicted affected-test set contained every test file that actually failed, for all 28 mutants the test suite killed.",

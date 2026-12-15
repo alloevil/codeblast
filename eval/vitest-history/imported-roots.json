@@ -1,0 +1,99 @@
+{
+  "refs": {
+    "repo": "verifiably/refs",
+    "base": "56a4d104891a60df9a12fc713b0aef876a69b13d",
+    "head": "f26562b736b7faffedb5ce4f78de8737738c989a",
+    "trial": {
+      "baseline": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2202,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2254,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "repeat": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2254,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "selected": {"exit":0,"files":["tests/registry.test.ts"],"failed":[],"passed":65,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["tests/boundary.test.ts","tests/dialect.test.ts","tests/facet.test.ts","tests/parse.test.ts","tests/reference.test.ts","tests/registry.test.ts","tests/ucum.test.ts","tests/verdicts.test.ts","tests/vocab.test.ts"],"failed":[],"passed":2202,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  "links": {
+    "repo": "hchan/tamingTheElements",
+    "base": "673071dd4752a3ebc78bb67d2d5b39daf68bb48a",
+    "head": "f4fe2651761bec940006ceed81b87c41209370bb",
+    "fix": "f360da86a4496106649c4459372e160322d6a49b",
+    "trial": {
+      "baseline": {"exit":0,"files":["tests/repo/hard-target-avoidance.test.ts","tests/repo/ideas-links.test.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":1,"files":["tests/repo/hard-target-avoidance.test.ts","tests/repo/ideas-links.test.ts"],"failed":["tests/repo/ideas-links.test.ts"],"passed":9,"skipped":0,"failures":"09ba69ff29d4a08e3bca7ca727d6032e0b2d3d4d4bb1f6e75eccd646167b0ada"},
+      "repeat": {"exit":1,"files":["tests/repo/hard-target-avoidance.test.ts","tests/repo/ideas-links.test.ts"],"failed":["tests/repo/ideas-links.test.ts"],"passed":9,"skipped":0,"failures":"09ba69ff29d4a08e3bca7ca727d6032e0b2d3d4d4bb1f6e75eccd646167b0ada"},
+      "selected": {"exit":0,"files":["tests/repo/hard-target-avoidance.test.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["tests/repo/hard-target-avoidance.test.ts","tests/repo/ideas-links.test.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    },
+    "fixed": {"exit":0,"files":["tests/repo/hard-target-avoidance.test.ts","tests/repo/ideas-links.test.ts"],"failed":[],"passed":10,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+    "prior": [
+      "tests/repo/disk-guard-dry-run-env.test.ts",
+      "tests/repo/disk-guard-hermetic-guard.test.ts",
+      "tests/repo/gate-cache.test.ts",
+      "tests/repo/gate-fast-ideas-pins.test.ts",
+      "tests/repo/gate.test.ts",
+      "tests/repo/git-fixture-identity.test.ts",
+      "tests/repo/no-tmpdir-in-tests.test.ts",
+      "tests/repo/no-unchecked-readmainlog.test.ts",
+      "tests/repo/tests-never-push-real-origin.test.ts",
+      "tests/repo/tools-ci-headers.test.ts"
+    ],
+    "remaining": [
+      "tests/repo/disk-guard-dry-run-env.test.ts",
+      "tests/repo/disk-guard-hermetic-guard.test.ts",
+      "tests/repo/gate-cache.test.ts",
+      "tests/repo/gate-fast-ideas-pins.test.ts",
+      "tests/repo/gate.test.ts",
+      "tests/repo/git-fixture-identity.test.ts",
+      "tests/repo/ideas-links.test.ts",
+      "tests/repo/links.test.ts",
+      "tests/repo/no-tmpdir-in-tests.test.ts",
+      "tests/repo/no-unchecked-readmainlog.test.ts",
+      "tests/repo/parity.test.ts",
+      "tests/repo/tests-never-push-real-origin.test.ts",
+      "tests/repo/tools-ci-headers.test.ts",
+      "tests/repo/vitest-includes-all-tests.test.ts"
+    ],
+    "scans": [
+      {
+        "test": "tests/repo/ideas-links.test.ts",
+        "line": 10,
+        "roots": [
+          "ideas/brainstorm",
+          "ideas/done",
+          "ideas/in-progress"
+        ],
+        "revision": "head",
+        "files": [
+          "ideas/brainstorm/hard-ai-target-avoidance-plan-split.md",
+          "ideas/done/hard-ai-target-avoidance-plan-split.md",
+          "ideas/done/hard-avoidance-guard-plan-split.md"
+        ],
+        "eligible": true,
+        "filter_candidates": []
+      },
+      {
+        "test": "tests/repo/ideas-links.test.ts",
+        "line": 19,
+        "roots": [
+          "ideas/brainstorm",
+          "ideas/done",
+          "ideas/in-progress"
+        ],
+        "revision": "head",
+        "files": [
+          "ideas/brainstorm/hard-ai-target-avoidance-plan-split.md",
+          "ideas/done/hard-ai-target-avoidance-plan-split.md",
+          "ideas/done/hard-avoidance-guard-plan-split.md"
+        ],
+        "eligible": true,
+        "filter_candidates": []
+      }
+    ],
+    "recovery": {"exit":1,"files":["tests/repo/ideas-links.test.ts"],"failed":["tests/repo/ideas-links.test.ts"],"passed":0,"skipped":0,"failures":"09ba69ff29d4a08e3bca7ca727d6032e0b2d3d4d4bb1f6e75eccd646167b0ada"},
+    "samples": [
+      {"producer":2292,"full":1867,"rerun":6598,"reuse":3383},
+      {"producer":2436,"reuse":2972,"rerun":5096,"full":1591},
+      {"producer":2351,"full":1607,"rerun":6034,"reuse":3223},
+      {"producer":2787,"reuse":3848,"rerun":7043,"full":1367}
+    ]
+  }
+}
