@@ -1,0 +1,640 @@
+{
+  "base": "040dbbf333b0f1b4379bc22d048a7e2afc3ebff0",
+  "prior": "d59eda295882b0f7ad31ae8e01108701d8394920",
+  "parity": {
+    "internal": {
+      "accepted": 6,
+      "rejected": 0
+    },
+    "adk-js": {
+      "accepted": 621,
+      "rejected": 1
+    },
+    "tinyexec": {
+      "accepted": 4,
+      "rejected": 0
+    },
+    "AppAuth-JS": {
+      "accepted": 0,
+      "rejected": 11
+    },
+    "generated": {
+      "accepted": 1440,
+      "rejected": 7920
+    }
+  },
+  "cases": {
+    "adk-js": {
+      "head": "d2353da422531d2e1c873d5181cbda8ea3441d4d",
+      "base": "a424279ae7a39e92d47ca9baa3b73765d95f4ed9",
+      "runs": {
+        "baseline": {
+          "ms": 898,
+          "files": [
+            "core/test/utils/branch_trie_test.ts",
+            "core/test/utils/vertex_ai_utils_test.ts"
+          ],
+          "passed": 17,
+          "failed": 0,
+          "success": true,
+          "digest": "b91906c5badf776128def790ac659403fa84d1ef1002fa5cecdd5577c5166e16"
+        },
+        "selected": {
+          "ms": 797,
+          "files": [
+            "core/test/utils/vertex_ai_utils_test.ts"
+          ],
+          "passed": 12,
+          "failed": 0,
+          "success": true,
+          "digest": "96fd2ea90f33b858c6a9b2a841d5c43f71074f94b8c170013df3785eb5d32639"
+        },
+        "full": {
+          "ms": 764,
+          "files": [
+            "core/test/utils/branch_trie_test.ts",
+            "core/test/utils/vertex_ai_utils_test.ts"
+          ],
+          "passed": 18,
+          "failed": 0,
+          "success": true,
+          "digest": "f75f102f195b838a26dd31304c8855c8cd1389cec9874155bad6fa8f4a7690f7"
+        },
+        "repeat": {
+          "ms": 754,
+          "files": [
+            "core/test/utils/branch_trie_test.ts",
+            "core/test/utils/vertex_ai_utils_test.ts"
+          ],
+          "passed": 18,
+          "failed": 0,
+          "success": true,
+          "digest": "f75f102f195b838a26dd31304c8855c8cd1389cec9874155bad6fa8f4a7690f7"
+        },
+        "restored": {
+          "ms": 740,
+          "files": [
+            "core/test/utils/branch_trie_test.ts",
+            "core/test/utils/vertex_ai_utils_test.ts"
+          ],
+          "passed": 17,
+          "failed": 0,
+          "success": true,
+          "digest": "b91906c5badf776128def790ac659403fa84d1ef1002fa5cecdd5577c5166e16"
+        }
+      },
+      "version": "5.1.2",
+      "verdict": "no-failure",
+      "reason": "no failure observed in requested scope",
+      "plans": [
+        {
+          "old": [
+            393,
+            288
+          ],
+          "bin": [
+            140,
+            38
+          ]
+        },
+        {
+          "bin": [
+            133,
+            41
+          ],
+          "old": [
+            364,
+            266
+          ]
+        },
+        {
+          "old": [
+            355,
+            252
+          ],
+          "bin": [
+            129,
+            38
+          ]
+        },
+        {
+          "bin": [
+            126,
+            37
+          ],
+          "old": [
+            335,
+            237
+          ]
+        },
+        {
+          "old": [
+            377,
+            281
+          ],
+          "bin": [
+            131,
+            39
+          ]
+        },
+        {
+          "bin": [
+            130,
+            37
+          ],
+          "old": [
+            333,
+            242
+          ]
+        },
+        {
+          "old": [
+            367,
+            275
+          ],
+          "bin": [
+            129,
+            35
+          ]
+        },
+        {
+          "bin": [
+            124,
+            34
+          ],
+          "old": [
+            333,
+            240
+          ]
+        }
+      ],
+      "costs": [
+        {
+          "direct": 811,
+          "producer": 721,
+          "repeat": 1448,
+          "old": 1743,
+          "bin": 1365
+        },
+        {
+          "producer": 741,
+          "bin": 1432,
+          "old": 1703,
+          "repeat": 1713,
+          "direct": 928
+        },
+        {
+          "direct": 790,
+          "producer": 767,
+          "repeat": 1953,
+          "old": 2421,
+          "bin": 1635
+        },
+        {
+          "producer": 806,
+          "bin": 1710,
+          "old": 1945,
+          "repeat": 1610,
+          "direct": 829
+        }
+      ]
+    },
+    "tinyexec": {
+      "head": "254e7b1b1a18a839c28b4f75452a0516e4a33890",
+      "base": "6b8034c420c5885e5ecc745c34ca07247b38dde9",
+      "runs": {
+        "baseline": {
+          "ms": 760,
+          "files": [
+            "src/test/env_test.ts",
+            "src/test/stream_test.ts"
+          ],
+          "passed": 16,
+          "failed": 0,
+          "success": true,
+          "digest": "3afdb29a6019740efcbc9a8fc6528c024d3a0b076e00bbee0e216542d8243547"
+        },
+        "selected": {
+          "ms": 658,
+          "files": [
+            "src/test/stream_test.ts"
+          ],
+          "passed": 7,
+          "failed": 0,
+          "success": true,
+          "digest": "fb4d0fb068cf4dd928c4faf0f102f972b633f4d18b52dd8b676ff90d3dd7c546"
+        },
+        "full": {
+          "ms": 548,
+          "files": [
+            "src/test/env_test.ts",
+            "src/test/stream_test.ts"
+          ],
+          "passed": 17,
+          "failed": 0,
+          "success": true,
+          "digest": "bef3deb47cc7ab6f640240579ddc7b1b8a98d622f68ffd122f15fbd77d9cbbcb"
+        },
+        "repeat": {
+          "ms": 577,
+          "files": [
+            "src/test/env_test.ts",
+            "src/test/stream_test.ts"
+          ],
+          "passed": 17,
+          "failed": 0,
+          "success": true,
+          "digest": "bef3deb47cc7ab6f640240579ddc7b1b8a98d622f68ffd122f15fbd77d9cbbcb"
+        },
+        "restored": {
+          "ms": 674,
+          "files": [
+            "src/test/env_test.ts",
+            "src/test/stream_test.ts"
+          ],
+          "passed": 16,
+          "failed": 0,
+          "success": true,
+          "digest": "3afdb29a6019740efcbc9a8fc6528c024d3a0b076e00bbee0e216542d8243547"
+        }
+      },
+      "version": "5.1.2",
+      "verdict": "no-failure",
+      "reason": "no failure observed in requested scope",
+      "plans": [
+        {
+          "old": [
+            362,
+            259
+          ],
+          "bin": [
+            159,
+            57
+          ]
+        },
+        {
+          "bin": [
+            173,
+            41
+          ],
+          "old": [
+            464,
+            330
+          ]
+        },
+        {
+          "old": [
+            452,
+            308
+          ],
+          "bin": [
+            208,
+            49
+          ]
+        },
+        {
+          "bin": [
+            165,
+            35
+          ],
+          "old": [
+            414,
+            293
+          ]
+        },
+        {
+          "old": [
+            394,
+            282
+          ],
+          "bin": [
+            180,
+            41
+          ]
+        },
+        {
+          "bin": [
+            140,
+            31
+          ],
+          "old": [
+            604,
+            454
+          ]
+        },
+        {
+          "old": [
+            455,
+            344
+          ],
+          "bin": [
+            147,
+            30
+          ]
+        },
+        {
+          "bin": [
+            171,
+            39
+          ],
+          "old": [
+            374,
+            278
+          ]
+        }
+      ],
+      "costs": [
+        {
+          "direct": 997,
+          "producer": 730,
+          "repeat": 1137,
+          "old": 1296,
+          "bin": 888
+        },
+        {
+          "producer": 751,
+          "bin": 1087,
+          "old": 1474,
+          "repeat": 1156,
+          "direct": 624
+        },
+        {
+          "direct": 601,
+          "producer": 650,
+          "repeat": 1737,
+          "old": 1113,
+          "bin": 846
+        },
+        {
+          "producer": 695,
+          "bin": 976,
+          "old": 1007,
+          "repeat": 922,
+          "direct": 585
+        }
+      ]
+    },
+    "internal": {
+      "head": "b8553a24dbf96bde6ddda565a0fb393e2549be31",
+      "base": "fbafa08d312b9b858d5ed9ac05ca10df85953f5f",
+      "runs": {
+        "baseline": {
+          "ms": 1862,
+          "files": [
+            "src/backoff/index_test.ts",
+            "src/make-error/index_test.ts",
+            "src/typeof/index_test.ts"
+          ],
+          "passed": 28,
+          "failed": 0,
+          "success": true,
+          "digest": "1fff3221ce8db0046b0ce0e4bb83b4661e004f0a38307df7bc556e1c6374561a"
+        },
+        "selected": {
+          "ms": 2409,
+          "files": [
+            "src/clone/index_test.ts",
+            "src/cookie/index_test.ts",
+            "src/deferred/index_test.ts"
+          ],
+          "passed": 22,
+          "failed": 0,
+          "success": true,
+          "digest": "11afe25917b3a6ec27d5cf2c391b0bed05deabcbf949d706cfd9ed5dc7d63009"
+        },
+        "full": {
+          "ms": 2048,
+          "files": [
+            "src/backoff/index_test.ts",
+            "src/clone/index_test.ts",
+            "src/cookie/index_test.ts",
+            "src/deferred/index_test.ts",
+            "src/make-error/index_test.ts",
+            "src/typeof/index_test.ts"
+          ],
+          "passed": 50,
+          "failed": 0,
+          "success": true,
+          "digest": "593e32309a22fcf01ea8333b89cddacaa526366757084c0ab3bae968c0b09bbf"
+        },
+        "repeat": {
+          "ms": 2119,
+          "files": [
+            "src/backoff/index_test.ts",
+            "src/clone/index_test.ts",
+            "src/cookie/index_test.ts",
+            "src/deferred/index_test.ts",
+            "src/make-error/index_test.ts",
+            "src/typeof/index_test.ts"
+          ],
+          "passed": 50,
+          "failed": 0,
+          "success": true,
+          "digest": "593e32309a22fcf01ea8333b89cddacaa526366757084c0ab3bae968c0b09bbf"
+        },
+        "restored": {
+          "ms": 1465,
+          "files": [
+            "src/backoff/index_test.ts",
+            "src/make-error/index_test.ts",
+            "src/typeof/index_test.ts"
+          ],
+          "passed": 28,
+          "failed": 0,
+          "success": true,
+          "digest": "1fff3221ce8db0046b0ce0e4bb83b4661e004f0a38307df7bc556e1c6374561a"
+        }
+      },
+      "version": "4.1.11",
+      "verdict": "inconclusive",
+      "reason": "test inventory changed",
+      "plans": [
+        {
+          "old": [
+            389,
+            280
+          ],
+          "bin": [
+            201,
+            76
+          ]
+        },
+        {
+          "bin": [
+            296,
+            30
+          ],
+          "old": [
+            379,
+            282
+          ]
+        },
+        {
+          "old": [
+            388,
+            285
+          ],
+          "bin": [
+            181,
+            31
+          ]
+        },
+        {
+          "bin": [
+            115,
+            30
+          ],
+          "old": [
+            509,
+            374
+          ]
+        },
+        {
+          "old": [
+            453,
+            340
+          ],
+          "bin": [
+            126,
+            27
+          ]
+        },
+        {
+          "bin": [
+            126,
+            26
+          ],
+          "old": [
+            367,
+            263
+          ]
+        },
+        {
+          "old": [
+            371,
+            267
+          ],
+          "bin": [
+            141,
+            33
+          ]
+        },
+        {
+          "bin": [
+            131,
+            28
+          ],
+          "old": [
+            385,
+            280
+          ]
+        }
+      ],
+      "costs": [
+        {
+          "direct": 2645,
+          "producer": 1915,
+          "repeat": 2261,
+          "old": 2132,
+          "bin": 1803
+        },
+        {
+          "producer": 1690,
+          "bin": 1871,
+          "old": 2292,
+          "repeat": 2590,
+          "direct": 2216
+        },
+        {
+          "direct": 2120,
+          "producer": 1480,
+          "repeat": 2610,
+          "old": 1751,
+          "bin": 1949
+        },
+        {
+          "producer": 2043,
+          "bin": 2142,
+          "old": 2482,
+          "repeat": 2854,
+          "direct": 3113
+        }
+      ]
+    }
+  },
+  "scale": {
+    "header": {
+      "samples": [
+        {
+          "old": 993,
+          "bin": 156
+        },
+        {
+          "bin": 144,
+          "old": 586
+        },
+        {
+          "old": 896,
+          "bin": 197
+        },
+        {
+          "bin": 212,
+          "old": 914
+        },
+        {
+          "old": 671,
+          "bin": 161
+        },
+        {
+          "bin": 226,
+          "old": 847
+        }
+      ],
+      "targets": 58
+    },
+    "first": {
+      "samples": [
+        {
+          "old": 955,
+          "bin": 1416
+        },
+        {
+          "bin": 1112,
+          "old": 1096
+        },
+        {
+          "old": 1227,
+          "bin": 1158
+        },
+        {
+          "bin": 1025,
+          "old": 1083
+        },
+        {
+          "old": 984,
+          "bin": 896
+        },
+        {
+          "bin": 1228,
+          "old": 1012
+        }
+      ],
+      "targets": 128
+    }
+  },
+  "upstream": {
+    "url": "https://github.com/google/adk-js/actions/runs/49448093536",
+    "start": "2026-12-15T02:36:02Z",
+    "end": "2026-12-15T02:54:02Z",
+    "status": "success"
+  },
+  "controlled": {
+    "digest": "15941a658d940139cc535a822e153f23441c5710c946065cc7d2f5af17f2b3cd",
+    "omitted": [
+      "core/test/utils/branch_trie_test.ts"
+    ],
+    "caught": [
+      "core/test/utils/branch_trie_test.ts"
+    ]
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "natural": [
+    {
+      "repo": "unjs/unctx",
+      "base": "0eb8ff93049417376d3af1a26b46782aa5f5f2bf",
+      "head": "25574ead1bacb86bbc2e2964740baf5f9208ca83",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":42,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":42,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts"],"failed":[],"passed":23,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/unctx",
+      "base": "1627960d232326ba8810a5a5f6d5112ff681cad3",
+      "head": "916484949a092a54b551efa9096d14aec65c48e7",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts"],"failed":[],"passed":22,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/unctx",
+      "base": "f1a217815d3953f60ca4fea1fda2208ec8dd4d37",
+      "head": "1627960d232326ba8810a5a5f6d5112ff681cad3",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":38,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":41,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/async.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":27,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/async-context.test.ts","test/async.test.ts","test/index.test.ts","test/plugin.test.ts","test/transform.test.ts"],"failed":[],"passed":38,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/uqr",
+      "base": "44d2b6852075ce2227c0b7ab8def22950c828310",
+      "head": "1b15e012d88e651a8a257a23ad7d51ceb8268879",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/uqr",
+      "base": "01ba7fd43de88633ebce052f63599f7bbf8baa70",
+      "head": "b1cb6df2cf105f54775ca93e29dade32ee779a10",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "repo": "unjs/uqr",
+      "base": "44a822846aed2cdcf67997be355a882a820b117e",
+      "head": "f1015ea7e8b3546971a8cc3691eb0cdc8cbad607",
+      "trial": {
+        "baseline": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":8,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":8,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":8,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":8,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":8,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    }
+  ],
+  "mutation": {
+    "repo": "unjs/uqr",
+    "base": "1b15e012d88e651a8a257a23ad7d51ceb8268879",
+    "head": "181f6ee96eb5de1132f1e25c49ba2d7bba9e8555",
+    "trial": {
+      "baseline": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "full": {"exit":1,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":["test/index.test.ts"],"passed":4,"skipped":0,"failures":"dc5664abc206ad9bc17b611c965b8f31f69919736a80b16a99f89283c30a70d6"},
+      "repeat": {"exit":1,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":["test/index.test.ts"],"passed":4,"skipped":0,"failures":"dc5664abc206ad9bc17b611c965b8f31f69919736a80b16a99f89283c30a70d6"},
+      "selected": {"exit":0,"files":["test/hooks.test.ts"],"failed":[],"passed":1,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+      "restored": {"exit":0,"files":["test/hooks.test.ts","test/index.test.ts"],"failed":[],"passed":5,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+    }
+  },
+  "pairs": [
+    {"full":805,"total":3449,"producer":889,"setup":777,"compare":1783,"remaining":["test/index.test.ts"],"failed":["test/index.test.ts"],"failures":"dc5664abc206ad9bc17b611c965b8f31f69919736a80b16a99f89283c30a70d6","exit":1},
+    {"full":1053,"total":4862,"producer":1097,"setup":1370,"compare":2395,"remaining":["test/index.test.ts"],"failed":["test/index.test.ts"],"failures":"dc5664abc206ad9bc17b611c965b8f31f69919736a80b16a99f89283c30a70d6","exit":1},
+    {"full":694,"total":2779,"producer":837,"setup":793,"compare":1149,"remaining":["test/index.test.ts"],"failed":["test/index.test.ts"],"failures":"dc5664abc206ad9bc17b611c965b8f31f69919736a80b16a99f89283c30a70d6","exit":1},
+    {"full":1025,"total":2945,"producer":725,"setup":829,"compare":1391,"remaining":["test/index.test.ts"],"failed":["test/index.test.ts"],"failures":"dc5664abc206ad9bc17b611c965b8f31f69919736a80b16a99f89283c30a70d6","exit":1}
+  ],
+  "cli": [
+    [
+      1360,
+      3252,
+      2422
+    ],
+    [
+      792,
+      1858,
+      1297
+    ],
+    [
+      645,
+      1963,
+      1052
+    ],
+    [
+      644,
+      1965,
+      1127
+    ]
+  ]
+}

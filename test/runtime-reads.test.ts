@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { verifySnapshot, saveSnapshot } from "../src/runtime-reads";
+import { verifySnapshot, saveSnapshot, applyReads } from "../src/runtime-reads";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -56,6 +56,48 @@ test("runtime baseline cannot replace an existing file", () => {
     saveSnapshot(file, snapshot, tracked);
     expect(() => saveSnapshot(file, snapshot, tracked)).toThrow();
     expect(validate(JSON.parse(fs.readFileSync(file, "utf8")))).toEqual(snapshot);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+const dirEdge = { ...edge, file: "app", method: "readdirSync" } as const;
+const directory = { ...snapshot, format: "codeblast-reads-v2", edges: [dirEdge] } as const;
+test("directory observations require v2 and a safe Git directory", () => {
+  expect(() => validate({ ...snapshot, edges: [dirEdge] })).toThrow();
+  for (const method of ["readdirSync", "readdir", "promises.readdir"])
+    expect(validate({ ...directory, edges: [{ ...dirEdge, method }] }).edges[0].method).toBe(method);
+  for (const file of [".", "", "..", "app/de.json", "app/node_modules", "a", "app/../app", "app/missing"])
+    expect(() => validate({ ...directory, edges: [{ ...dirEdge, file }] })).toThrow();
+  expect(() => validate({ ...directory, edges: [{ ...dirEdge, method: "sync" }] })).toThrow();
+  expect(() => validate({ ...directory, edges: [{ ...dirEdge, method: "unknown" }] })).toThrow();
+});
+
+test("observed trees match new and deleted descendants only, and respect suite changes", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dir-reads-"));
+  try {
+    const file = path.join(tmp, "base.json");
+    fs.writeFileSync(file, JSON.stringify(directory));
+    const after = new Map(tracked);
+    after.delete(edge.file);
+    after.set("app/sub/new.json", "new");
+    const index = { files: (sha: string) => sha === "abc" ? tracked : after, sources: () => [] };
+    function plan(changes: string[]) {
+      const p = { paths: [] as string[], eligible: [] as string[], manual: [] as string[], evidence: [] };
+      return { result: applyReads(".", "abc", "tip", "app", file, changes, p, index), p };
+    }
+    expect(plan(["apple/x", "app2/new", "elsewhere"]).p.paths).toEqual([]);
+    for (const changed of ["app/sub/new.json", edge.file]) {
+      const { result, p } = plan([changed]);
+      expect(p.eligible).toEqual([edge.test]);
+      expect(result.evidence).toEqual([{ ...dirEdge, directory: "app", file: changed }]);
+    }
+    expect(plan([edge.file, "app/sub/new.json"]).p.paths).toEqual([edge.test]);
+    after.set(edge.test, "modified");
+    expect(plan([edge.file]).p.manual).toEqual([edge.test]);
+    after.delete(edge.test);
+    expect(plan([edge.file]).result.retired).toEqual([edge.test]);
+    expect(plan([edge.file]).p.paths).toEqual([]);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

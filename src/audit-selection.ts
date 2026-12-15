@@ -1,3 +1,4 @@
+import { namedProject, checkProjectLabels } from "./vitest-project.ts";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -5,11 +6,13 @@ import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import { spawnSync, runTimed } from "./proc";
 import { cases, demoFiles } from "./audit-cases";
-import { emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome } from "./audit-result";
+import { auditTiming, type RunnerTimes, emptySelection, classify, parseReport, inconclusive, type Trial, type Outcome, type Inventories } from "./audit-result";
 import { discover, type Candidate } from "./audit-discover";
 import { changedPaths } from "./change-tests";
+import { trackedFiles } from "./git-tree";
+import { checkoutReplay } from "./replay-checkout";
 
-const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD]
+const usage = `codeblast audit-selection [repo] --base <ref> [--head HEAD] [--vitest-project NAME] [--test <file> ...]
 codeblast audit-selection [repo] --probe <file> [--from <old-ref>] [--base HEAD]
 codeblast audit-selection [repo] --demo [--case <name>]
 codeblast audit-selection [repo] --discover [--plan] [--limit 3] [--base HEAD]
@@ -19,7 +22,11 @@ Run the project's installed Vitest --changed and compare it with repeated full r
 --demo runs built-in cases using an installed Vitest. Cases: ${Object.keys(cases).join(", ")}
 --discover           probe literal file reads and Vitest file snapshots in tracked tests
 --plan               with --discover, list candidates without installing dependencies or running tests
+--vitest-project NAME  run every commit audit phase in one named Vitest project
+--test <file>        restrict commit audits to tracked test files (repeat per file)
 --selection <json>   also compare a file list or check-change JSON with observed failures
+--timing             show commit audit wall, headroom and break-even against both head controls
+--overhead-ms <ms>   subtract measured extra pipeline cost from headroom (requires --timing)
 --timeout <seconds>  each Vitest invocation (default 120)
 --json               emit one machine-readable report
 --runner vitest      only Vitest is supported
@@ -97,6 +104,7 @@ type Result = Outcome & {
   files: string[];
   runs: Partial<Trial>;
   manifest_omitted?: string[];
+  timing_ms?: ReturnType<typeof auditTiming>;
 };
 
 async function main() {
@@ -112,10 +120,14 @@ async function main() {
       from: { type: "string" },
       runner: { type: "string", default: "vitest" },
       strategy: { type: "string", default: "changed" },
+      "vitest-project": { type: "string", multiple: true },
+      test: { type: "string", multiple: true },
       selection: { type: "string" },
       demo: { type: "boolean" },
       case: { type: "string" },
       json: { type: "boolean" },
+      timing: { type: "boolean" },
+      "overhead-ms": { type: "string" },
       timeout: { type: "string", default: "120" },
       help: { type: "boolean", short: "h" },
     },
@@ -124,10 +136,12 @@ async function main() {
     console.log(usage);
     return;
   }
+  const vitestProject = namedProject(v["vitest-project"]);
   const limit = Number(v.limit ?? 3);
   if (!Number.isInteger(limit) || limit < 1 || limit > 30 || (!v.discover && v.limit !== undefined))
     throw new Error("--limit requires --discover and a number in 1..30");
   if (
+    ((v.test || v.timing || vitestProject) && (v.demo || v.discover || v.probe !== undefined || !v.base)) ||
     (v.plan && !v.discover) ||
     positionals.length > 1 ||
     v.runner !== "vitest" ||
@@ -140,6 +154,11 @@ async function main() {
   )
     throw new Error("invalid combination of options, see audit-selection --help");
   if (v.case !== undefined && !Object.hasOwn(cases, v.case)) throw new Error("unknown demo case");
+  const rawOverhead = v["overhead-ms"];
+  if (rawOverhead !== undefined && (!v.timing || !/^\d+$/.test(rawOverhead) ||
+      Number(rawOverhead) > Number.MAX_SAFE_INTEGER - 1800 * 1000))
+    throw new Error("--overhead-ms requires --timing and a non-negative integer in milliseconds");
+  const overhead = rawOverhead === undefined ? undefined : Number(rawOverhead);
   const timeout = Number(v.timeout);
   if (!Number.isInteger(timeout) || timeout < 1 || timeout > 1800)
     throw new Error("timeout must be 1..1800 seconds");
@@ -157,7 +176,7 @@ async function main() {
       console.log("Plan only. No tests executed. Candidate paths are unverified.");
       for (const row of candidates) console.log(row.source + ":" + row.line + "  " + row.kind + "  " + row.file);
       if (!candidates.length)
-        console.log("No supported literal references found. This does not establish coverage.");
+        console.log("No supported references found. This does not establish coverage.");
     }
     return;
   }
@@ -175,6 +194,22 @@ async function main() {
     const head = v.probe || v.demo || v.discover ? base : resolve(repo, v.head ?? "HEAD");
     const from = v.from ? resolve(repo, v.from) : undefined;
     const proposed = v.selection ? manifest(v.selection, v.probe ? undefined : base + ".." + head) : undefined;
+    const testScope = v.test && [...new Set(v.test)].sort();
+    if (testScope) {
+      for (const file of testScope) {
+        checkFile(file);
+        if (/^-|[:\x00-\x1f]/.test(file)) throw new Error("invalid --test path");
+      }
+      if (testScope.reduce((n, f) => n + Buffer.byteLength(f) + 3, 0) > 48000)
+        throw new Error("--test arguments too long");
+      for (const rev of [base, head]) {
+        const tracked = trackedFiles(repo, rev);
+        if (testScope.some(file => !tracked.has(file)))
+          throw new Error("--test needs tracked regular files in both revisions");
+      }
+      if (proposed?.some(file => !testScope.includes(file)))
+        throw new Error("selection contains files outside --test scope");
+    }
     const scenarios: Scenario[] = [];
     if (v.demo) {
       for (const [name, [file, value]] of Object.entries(cases)) {
@@ -192,7 +227,7 @@ async function main() {
     } else if (v.discover) {
       const candidates = discover(repo, base, limit);
       if (!candidates.length)
-        throw new Error("no tracked literal snapshot or file read found. Try --probe <file>.");
+        throw new Error("no tracked snapshot or supported file read found. Try --probe <file>.");
       for (const reference of candidates) {
         checkFile(reference.file);
         scenarios.push({
@@ -219,7 +254,7 @@ async function main() {
         name: from ? "restore-file" : "delete-file",
         files: [file],
         edit: (cwd) => {
-          if (from) git(cwd, "checkout", from, "--", literal);
+          if (from) checkoutReplay(repo, cwd, from, () => git(cwd, "checkout", from, "--", literal));
           else git(cwd, "rm", "-q", "--", literal);
         },
       });
@@ -240,6 +275,11 @@ async function main() {
     const results: Result[] = [];
     for (const scenario of scenarios) {
       const runs: Partial<Trial> = {};
+      const inventories: Inventories = {
+        baseline: new Map(), selected: new Map(), full: new Map(), repeat: new Map(), restored: new Map(),
+      };
+      const started = performance.now();
+      const runner = {} as RunnerTimes;
       let phase = "setup";
       try {
         for (const step of ["baseline", "selected", "full", "repeat", "restored"] as const) {
@@ -250,7 +290,8 @@ async function main() {
           // A fresh clone prevents tracked and ignored output leaking between runs.
           // Dependencies are shared. This is deliberately not a security sandbox.
           git(scratch, "clone", "--quiet", "--shared", "--no-checkout", "--", repo, cwd);
-          git(cwd, "checkout", "--detach", "-q", control ? base : head);
+          const target = control ? base : head;
+          checkoutReplay(repo, cwd, target, () => git(cwd, "checkout", "--detach", "-q", target));
           fs.appendFileSync(path.join(cwd, ".git", "info", "exclude"), "\n/node_modules\n");
           if (!control) scenario.edit?.(cwd);
           fs.symlinkSync(fs.realpathSync(deps), path.join(cwd, "node_modules"), "junction");
@@ -258,21 +299,37 @@ async function main() {
             "Bun" in globalThis ? "node" : process.execPath,
             vitest,
             "run",
+            ...(vitestProject ? ["--project", vitestProject] : []),
+            ...(testScope ?? []).map(file => "./" + file),
+            ...(testScope || vitestProject ? ["--bail=0"] : []),
             ...(step === "selected" ? ["--changed", base] : []),
             "--reporter=json",
             "--outputFile=" + report,
           ];
+          const launch = performance.now();
           const { exit, emptyNotice } = await runTimed(args, cwd, timeout * 1000);
+          runner[step] = Math.round(performance.now() - launch);
           if (!fs.existsSync(report)) {
             runs[step] = emptySelection(version, step, exit, emptyNotice);
           } else {
             if (fs.statSync(report).size > 64 * 1024 * 1024) throw new Error("Vitest report exceeds 64 MiB");
-            runs[step] = parseReport(JSON.parse(fs.readFileSync(report, "utf8")), cwd, exit);
+            const data = JSON.parse(fs.readFileSync(report, "utf8"));
+            checkProjectLabels(data, vitestProject);
+            runs[step] = parseReport(
+              data, cwd, exit,
+              testScope && { files: new Set(testScope), selected: step === "selected" },
+              inventories[step],
+            );
             fs.unlinkSync(report);
           }
           fs.rmSync(cwd, { recursive: true, force: true });
-          if (step === "baseline" && (exit || !runs.baseline?.passed))
+          if (step === "baseline" && (exit || !runs.baseline?.passed)) {
+            const suite = runs.baseline?.failure_evidence?.find(row => !row.failed_tests);
+            if (suite)
+              throw new Error("file failed without a failed assertion in " + suite.file +
+                ". Check imports, build outputs, setup and teardown in the fresh checkout");
             throw new Error("baseline must pass with active tests");
+          }
         }
         const trial = runs as Trial;
         const result: Result = {
@@ -280,13 +337,19 @@ async function main() {
           reference: scenario.reference,
           files: scenario.files,
           runs,
-          ...classify(trial),
+          ...classify(trial, inventories),
         };
+        if ((testScope || vitestProject) && result.verdict === "no-failure") result.reason = "no failure observed in requested scope";
         if (proposed && result.verdict !== "inconclusive") {
           const known = new Set(trial.full.files);
           if (proposed.some((f) => !known.has(f)))
             throw new Error("selection contains files outside the observed suite");
           result.manifest_omitted = trial.full.failed.filter((f) => !proposed.includes(f));
+        }
+        if (v.timing) {
+          result.timing_ms = auditTiming(
+            result.verdict, trial.selected, runner, Math.round(performance.now() - started), overhead,
+          );
         }
         results.push(result);
       } catch (err) {
@@ -325,6 +388,8 @@ async function main() {
           .update(fs.readFileSync(path.join(origin, lock)))
           .digest("hex"),
       },
+      vitest_project: vitestProject,
+      test_scope: testScope,
       installed_npm_lock_sha256: dependencies,
       planned: scenarios.length,
       summary,
@@ -334,6 +399,8 @@ async function main() {
     if (v.json) console.log(JSON.stringify(report));
     else {
       console.log("Vitest " + version + " / --changed / " + report.mode);
+      if (vitestProject) console.log("Scoped Vitest project: " + vitestProject);
+      if (testScope) console.log("Scoped audit only: " + testScope.join(", "));
       for (const r of results) {
         console.log(r.verdict.padEnd(13) + " " + r.name + "  " + r.files.join(", "));
         if (r.reference)
@@ -345,9 +412,23 @@ async function main() {
               r.runs.selected.files.length +
               "/" +
               r.runs.full.files.length +
-              " files, full run failed in " +
+              (testScope || vitestProject ? " files, scoped run failed in " : " files, full run failed in ") +
               r.runs.full.failed.length,
           );
+        if (r.timing_ms) {
+          const { runner, audit, headroom } = r.timing_ms;
+          console.log(`  trial ${audit} ms, selected ${runner.selected} ms, head controls ${runner.full} and ${runner.repeat} ms`);
+          const { comparison } = r.timing_ms;
+          if (headroom && comparison) {
+            const basis = overhead === undefined ? "before extra costs" : `after ${overhead} ms supplied overhead`;
+            console.log(`  headroom ${headroom.min} to ${headroom.max} ms (${basis}). Negative means slower.`);
+            const limit = comparison.overhead_limit_exclusive;
+            const budget = limit > 0
+              ? `total extra cost must be below ${limit} ms to beat both controls`
+              : "no non-negative extra cost can beat both controls";
+            console.log(`  ${comparison.outcome}: ${budget}. Keep existing checks.`);
+          } else console.log("  no headroom estimate: need active selected tests and a clean trial.");
+        }
         if (r.runs.baseline?.failed.length)
           console.log("  baseline failure: " + r.runs.baseline.failed.join(", "));
         if (r.omitted.length) console.log("  omitted: " + r.omitted.join(", "));

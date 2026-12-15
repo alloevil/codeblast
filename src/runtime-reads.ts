@@ -1,12 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { trackedFiles } from "./git-tree";
+import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
-type Edge = { file: string; test: string; method: "sync" | "callback" | "promise"; line: number };
+const directoryMethods = new Set(["readdirSync", "readdir", "promises.readdir"]);
+type Edge = {
+  file: string;
+  test: string;
+  method: "sync" | "callback" | "promise" | "readdirSync" | "readdir" | "promises.readdir";
+  line: number;
+};
 type Snapshot = {
-  format: "codeblast-reads-v1";
+  format: "codeblast-reads-v1" | "codeblast-reads-v2";
   base: string;
   project: string;
   vitest: string;
@@ -36,11 +42,25 @@ export function checkTests(tests: string[], project: string, tracked: Map<string
   for (const t of tests)
     if (!validSuite(t, project) || !tracked.has(t)) throw Error("Invalid or untracked test in read baseline");
 }
+// Git has no empty directories. Exclude the repository root and paths
+// that could not be stored as ordinary read evidence.
+function ancestors(files: Iterable<string>) {
+  const examples = new Map<string, string>();
+  for (const file of files) {
+    if (!clean(file)) continue;
+    for (let end = file.lastIndexOf("/"); end > 0; end = file.lastIndexOf("/", end - 1)) {
+      const dir = file.slice(0, end);
+      if (examples.has(dir)) break;
+      examples.set(dir, file);
+    }
+  }
+  return examples;
+}
 export function verifySnapshot(value: unknown, base: string, project: string, tracked: Map<string, string>) {
   const v = value as Snapshot;
   if (
     !v ||
-    v.format !== "codeblast-reads-v1" ||
+    (v.format !== "codeblast-reads-v1" && v.format !== "codeblast-reads-v2") ||
     v.base !== base ||
     v.project !== project ||
     typeof v.vitest !== "string" ||
@@ -51,29 +71,34 @@ export function verifySnapshot(value: unknown, base: string, project: string, tr
     throw Error("Invalid reads or baseline mismatch. Record again at the exact base and project.");
   checkTests(v.tests, project, tracked, 4096);
   const tests = new Set(v.tests);
+  const directories = v.format === "codeblast-reads-v2" ? ancestors(tracked.keys()) : undefined;
   for (const e of v.edges) {
     if (
       !e ||
       e.test === e.file ||
       !tests.has(e.test) ||
       !clean(e.file) ||
-      !tracked.has(e.file) ||
+      !(directoryMethods.has(e.method)
+        ? directories?.has(e.file)
+        : ["sync", "promise", "callback"].includes(e.method) && tracked.has(e.file)) ||
       !Number.isSafeInteger(e.line) ||
       e.line <= 0 ||
-      !["sync", "promise", "callback"].includes(e.method) ||
       Object.keys(e).some((k) => !["test", "file", "line", "method"].includes(k))
     )
       throw Error("Invalid read evidence");
   }
   return v;
 }
-export function instrument(tmp: string, root: string, tests: string[], tracked: Map<string, string>) {
+export function instrument(tmp: string, root: string, tests: string[], tracked: Map<string, string>, recordDirs = false) {
   const config = path.join(tmp, "reads-config.json"),
     output = path.join(tmp, "reads.jsonl");
   const hook = fileURLToPath(new URL("./read-hook.cjs", import.meta.url));
   fs.writeFileSync(
     config,
-    JSON.stringify({ root, tests, output, tracked: [...tracked.keys()].filter(clean) }),
+    JSON.stringify({
+      root, tests, output, tracked: [...tracked.keys()].filter(clean),
+      directories: recordDirs ? [...ancestors(tracked.keys()).keys()] : undefined,
+    }),
   );
   fs.writeFileSync(output, "");
   const env = {
@@ -101,15 +126,25 @@ export function applyReads(
   filename: string,
   changes: string[],
   plan: ReturnType<typeof fileImpact>,
+  index = selectionIndex(repo),
 ) {
   const stat = fs.statSync(filename);
   if (!stat.isFile() || stat.size > limit) throw Error("Invalid read baseline size");
-  const before = trackedFiles(repo, base);
+  const before = index.files(base);
   const snapshot = verifySnapshot(JSON.parse(fs.readFileSync(filename, "utf8")), base, project, before);
-  const current = trackedFiles(repo, head),
+  const current = index.files(head),
     changed = new Set(changes);
   const retired = snapshot.tests.filter((t) => !current.has(t));
-  const evidence = snapshot.edges.filter((e) => changed.has(e.file) && current.has(e.test));
+  // One witness per recorded edge bounds output even for a large subtree.
+  const examples = snapshot.format === "codeblast-reads-v2" ? ancestors(changes) : undefined;
+  const evidence: (Edge & { directory?: string })[] = [];
+  for (const e of snapshot.edges) {
+    if (!current.has(e.test)) continue;
+    if (directoryMethods.has(e.method)) {
+      const file = examples?.get(e.file);
+      if (file) evidence.push({ ...e, directory: e.file, file });
+    } else if (changed.has(e.file)) evidence.push(e);
+  }
   const matched = [...new Set(evidence.map((e) => e.test))].sort();
   const added = matched.filter((t) => !plan.paths.includes(t));
   for (const t of added) {

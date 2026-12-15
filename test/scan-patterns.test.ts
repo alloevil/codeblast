@@ -65,3 +65,38 @@ test("Node globSync resolves cwd and bounded brace groups", () => {
   expect(globHit("app/ui/sub/a.tsx", r.scans[0].patterns!)).toBe(true);
   expect(r.scans[1].patterns!.partial).toBe(true);
 });
+
+test("globby follows package-relative documentation patterns through a local helper", () => {
+  const r = inferDirectories("packages/lib/tests/docs.test.ts", `
+    import { test } from "vitest";
+    import { globby as collect } from "globby";
+    import { fileURLToPath } from "node:url";
+    async function examples(patterns: string[]) {
+      return collect(patterns, {
+        cwd: fileURLToPath(new URL("..", import.meta.url)),
+        dot: true, absolute: true, onlyFiles: true, unique: true
+      });
+    }
+    examples(["README.md", "docs/**/*.md"]);
+  `, "packages/lib");
+  expect(r.scans).toHaveLength(1);
+  const p = r.scans[0].patterns!;
+  expect(p.include).toEqual(["packages/lib/README.md", "packages/lib/docs/**/*.md"]);
+  expect(p.partial).toBe(true);
+  expect(globHit("packages/lib/docs/README.md", p)).toBe(true);
+  expect(globHit("packages/lib/docs/en/setup.md", p)).toBe(true);
+  expect(globHit("packages/other/docs/en/setup.md", p)).toBe(false);
+});
+
+test("globby keeps unknown roots unresolved and never subtracts unsupported exclusions", () => {
+  const r = inferDirectories("pkg/a.test.ts", `
+    import { globbySync as scan } from "globby";
+    scan(["fixtures/*.txt", "!fixtures/other.txt"]);
+    scan("*.md", {cwd: dynamic});
+    scan("*.md", {cwd: "docs", ...overrides});
+    scan("*.md", {cwd: "../../outside"});
+    function f(scan) { scan("fake"); }
+  `, "pkg");
+  expect(r.scans.map(s => s.patterns?.include)).toEqual([["pkg/fixtures/*.txt"], [], [], []]);
+  expect(globHit("pkg/fixtures/other.txt", r.scans[0].patterns!)).toBe(true);
+});

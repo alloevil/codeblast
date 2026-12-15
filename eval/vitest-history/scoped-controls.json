@@ -1,0 +1,378 @@
+{
+  "repository": "josdejong/jsonrepair",
+  "node": "v24.24.0",
+  "vitest": "4.1.4",
+  "installed_npm_lock_sha256": "13339dde359a3b3bf935a1946a0f036d4b65e0713fd0dab1d8f8a552f7cd5a61",
+  "unscoped": {
+    "exit": 1,
+    "files": [
+      "src/index.test.ts",
+      "src/streaming/buffer/InputBuffer.test.ts",
+      "src/streaming/buffer/OutputBuffer.test.ts",
+      "src/streaming/core.test.ts",
+      "src/streaming/stream.test.ts",
+      "test-lib/cli.test.js",
+      "test-lib/lib.test.js"
+    ],
+    "failed": [
+      "test-lib/cli.test.js",
+      "test-lib/lib.test.js"
+    ],
+    "passed": 177,
+    "skipped": 0,
+    "failures": "429ad7d2d88363b1eb9b5100a50082db94cfaab0783aa28db2e4be3838e81658",
+    "failure_evidence": [
+      {
+        "file": "test-lib/cli.test.js",
+        "failed_tests": 5,
+        "digest": "6ebc33f9e5ebc61f8763c4cf0a0059534ec660bba44b61a76d9195339cd1685b"
+      },
+      {
+        "file": "test-lib/lib.test.js",
+        "failed_tests": 6,
+        "digest": "f2098e0426129485b0fa704efd61823b8ef3ea5a2f9778b8751ea3d110b28ceb"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "base": "1bbc1da22babfd12d3d0fc73e607686b776c79e1",
+      "head": "8d1754c43a769b1801c8845facbaf9d478066a0d",
+      "runs": {
+        "baseline": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 162,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "selected": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 140,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "full": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 162,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "repeat": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 162,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "restored": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 162,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "independent_sha256": "68ea00c3f84d5c573ecf99475e45c0f391314ee3c04a5b464f43263e9c3fd359",
+      "concurrent_ms": [
+        {
+          "producer": 1199,
+          "direct": 1501,
+          "repeat": 1451,
+          "reuse": 480
+        },
+        {
+          "producer": 887,
+          "reuse": 513,
+          "repeat": 1483,
+          "direct": 1214
+        }
+      ],
+      "audit_ms": 6390,
+      "independent_ms": {
+        "baseline": 959,
+        "selected": 882,
+        "full": 943,
+        "repeat": 971,
+        "restored": 883
+      },
+      "costs_ms": [
+        {
+          "producer": 1039,
+          "direct": 1025,
+          "repeat": 1590,
+          "reuse": 645
+        },
+        {
+          "producer": 1223,
+          "reuse": 584,
+          "repeat": 1883,
+          "direct": 1307
+        }
+      ]
+    },
+    {
+      "base": "72ccb43aa612b9c38144ed66b23648a253713216",
+      "head": "1ca4041096435cbd5c49384a4811fae47be2bbf2",
+      "runs": {
+        "baseline": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 162,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "selected": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 168,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "full": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 177,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "repeat": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 177,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "restored": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 162,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "independent_sha256": "3a94edfa2d696fa13faf313463a03b57f0370d61d1ca36c7d91e96f54de9e959",
+      "concurrent_ms": [
+        {
+          "producer": 1125,
+          "direct": 1092,
+          "repeat": 1648,
+          "reuse": 453
+        },
+        {
+          "producer": 1144,
+          "reuse": 553,
+          "repeat": 1547,
+          "direct": 1033
+        }
+      ],
+      "audit_ms": 6333,
+      "independent_ms": {
+        "baseline": 1043,
+        "selected": 1464,
+        "full": 1158,
+        "repeat": 1038,
+        "restored": 1033
+      },
+      "costs_ms": [
+        {
+          "producer": 1272,
+          "direct": 955,
+          "repeat": 1266,
+          "reuse": 577
+        },
+        {
+          "producer": 1631,
+          "reuse": 426,
+          "repeat": 1697,
+          "direct": 1433
+        }
+      ]
+    },
+    {
+      "base": "1ca4041096435cbd5c49384a4811fae47be2bbf2",
+      "head": "f213160ce73e2b5488c022df9e54347e1acc2c83",
+      "runs": {
+        "baseline": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 177,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "selected": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 163,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "full": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 179,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "repeat": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 179,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "restored": {
+          "exit": 0,
+          "files": [
+            "src/index.test.ts",
+            "src/streaming/buffer/InputBuffer.test.ts",
+            "src/streaming/buffer/OutputBuffer.test.ts",
+            "src/streaming/core.test.ts",
+            "src/streaming/stream.test.ts"
+          ],
+          "failed": [],
+          "passed": 177,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "independent_sha256": "8aaca0dbfa240e8dd3977b63c8430645252942e7682ab1cfac3712c02fb17170",
+      "concurrent_ms": [
+        {
+          "producer": 1112,
+          "direct": 1026,
+          "repeat": 1422,
+          "reuse": 453
+        },
+        {
+          "producer": 940,
+          "reuse": 627,
+          "repeat": 1459,
+          "direct": 1093
+        }
+      ],
+      "audit_ms": 6009,
+      "independent_ms": {
+        "baseline": 1332,
+        "selected": 1205,
+        "full": 1159,
+        "repeat": 1493,
+        "restored": 1469
+      },
+      "costs_ms": [
+        {
+          "producer": 961,
+          "direct": 1131,
+          "repeat": 1547,
+          "reuse": 679
+        },
+        {
+          "producer": 1377,
+          "reuse": 451,
+          "repeat": 1769,
+          "direct": 1107
+        }
+      ]
+    }
+  ],
+  "test_scope": [
+    "src/index.test.ts",
+    "src/streaming/buffer/InputBuffer.test.ts",
+    "src/streaming/buffer/OutputBuffer.test.ts",
+    "src/streaming/core.test.ts",
+    "src/streaming/stream.test.ts"
+  ]
+}

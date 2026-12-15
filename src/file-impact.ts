@@ -1,18 +1,23 @@
-import ts from "typescript";
-import { references, trackedFiles, type Candidate } from "./audit-discover";
-import { gitBlobs } from "./proc";
-import { changedPaths } from "./change-tests";
+import { mayEscapeAscii } from "./compiler.ts";
+import { defaultSnapshot, scanReader, trackedFiles, type Candidate } from "./audit-discover.ts";
+import { posix as path } from "node:path";
+import { gitBlobs } from "./proc.ts";
+import type { selectionIndex } from "./selection-index";
+import { changedPaths } from "./change-tests.ts";
 
-import { gitText } from "./git-tree";
-export { gitText, revision } from "./git-tree";
+import { gitText } from "./git-tree.ts";
+export { gitText, revision } from "./git-tree.ts";
 
 type Reader = { refs: Candidate[]; vitest: boolean };
 type Snapshot = { tracked: Map<string, string>; readers: Map<string, Reader> };
-export function fileIndex(repo: string, project = ".") {
+export function fileIndex(
+  repo: string, project = ".", index?: ReturnType<typeof selectionIndex>,
+  needsReader?: (source: string, code: string) => boolean,
+) {
   const cache = new Map<string, Reader>();
   const prefix = project === "." ? "" : project + "/";
   return (sha: string): Snapshot => {
-    const tracked = trackedFiles(repo, sha),
+    const tracked = index ? index.files(sha) : trackedFiles(repo, sha),
       readers = new Map<string, Reader>();
     const files = [...tracked].filter(
       ([f]) =>
@@ -23,25 +28,14 @@ export function fileIndex(repo: string, project = ".") {
     const pending = files.filter(([f, id]) => !cache.has(id + ":" + f));
     for (let i = 0; i < pending.length; i += 64) {
       const group = pending.slice(i, i + 64);
-      const blobs = gitBlobs(
-        repo,
-        group.map(([, id]) => id),
-      );
+      const ids = group.map(([, id]) => id);
+      const blobs = index ? index.sources(ids) : gitBlobs(repo, ids);
       for (const [j, [f, id]] of group.entries()) {
         const code = blobs[j];
-        const refs = /readFile|toMatchFileSnapshot|\\u/.test(code) ? references(f, code, project) : [];
-        const vitest =
-          refs.length > 0 &&
-          ts
-            .createSourceFile(f, code, ts.ScriptTarget.Latest)
-            .statements.some(
-              (s) =>
-                ts.isImportDeclaration(s) &&
-                !s.importClause?.isTypeOnly &&
-                ts.isStringLiteral(s.moduleSpecifier) &&
-                s.moduleSpecifier.text === "vitest",
-            );
-        cache.set(id + ":" + f, { refs, vitest });
+        const parse = /readFile|toMatchFileSnapshot|\\u|[mM]atchSnapshot|toThrowErrorMatchingSnapshot/.test(code) &&
+          (!needsReader || needsReader(f, code));
+        const reader = parse ? scanReader(f, code, project) : { refs: [], vitest: false };
+        cache.set(id + ":" + f, reader);
       }
     }
     for (const [f, id] of files) readers.set(f, cache.get(id + ":" + f)!);
@@ -78,9 +72,34 @@ export function matchAssets(before: Snapshot, after: Snapshot, files: string[]) 
   return { paths, eligible, manual: paths.filter((f) => !eligible.includes(f)), evidence };
 }
 
-export function fileImpact(repo: string, base: string, head: string, files: string[], project = ".") {
-  const read = fileIndex(repo, project);
-  return matchAssets(read(base), read(head), files);
+// Only rule out plain literal file snapshots when even their basename
+// is absent from the diff. Unknown syntax, comments and escapes fall back
+// to scanReader. Never use these text matches as evidence for selection.
+function mayRead(code: string, names: Set<string>) {
+  if (code.includes("readFile")) return true;
+  if (mayEscapeAscii(code)) return true;
+  for (const m of code.matchAll(/toMatchFileSnapshot/g)) {
+    const rest = code.slice(m.index + m[0].length);
+    const literal = /^\s*\(\s*(["'])([.\w/-]+)\1/.exec(rest);
+    if (!literal) return true;
+    const name = path.basename(literal[2]);
+    if (!name || name === "." || name === ".." || names.has(name)) return true;
+  }
+  return false;
+}
+
+export function fileImpact(repo: string, base: string, head: string, files: string[], project = ".", index?: ReturnType<typeof selectionIndex>) {
+  // Only prune within a single comparison. A changed suite's new runner
+  // can affect eligibility for a read that exists solely at base.
+  const changed = new Set(files);
+  const names = new Set(files.map(f => path.basename(f)));
+  let before: Snapshot | undefined;
+  const read = fileIndex(repo, project, index, index && ((source, code) =>
+    !!before?.readers.get(source)?.refs.some(ref => changed.has(ref.file)) ||
+    changed.has(defaultSnapshot(source)) || mayRead(code, names)
+  ));
+  before = read(base);
+  return matchAssets(before, read(head), files);
 }
 export function history(repo: string, head: string, count: number, project: string) {
   const commits = gitText(repo, "rev-list", "--first-parent", "--max-count=" + (count + 1), head).split("\n");

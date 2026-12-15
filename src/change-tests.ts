@@ -1,6 +1,6 @@
 import type { Database } from "./db";
-import { spawnSync } from "./proc";
-import { TEST_RE } from "./pr-silence";
+import { spawnSync } from "./proc.ts";
+import { TEST_RE } from "./pr-silence.ts";
 
 export function changedPaths(repo: string, base: string, head: string) {
   // A move is both a deletion (old consumers) and an addition (new consumers).

@@ -1,0 +1,329 @@
+[
+  {
+    "repository": "antfu/markdown-it-github-alerts",
+    "vitest": "4.1.11",
+    "natural": {
+      "base": "5663a0235680be869f3d00f6fd1c22e928d786b8",
+      "head": "fc388da324182abd23b5acc5a8e16f93ddf771fe",
+      "parent": {
+        "passed": 1,
+        "files": [
+          "test/fixtures.test.ts"
+        ],
+        "failed": 0
+      },
+      "control": {
+        "passed": 1,
+        "files": [
+          "test/fixtures.test.ts"
+        ],
+        "failed": 0
+      },
+      "changed": {
+        "passed": 1,
+        "files": [
+          "test/fixtures.test.ts"
+        ],
+        "failed": 0
+      },
+      "remaining": []
+    },
+    "rollback": {
+      "base": "04a644644a2b1c61a0f8a40764db829d95ee53ad",
+      "source": "ee2b59e5eaa4703c1ea21ad439f72dd26887ef68",
+      "replaced": [
+        "test/output/1.basic.html"
+      ],
+      "tree": "2b3b5b1dab5a926279223bec69294228d2d9e506",
+      "baseline": {
+        "passed": 1,
+        "inventory": {
+          "test/fixtures.test.ts": 1
+        },
+        "failures": []
+      },
+      "restored": {
+        "passed": 1,
+        "inventory": {
+          "test/fixtures.test.ts": 1
+        },
+        "failures": []
+      },
+      "control": {
+        "passed": 0,
+        "inventory": {
+          "test/fixtures.test.ts": 1
+        },
+        "failures": [
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/1.basic.md"
+          ]
+        ]
+      },
+      "repeat": {
+        "passed": 0,
+        "inventory": {
+          "test/fixtures.test.ts": 1
+        },
+        "failures": [
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/1.basic.md"
+          ]
+        ]
+      },
+      "changed": {
+        "passed": 0,
+        "files": [],
+        "failed": 0
+      },
+      "prior_plan": [],
+      "remaining": [
+        "test/fixtures.test.ts"
+      ],
+      "failed": [
+        "test/fixtures.test.ts"
+      ],
+      "failure_digest": "5ac03ba580b893fda7e5161feb7cf6b4f2ac62b7f7ad6b6c5a14f924d482beea"
+    }
+  },
+  {
+    "repository": "antfu/markdown-it-mdc",
+    "vitest": "4.1.11",
+    "natural": {
+      "base": "803e3e29b2a5897eb834660eb766905009eef4d8",
+      "head": "a8661fbc378d1b8dc51efe3938d679fef04d802b",
+      "parent": {
+        "passed": 28,
+        "files": [
+          "src/parse/block-params.test.ts",
+          "src/parse/brackets.test.ts",
+          "src/parse/props.test.ts",
+          "test/fixtures.test.ts"
+        ],
+        "failed": 0
+      },
+      "control": {
+        "passed": 28,
+        "files": [
+          "src/parse/block-params.test.ts",
+          "src/parse/brackets.test.ts",
+          "src/parse/props.test.ts",
+          "test/fixtures.test.ts"
+        ],
+        "failed": 0
+      },
+      "changed": {
+        "passed": 18,
+        "files": [
+          "test/fixtures.test.ts"
+        ],
+        "failed": 0
+      },
+      "remaining": []
+    },
+    "rollback": {
+      "base": "6f6b8cd2ea9c39b411b9a7a4b87b5a73a1fb0038",
+      "source": "c49f0f4bf15fd3e91cbb5b56e191e230f40c653a",
+      "replaced": [
+        "test/output/14.list-handling.html",
+        "test/output/6.inline-props.html",
+        "test/output/8.inline-span.html"
+      ],
+      "tree": "433e12816827f0674b817680a809afbdbfa564e8",
+      "baseline": {
+        "passed": 28,
+        "inventory": {
+          "test/fixtures.test.ts": 18,
+          "src/parse/block-params.test.ts": 2,
+          "src/parse/brackets.test.ts": 7,
+          "src/parse/props.test.ts": 1
+        },
+        "failures": []
+      },
+      "restored": {
+        "passed": 28,
+        "inventory": {
+          "test/fixtures.test.ts": 18,
+          "src/parse/block-params.test.ts": 2,
+          "src/parse/brackets.test.ts": 7,
+          "src/parse/props.test.ts": 1
+        },
+        "failures": []
+      },
+      "control": {
+        "passed": 25,
+        "inventory": {
+          "test/fixtures.test.ts": 18,
+          "src/parse/block-params.test.ts": 2,
+          "src/parse/brackets.test.ts": 7,
+          "src/parse/props.test.ts": 1
+        },
+        "failures": [
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/14.list-handling.md"
+          ],
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/6.inline-props.md"
+          ],
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/8.inline-span.md"
+          ]
+        ]
+      },
+      "repeat": {
+        "passed": 25,
+        "inventory": {
+          "test/fixtures.test.ts": 18,
+          "src/parse/block-params.test.ts": 2,
+          "src/parse/brackets.test.ts": 7,
+          "src/parse/props.test.ts": 1
+        },
+        "failures": [
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/14.list-handling.md"
+          ],
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/6.inline-props.md"
+          ],
+          [
+            "test/fixtures.test.ts",
+            "fixtures render ./input/8.inline-span.md"
+          ]
+        ]
+      },
+      "changed": {
+        "passed": 0,
+        "files": [],
+        "failed": 0
+      },
+      "prior_plan": [],
+      "remaining": [
+        "test/fixtures.test.ts"
+      ],
+      "failed": [
+        "test/fixtures.test.ts"
+      ],
+      "failure_digest": "fda14bd1a18f45fb5b58a83c84b87d9ad49a820c2a42ce2c9069e9c845a02336"
+    }
+  },
+  {
+    "repository": "unjs/rou3",
+    "vitest": "5.1.2",
+    "natural": {
+      "base": "9cf551e589f9a9ba5dd12e4751c62cbe8e8e23fb",
+      "head": "700894cda5275b27f9def148a84f1222a8929eed",
+      "parent": {
+        "passed": 94,
+        "files": [
+          "test/compiler.test.ts",
+          "test/find-all.test.ts",
+          "test/group-names.test.ts"
+        ],
+        "failed": 0
+      },
+      "control": {
+        "passed": 94,
+        "files": [
+          "test/compiler.test.ts",
+          "test/find-all.test.ts",
+          "test/group-names.test.ts"
+        ],
+        "failed": 0
+      },
+      "changed": {
+        "passed": 91,
+        "files": [
+          "test/compiler.test.ts",
+          "test/find-all.test.ts"
+        ],
+        "failed": 0
+      },
+      "remaining": []
+    },
+    "rollback": {
+      "base": "c3bdbf5b8843905f0424395bfe444d89f8bce0b8",
+      "source": "cccc995cbd2a56a163b16de9c162f16306c18678",
+      "replaced": [
+        "test/.snapshot/compiled-all.mjs",
+        "test/.snapshot/compiled-aot.mjs",
+        "test/.snapshot/compiled-jit.mjs"
+      ],
+      "tree": "92323f33326bd42ac0c0bbdb78bdeee9498ee765",
+      "baseline": {
+        "passed": 549,
+        "inventory": {
+          "test/find-all.test.ts": 80,
+          "test/find.test.ts": 469
+        },
+        "failures": []
+      },
+      "restored": {
+        "passed": 549,
+        "inventory": {
+          "test/find-all.test.ts": 80,
+          "test/find.test.ts": 469
+        },
+        "failures": []
+      },
+      "control": {
+        "passed": 547,
+        "inventory": {
+          "test/find-all.test.ts": 80,
+          "test/find.test.ts": 469
+        },
+        "failures": [
+          [
+            "test/find-all.test.ts",
+            "find-matchAll: basic snapshot (compiled)"
+          ],
+          [
+            "test/find.test.ts",
+            "route matching snapshot (compiled)"
+          ]
+        ]
+      },
+      "repeat": {
+        "passed": 547,
+        "inventory": {
+          "test/find-all.test.ts": 80,
+          "test/find.test.ts": 469
+        },
+        "failures": [
+          [
+            "test/find-all.test.ts",
+            "find-matchAll: basic snapshot (compiled)"
+          ],
+          [
+            "test/find.test.ts",
+            "route matching snapshot (compiled)"
+          ]
+        ]
+      },
+      "changed": {
+        "passed": 0,
+        "files": [],
+        "failed": 0
+      },
+      "prior_plan": [
+        "test/find-all.test.ts",
+        "test/find.test.ts"
+      ],
+      "remaining": [
+        "test/find-all.test.ts",
+        "test/find.test.ts"
+      ],
+      "failed": [
+        "test/find-all.test.ts",
+        "test/find.test.ts"
+      ],
+      "failure_digest": "8d3fe413d3ec28689f7aaad5dc87316b324bd67687abc773216f8fb69a414a6b"
+    }
+  }
+]

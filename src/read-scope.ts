@@ -1,6 +1,7 @@
-import ts from "typescript";
-import { gitBlobs } from "./proc";
-import { trackedFiles } from "./audit-discover";
+import type ts from "typescript";
+import { compiler } from "./compiler.ts";
+import { gitBlobs } from "./proc.ts";
+import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
 
 // Only interpret the small AST forms below. Never run repository expressions.
@@ -9,6 +10,7 @@ type Scope =
   | { kind: "class"; name: string }
   | { kind: "json"; keys: string[] };
 function uses(tree: ts.SourceFile, name: string) {
+  const ts = compiler();
   const found: ts.Identifier[] = [];
   function visit(node: ts.Node) {
     if (ts.isIdentifier(node) && node.text === name) found.push(node);
@@ -18,6 +20,7 @@ function uses(tree: ts.SourceFile, name: string) {
   return found;
 }
 function binding(node: ts.Node) {
+  const ts = compiler();
   const d = node.parent;
   return ts.isVariableDeclaration(d) &&
     d.initializer === node &&
@@ -30,6 +33,7 @@ function binding(node: ts.Node) {
     : undefined;
 }
 function splitIndex(node: ts.Node, index: string) {
+  const ts = compiler();
   const prop = node.parent,
     call = prop.parent,
     access = call.parent;
@@ -50,6 +54,7 @@ function splitIndex(node: ts.Node, index: string) {
   return { access, delimiter: call.arguments[0].text };
 }
 function jsonPath(node: ts.CallExpression): Scope | undefined {
+  const ts = compiler();
   const parse = node.parent;
   if (
     !ts.isCallExpression(parse) ||
@@ -67,6 +72,7 @@ function jsonPath(node: ts.CallExpression): Scope | undefined {
   if (keys.length) return { kind: "json", keys };
 }
 export function inferScope(file: string, code: string, line: number): Scope | undefined {
+  const ts = compiler();
   const tree = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
   if ((tree as ts.SourceFile & { parseDiagnostics?: unknown[] }).parseDiagnostics?.length) return;
   const calls: ts.CallExpression[] = [];
@@ -183,11 +189,11 @@ export function equivalent(scope: Scope, old: string, current: string) {
     b = value(scope, current);
   return a !== undefined && b !== undefined && Object.is(a, b);
 }
-export function assess(repo: string, base: string, head: string, plan: ReturnType<typeof fileImpact>) {
+export function assess(repo: string, base: string, head: string, plan: ReturnType<typeof fileImpact>, index = selectionIndex(repo)) {
   const findings = [];
   if (!plan.eligible.length) return [];
-  const before = trackedFiles(repo, base),
-    after = trackedFiles(repo, head);
+  const before = index.files(base),
+    after = index.files(head);
   const cache = new Map<string, string>();
   function read(id: string) {
     if (!cache.has(id)) cache.set(id, gitBlobs(repo, [id], true)[0]);
@@ -196,7 +202,7 @@ export function assess(repo: string, base: string, head: string, plan: ReturnTyp
   for (const source of plan.eligible) {
     const refs = plan.evidence.filter((r) => r.source === source);
     const oid = after.get(source);
-    if (refs.length !== 1 || !oid || oid !== before.get(source)) continue;
+    if (refs.length !== 1 || refs[0].kind !== "file-read" || !oid || oid !== before.get(source)) continue;
     const { file, line } = refs[0];
     const a = before.get(file),
       b = after.get(file);

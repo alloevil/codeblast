@@ -1,0 +1,450 @@
+{
+  "upstream": {
+    "id": 38580051429,
+    "url": "https://github.com/unjs/unstorage/actions/runs/38580051429",
+    "sha": "a69b4d39cf72c888b389e68712df71a1af56f59d",
+    "event": "push",
+    "name": "ci",
+    "start": "2026-10-14T14:23:15Z",
+    "end": "2026-10-14T14:25:07Z",
+    "status": "success",
+    "jobs": [
+      [
+        "tests",
+        "success",
+        "2026-10-14T14:23:18Z",
+        "2026-10-14T14:24:07Z",
+        "https://github.com/unjs/unstorage/actions/runs/38580051429/job/115907246787"
+      ],
+      [
+        "publish",
+        "success",
+        "2026-10-14T14:24:11Z",
+        "2026-10-14T14:25:06Z",
+        "https://github.com/unjs/unstorage/actions/runs/38580051429/job/115907694644"
+      ]
+    ]
+  },
+  "trials": {
+    "unstorage": {
+      "head": "a69b4d39cf72c888b389e68712df71a1af56f59d",
+      "base": "2ce0e2323c14db2ff4953fd3d456be2dfb56df69",
+      "runs": {
+        "baseline": {
+          "ms": 1094,
+          "files": [
+            "test/driver-dependencies.test.ts",
+            "test/drivers/memory.test.ts"
+          ],
+          "passed": 49,
+          "failed": 0,
+          "success": true,
+          "digest": "a06e7589e2602bc5d22f6ce59e2bb4c19371d418815de0d42e92f0516380a547"
+        },
+        "selected": {
+          "ms": 947,
+          "files": [
+            "test/drivers/memory.test.ts"
+          ],
+          "passed": 23,
+          "failed": 0,
+          "success": true,
+          "digest": "9acf5c449c5465e6afbd79af0120e63c60848158f5d162f28930bebbf24c1e1f"
+        },
+        "full": {
+          "ms": 853,
+          "files": [
+            "test/driver-dependencies.test.ts",
+            "test/drivers/memory.test.ts"
+          ],
+          "passed": 56,
+          "failed": 0,
+          "success": true,
+          "digest": "983320b4915ce5ff62b72e23239e2258c87576b1bdc196b628943d4aa1b8ac8e"
+        },
+        "repeat": {
+          "ms": 924,
+          "files": [
+            "test/driver-dependencies.test.ts",
+            "test/drivers/memory.test.ts"
+          ],
+          "passed": 56,
+          "failed": 0,
+          "success": true,
+          "digest": "983320b4915ce5ff62b72e23239e2258c87576b1bdc196b628943d4aa1b8ac8e"
+        },
+        "restored": {
+          "ms": 744,
+          "files": [
+            "test/driver-dependencies.test.ts",
+            "test/drivers/memory.test.ts"
+          ],
+          "passed": 49,
+          "failed": 0,
+          "success": true,
+          "digest": "a06e7589e2602bc5d22f6ce59e2bb4c19371d418815de0d42e92f0516380a547"
+        }
+      },
+      "costs": [
+        {
+          "direct": 894,
+          "producer": 1003,
+          "repeat": 1958,
+          "reuse": 2800
+        },
+        {
+          "producer": 1012,
+          "reuse": 1813,
+          "repeat": 1728,
+          "direct": 2060
+        },
+        {
+          "direct": 1451,
+          "producer": 856,
+          "repeat": 2328,
+          "reuse": 1862
+        },
+        {
+          "producer": 1331,
+          "reuse": 2649,
+          "repeat": 3118,
+          "direct": 1149
+        },
+        {
+          "direct": 925,
+          "producer": 861,
+          "repeat": 2197,
+          "reuse": 1786
+        },
+        {
+          "producer": 1546,
+          "reuse": 2493,
+          "repeat": 2706,
+          "direct": 1498
+        }
+      ],
+      "evidence": {
+        "test": "test/driver-dependencies.test.ts",
+        "line": 10,
+        "roots": [
+          "src/drivers"
+        ],
+        "revision": "head",
+        "files": [
+          "src/drivers/memory.ts"
+        ],
+        "eligible": true,
+        "filter_candidates": []
+      }
+    },
+    "overlap": {
+      "head": "fe5e549b7f65f1ca6cdaea55ce2114ff797009fc",
+      "base": "0dfd172efbe8d4375ee749b7a528b174111f7881",
+      "runs": {
+        "baseline": {
+          "ms": 1010,
+          "files": [
+            "test/driver-dependencies.test.ts"
+          ],
+          "passed": 33,
+          "failed": 0,
+          "success": true,
+          "digest": "ca3550bf559e7a9bd69fae16827e3e38b86d297c5eabe581b0ef970ffdb1932c"
+        },
+        "selected": {
+          "ms": 1973,
+          "files": [
+            "test/driver-dependencies.test.ts"
+          ],
+          "passed": 33,
+          "failed": 0,
+          "success": true,
+          "digest": "ca3550bf559e7a9bd69fae16827e3e38b86d297c5eabe581b0ef970ffdb1932c"
+        },
+        "full": {
+          "ms": 1501,
+          "files": [
+            "test/driver-dependencies.test.ts"
+          ],
+          "passed": 33,
+          "failed": 0,
+          "success": true,
+          "digest": "ca3550bf559e7a9bd69fae16827e3e38b86d297c5eabe581b0ef970ffdb1932c"
+        },
+        "repeat": {
+          "ms": 1751,
+          "files": [
+            "test/driver-dependencies.test.ts"
+          ],
+          "passed": 33,
+          "failed": 0,
+          "success": true,
+          "digest": "ca3550bf559e7a9bd69fae16827e3e38b86d297c5eabe581b0ef970ffdb1932c"
+        },
+        "restored": {
+          "ms": 1155,
+          "files": [
+            "test/driver-dependencies.test.ts"
+          ],
+          "passed": 33,
+          "failed": 0,
+          "success": true,
+          "digest": "ca3550bf559e7a9bd69fae16827e3e38b86d297c5eabe581b0ef970ffdb1932c"
+        }
+      },
+      "costs": [
+        {
+          "direct": 2108,
+          "producer": 2504,
+          "repeat": 6147,
+          "reuse": 2860
+        },
+        {
+          "producer": 2011,
+          "reuse": 2176,
+          "repeat": 4600,
+          "direct": 1855
+        },
+        {
+          "direct": 2877,
+          "producer": 2497,
+          "repeat": 5110,
+          "reuse": 881
+        },
+        {
+          "producer": 1766,
+          "reuse": 1252,
+          "repeat": 3816,
+          "direct": 1468
+        },
+        {
+          "direct": 2025,
+          "producer": 2050,
+          "repeat": 2578,
+          "reuse": 1520
+        },
+        {
+          "producer": 1232,
+          "reuse": 603,
+          "repeat": 3370,
+          "direct": 1264
+        }
+      ],
+      "evidence": {
+        "test": "test/driver-dependencies.test.ts",
+        "line": 10,
+        "roots": [
+          "src/drivers"
+        ],
+        "revision": "head",
+        "files": [
+          "src/drivers/azure-app-configuration.ts",
+          "src/drivers/azure-cosmos.ts",
+          "src/drivers/azure-key-vault.ts",
+          "src/drivers/azure-storage-blob.ts",
+          "src/drivers/azure-storage-table.ts",
+          "src/drivers/capacitor-preferences.ts",
+          "src/drivers/deno-kv-node.ts",
+          "src/drivers/fs.ts",
+          "src/drivers/indexedb.ts",
+          "src/drivers/lru-cache.ts",
+          "src/drivers/mongodb.ts",
+          "src/drivers/netlify-blobs.ts",
+          "src/drivers/planetscale.ts",
+          "src/drivers/redis.ts",
+          "src/drivers/s3.ts",
+          "src/drivers/uploadthing.ts",
+          "src/drivers/upstash.ts",
+          "src/drivers/utils/azure.ts",
+          "src/drivers/utils/index.ts",
+          "src/drivers/vercel-blob.ts",
+          "src/drivers/vercel-runtime-cache.ts"
+        ],
+        "eligible": true,
+        "filter_candidates": []
+      }
+    }
+  },
+  "builds": {
+    "tinypool": {
+      "parent": {
+        "sha": "a067b09853620fcc6ea1202744de1cb3dd338196",
+        "ms": 9821,
+        "passed": 25,
+        "failed": 0,
+        "exit": 0,
+        "digest": "0f96a08015263e9431685999966273cca471a734bd9737256d86b89cc574c0fa"
+      },
+      "selected": {
+        "sha": "dd30ced739d5eb56fcd83e31daedbd22e93a409a",
+        "ms": 9593,
+        "passed": 32,
+        "failed": 0,
+        "exit": 0,
+        "digest": "33dda898dedfa3afdc42623f01169d57475d18f57f4095e83b61c8d5b466cfad"
+      },
+      "full": {
+        "sha": "dd30ced739d5eb56fcd83e31daedbd22e93a409a",
+        "ms": 10681,
+        "passed": 32,
+        "failed": 0,
+        "exit": 0,
+        "digest": "33dda898dedfa3afdc42623f01169d57475d18f57f4095e83b61c8d5b466cfad"
+      },
+      "repeat": {
+        "sha": "dd30ced739d5eb56fcd83e31daedbd22e93a409a",
+        "ms": 10373,
+        "passed": 32,
+        "failed": 0,
+        "exit": 0,
+        "digest": "33dda898dedfa3afdc42623f01169d57475d18f57f4095e83b61c8d5b466cfad"
+      },
+      "restored": {
+        "sha": "a067b09853620fcc6ea1202744de1cb3dd338196",
+        "ms": 10249,
+        "passed": 25,
+        "failed": 0,
+        "exit": 0,
+        "digest": "0f96a08015263e9431685999966273cca471a734bd9737256d86b89cc574c0fa"
+      }
+    },
+    "node-only-tinyrainbow": {
+      "parent": {
+        "sha": "d97eab59abcb1431e4e5c3f6e22bf8d9fa42630e",
+        "ms": 3012,
+        "passed": 12,
+        "failed": 0,
+        "exit": 0,
+        "digest": "ff694fd939c0f8bc52b0de0842f84a165935e5fe54c8b4f1e693a22b390bb978"
+      },
+      "selected": {
+        "sha": "fdbd8cc97b96530f6e46dcf5344aca35928bdb82",
+        "ms": 3907,
+        "passed": 12,
+        "failed": 0,
+        "exit": 0,
+        "digest": "16b9092e78d2aa36f8762664d132554a77b69dc0915307a5706a1da155ede079"
+      },
+      "full": {
+        "sha": "fdbd8cc97b96530f6e46dcf5344aca35928bdb82",
+        "ms": 2864,
+        "passed": 12,
+        "failed": 0,
+        "exit": 0,
+        "digest": "16b9092e78d2aa36f8762664d132554a77b69dc0915307a5706a1da155ede079"
+      },
+      "repeat": {
+        "sha": "fdbd8cc97b96530f6e46dcf5344aca35928bdb82",
+        "ms": 1984,
+        "passed": 12,
+        "failed": 0,
+        "exit": 0,
+        "digest": "16b9092e78d2aa36f8762664d132554a77b69dc0915307a5706a1da155ede079"
+      },
+      "restored": {
+        "sha": "d97eab59abcb1431e4e5c3f6e22bf8d9fa42630e",
+        "ms": 2200,
+        "passed": 12,
+        "failed": 0,
+        "exit": 0,
+        "digest": "ff694fd939c0f8bc52b0de0842f84a165935e5fe54c8b4f1e693a22b390bb978"
+      }
+    },
+    "tinyrainbow": {
+      "parent": {
+        "sha": "d97eab59abcb1431e4e5c3f6e22bf8d9fa42630e",
+        "ms": 4543,
+        "passed": 12,
+        "failed": 1,
+        "exit": 1,
+        "digest": "0120016f8a5061a014c5e68d78cec927daaa51c17fde4b9b382edd50617eb61b"
+      }
+    }
+  },
+  "controlled": {
+    "head": "89d1edda54bd5a31d93a6677ca1606cc60d46e3f",
+    "base": "a69b4d39cf72c888b389e68712df71a1af56f59d",
+    "runs": {
+      "baseline": {
+        "ms": 2044,
+        "files": [
+          "test/driver-dependencies.test.ts",
+          "test/drivers/memory.test.ts"
+        ],
+        "passed": 56,
+        "failed": 0,
+        "success": true,
+        "digest": "983320b4915ce5ff62b72e23239e2258c87576b1bdc196b628943d4aa1b8ac8e"
+      },
+      "selected": {
+        "ms": 1785,
+        "files": [
+          "test/drivers/memory.test.ts"
+        ],
+        "passed": 23,
+        "failed": 0,
+        "success": true,
+        "digest": "9acf5c449c5465e6afbd79af0120e63c60848158f5d162f28930bebbf24c1e1f"
+      },
+      "full": {
+        "ms": 2133,
+        "files": [
+          "test/driver-dependencies.test.ts",
+          "test/drivers/memory.test.ts"
+        ],
+        "passed": 55,
+        "failed": 1,
+        "success": false,
+        "digest": "cb641c6a9a67c08ede0b6acf29e1b714499b8b97611ba5431c4a73cee6397132"
+      },
+      "repeat": {
+        "ms": 1678,
+        "files": [
+          "test/driver-dependencies.test.ts",
+          "test/drivers/memory.test.ts"
+        ],
+        "passed": 55,
+        "failed": 1,
+        "success": false,
+        "digest": "cb641c6a9a67c08ede0b6acf29e1b714499b8b97611ba5431c4a73cee6397132"
+      },
+      "restored": {
+        "ms": 1255,
+        "files": [
+          "test/driver-dependencies.test.ts",
+          "test/drivers/memory.test.ts"
+        ],
+        "passed": 56,
+        "failed": 0,
+        "success": true,
+        "digest": "983320b4915ce5ff62b72e23239e2258c87576b1bdc196b628943d4aa1b8ac8e"
+      }
+    },
+    "failure": "730ec53985bfb63520fb0578c41331d88162db25910d34757653b158aa5fbf35",
+    "omitted": [
+      "test/driver-dependencies.test.ts"
+    ],
+    "caught": [
+      "test/driver-dependencies.test.ts"
+    ]
+  },
+  "timing": {
+    "runner": {
+      "baseline": 2332,
+      "selected": 4255,
+      "full": 2148,
+      "repeat": 2086,
+      "restored": 2106
+    },
+    "audit": 14675,
+    "overhead": 2800,
+    "headroom": {
+      "min": -4969,
+      "max": -4907
+    },
+    "comparison": {
+      "overhead_limit_exclusive": -2169,
+      "outcome": "direct-faster"
+    }
+  }
+}
