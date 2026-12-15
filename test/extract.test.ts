@@ -277,4 +277,33 @@ describe("extract (integration-lite)", () => {
     expect(names.some((f) => f.endsWith(".d.ts"))).toBe(false);
     expect(names.some((f) => f.endsWith("main.ts"))).toBe(true);
   });
+
+  test("implicit type roots stay relative to tsconfig for normal and orphan programs", () => {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), "codeblast-config-root-"));
+    try {
+      const source = path.join(project, "src", "uses-global.ts");
+      const config = path.join(project, "tsconfig.json");
+      fs.mkdirSync(path.dirname(source), { recursive: true });
+      fs.mkdirSync(path.join(project, "node_modules", "@types", "fixture-global"), { recursive: true });
+      fs.writeFileSync(
+        path.join(project, "node_modules", "@types", "fixture-global", "index.d.ts"),
+        "declare function fixtureGlobal(): void;\n",
+      );
+      fs.writeFileSync(config, JSON.stringify({
+        compilerOptions: { target: "ES2020", module: "ESNext", moduleResolution: "Bundler", types: ["fixture-global"] },
+        include: ["src"],
+      }));
+      fs.writeFileSync(source, "export function useFixtureGlobal() { fixtureGlobal(); }\n");
+
+      const blindSpots = (extractor: Extractor) => {
+        const file = extractor.sourceFiles().find((entry) => extractor.rel(entry.fileName) === "src/uses-global.ts");
+        expect(file).toBeDefined();
+        return extractor.extractFile(file!).blindSpots;
+      };
+      expect(blindSpots(new Extractor(config, project))).toEqual([]);
+      expect(blindSpots(Extractor.forFiles([source], config, project))).toEqual([]);
+    } finally {
+      fs.rmSync(project, { recursive: true, force: true });
+    }
+  });
 });
