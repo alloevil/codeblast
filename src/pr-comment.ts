@@ -1,3 +1,5 @@
+import { fileImpact } from "./file-impact";
+import path from "node:path";
 /**
  * M4 — PR bot 出口：CI 内运行，输出 PR 评论 Markdown。
  *
@@ -9,6 +11,8 @@
  * - 有变化 → stdout 输出评论 Markdown：结构摘要 + 影响半径 + 无测试覆盖警告。
  */
 import fs from "node:fs";
+import os from "node:os";
+import { changedPaths, changeTests } from "./change-tests";
 import { openDatabase } from "./db";
 import { selfCommand, spawnSync } from "./proc";
 import { graphDiff, foldToModules } from "./graph-diff";
@@ -26,6 +30,9 @@ if (!repo || !baseSha || !headSha) {
 const urlFlag = args.indexOf("--repo-url");
 const repoUrl = urlFlag >= 0 ? args[urlFlag + 1] : undefined;
 
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "codeblast-graphs-"));
+process.once("exit", () => fs.rmSync(scratch, { recursive: true, force: true }));
+
 async function buildGraphAt(ref: string, db: string): Promise<void> {
   // sha 级缓存：同一 commit 的图确定性相同，回放/连续 PR 更新时直接复用
   const shaProc = spawnSync(["git", "rev-parse", ref], { cwd: repo });
@@ -35,8 +42,7 @@ async function buildGraphAt(ref: string, db: string): Promise<void> {
     fs.copyFileSync(cache, db);
     return;
   }
-  const wt = `/tmp/codeblast-pr-${ref.slice(0, 12)}`;
-  spawnSync(["git", "worktree", "remove", "--force", wt], { cwd: repo });
+  const wt = path.join(scratch, "tree");
   const add = spawnSync(["git", "worktree", "add", "--detach", wt, ref], { cwd: repo });
   if (add.exitCode !== 0) throw new Error(add.stderr.slice(0, 300));
   try {
@@ -52,9 +58,8 @@ async function buildGraphAt(ref: string, db: string): Promise<void> {
   }
 }
 
-const dbPathA = "/tmp/codeblast-pr-base.db";
-const dbPathB = "/tmp/codeblast-pr-head.db";
-for (const f of [dbPathA, dbPathB]) for (const s of ["", "-wal", "-shm"]) fs.rmSync(f + s, { force: true });
+const dbPathA = path.join(scratch, "base.db");
+const dbPathB = path.join(scratch, "head.db");
 await buildGraphAt(baseSha, dbPathA);
 await buildGraphAt(headSha, dbPathB);
 
@@ -173,9 +178,7 @@ if (diff.edgesAdded.length > 0) {
 // 影响半径 + 无测试覆盖警告
 const uncovered: string[] = [];
 const impactRows: string[] = [];
-let affectedTestCount = 0;
 let anyImpactTruncated = false;
-let totalBlindSpots = 0;
 // 测试文件内的符号（describe 回调里的字面量方法等）不属结构变更重点,更不该标"无覆盖"
 const prodNodesAdded = diff.nodesAdded.filter((n) => !TEST_RE.test(n.file));
 for (const n of prodNodesAdded.slice(0, 15)) {
@@ -184,9 +187,7 @@ for (const n of prodNodesAdded.slice(0, 15)) {
     // 只报 call 通道——文件级均值会给全新符号报出虚假的巨大半径（独立评审 3e0e979 案例）
     const callItems = r.items.filter((i) => i.channel === "call");
     const tests = callItems.filter((i) => i.level === "tests").length;
-    affectedTestCount += tests;
     anyImpactTruncated ||= r.truncated;
-    totalBlindSpots += r.blind_spot_count;
     impactRows.push(`| \`${n.name}\` | ${n.kind} | ${callItems.length} | ${tests} | ${link(n.file, n.line)} |`);
     // 目标所在文件有盲区时,"无覆盖"可能是动态派发接不上（新增测试经回调覆盖）——降级为存疑
     const blind = r.blind_spot_count > 0;
@@ -216,7 +217,7 @@ const bodySignal = bodySignalCount(bodyChanged, diffLineCount, (fn) => {
   } catch { return false; /* 节点缺失跳过 */ }
 });
 const coreNamed = coreNamedCount(diff, prodNodesAdded);
-const changedFiles = spawnSync(["git", "diff", "--name-only", baseSha, headSha], { cwd: repo }).stdout.split("\n").filter(Boolean);
+const changedFiles = changedPaths(repo, baseSha, headSha);
 const changedTests = changedFiles.some((file) => TEST_RE.test(file));
 const testedBodySignal = bodyChanged.length > 0 && changedTests ? 1 : 0;
 if (coreNamed + bodySignal + testedBodySignal === 0) process.exit(0);
@@ -241,14 +242,23 @@ if (bodyChanged.length > 0) {
 if (total === 0 && bodyChanged.length > 0) {
   lines[2] = `**无结构变更**,但有 ${bodyChanged.length} 个函数体内改动（见下）`;
 }
+const guidance = changeTests(dbA, dbB, changedFiles);
+const readers = fileImpact(repo, baseSha, headSha, changedFiles);
+guidance.paths = [...new Set([...guidance.paths, ...readers.paths])].sort();
 const decision = reviewDecision({
   diff,
   prodNodesAdded,
   bodyChanged,
-  affectedTests: affectedTestCount,
+  affectedTests: guidance.paths.length,
   truncated: anyImpactTruncated,
-  blindSpotCount: totalBlindSpots,
+  blindSpotCount: guidance.blind,
 });
+if (guidance.unindexed.length) {
+  decision.risk = "high";
+  decision.summary = "Review required: static analysis is incomplete.";
+  decision.reasons.push("unindexed_changes");
+  decision.recommendedActions.unshift("Run the full test suite before relying on this change.");
+}
 lines.splice(3, 0,
   `> **Review decision · ${decision.risk.toUpperCase()}** — ${decision.summary}`,
   `> ${decision.reasons.join("; ")}.`,

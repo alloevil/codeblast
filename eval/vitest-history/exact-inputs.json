@@ -1,0 +1,329 @@
+{
+  "rules": {
+    "broad": [
+      {
+        "test": "bundle-size/curry.spec.ts",
+        "repoRoots": ["src/function"],
+        "extensions": [".ts"],
+        "excludeNameContains": [".spec."]
+      }
+    ],
+    "exact": [
+      {
+        "test": "bundle-size/curry.spec.ts",
+        "repoFiles": ["src/function/curry.ts","src/function/curryRight.ts","src/compat/function/curry.ts","src/index.ts","src/compat/index.ts","benchmarks/bundle-size/utils/getBundleSize.ts","package.json"]
+      }
+    ]
+  },
+  "pkgTypes": [
+    {
+      "head": "4d21020dbee5b31cede9745f2ee7590bad781055",
+      "base": "d573518caa21b2e3f584b8e5987d2e070ee2de85",
+      "failedBaseline": {"exit":1,"files":["test/index.test.ts"],"failed":["test/index.test.ts"],"passed":49,"skipped":0,"failures":"f5c8fba651080b6c1e71ddbe7a576158446aa54f5d946e4b983761d87ddfda78","failure_evidence":[{"file":"test/index.test.ts","failed_tests":3,"digest":"f5c8fba651080b6c1e71ddbe7a576158446aa54f5d946e4b983761d87ddfda78"}]},
+      "trial": {
+        "baseline": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":2,"skipped":50,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":3,"skipped":50,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":3,"skipped":50,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":3,"skipped":50,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":2,"skipped":50,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    },
+    {
+      "head": "884ce9a0693876eba26eab125613e6b1f69fe8b6",
+      "base": "4d21020dbee5b31cede9745f2ee7590bad781055",
+      "failedBaseline": {"exit":1,"files":["test/index.test.ts"],"failed":["test/index.test.ts"],"passed":50,"skipped":0,"failures":"f5c8fba651080b6c1e71ddbe7a576158446aa54f5d946e4b983761d87ddfda78","failure_evidence":[{"file":"test/index.test.ts","failed_tests":3,"digest":"f5c8fba651080b6c1e71ddbe7a576158446aa54f5d946e4b983761d87ddfda78"}]},
+      "trial": {
+        "baseline": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":4,"skipped":49,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":10,"skipped":49,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":10,"skipped":49,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":10,"skipped":49,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["test/index.test.ts"],"failed":[],"passed":4,"skipped":49,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      }
+    }
+  ],
+  "esToolkit": [
+    {
+      "head": "6b053cf54796b40b0d18525738c6d3e72857e3fa",
+      "base": "799fff4eb9f80268affc816264eaddbb543acfda",
+      "diff": ["src/function/curry.spec.ts","src/function/curry.ts","src/function/curryRight.spec.ts","src/function/curryRight.ts"],
+      "trial": {
+        "baseline": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":1,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":["bundle-size/curry.spec.ts"],"passed":8,"skipped":0,"failures":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0","failure_evidence":[{"file":"bundle-size/curry.spec.ts","failed_tests":1,"digest":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"}]},
+        "repeat": {"exit":1,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":["bundle-size/curry.spec.ts"],"passed":8,"skipped":0,"failures":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0","failure_evidence":[{"file":"bundle-size/curry.spec.ts","failed_tests":1,"digest":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"}]},
+        "selected": {"exit":0,"files":[],"failed":[],"passed":0,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      },
+      "plans": {
+        "broad": {
+          "directory": {
+            "sha256": "0a5dd5c0da1a3b1a9a92339b4e14fa2a36ca681270f8d0c5b7644a29fb925d30",
+            "matches": [
+              {
+                "rule": 1,
+                "test": "benchmarks/bundle-size/curry.spec.ts",
+                "files": ["src/function/curry.ts","src/function/curryRight.ts"]
+              }
+            ]
+          },
+          "remaining": ["benchmarks/bundle-size/curry.spec.ts"],
+          "status": "failed",
+          "run": {"exit":1,"files":["bundle-size/curry.spec.ts"],"failed":["bundle-size/curry.spec.ts"],"passed":2,"skipped":0,"failures":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0","failure_evidence":[{"file":"bundle-size/curry.spec.ts","failed_tests":1,"digest":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"}]}
+        },
+        "exact": {
+          "directory": {
+            "sha256": "6a7c64aa207970f428b6fd93f8ec3ab1b9cc4e36094544f398c7eb571b3e7edb",
+            "matches": [
+              {
+                "rule": 1,
+                "test": "benchmarks/bundle-size/curry.spec.ts",
+                "files": ["src/function/curry.ts","src/function/curryRight.ts"]
+              }
+            ]
+          },
+          "remaining": ["benchmarks/bundle-size/curry.spec.ts"],
+          "status": "failed",
+          "run": {"exit":1,"files":["bundle-size/curry.spec.ts"],"failed":["bundle-size/curry.spec.ts"],"passed":2,"skipped":0,"failures":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0","failure_evidence":[{"file":"bundle-size/curry.spec.ts","failed_tests":1,"digest":"90aa2212e39ab2c25f687fe1c95fe44679844d34dd5dc8b61f398fd03ecd47a0"}]}
+        }
+      },
+      "timing": [
+        {
+          "producer": 474,
+          "direct": 1300,
+          "broad": 1003,
+          "repeat": 1576,
+          "exact": 1000
+        },
+        {
+          "producer": 516,
+          "exact": 1060,
+          "repeat": 1458,
+          "broad": 965,
+          "direct": 1280
+        }
+      ],
+      "concurrentTiming": [
+        {
+          "producer": 542,
+          "direct": 1467,
+          "broad": 1047,
+          "repeat": 1764,
+          "exact": 1241
+        },
+        {
+          "producer": 519,
+          "exact": 1355,
+          "repeat": 2133,
+          "broad": 1339,
+          "direct": 1546
+        }
+      ]
+    },
+    {
+      "head": "f85cb30c3a3b249b39afcb5343a15a1f3151f87a",
+      "base": "65a85324d1132fb064e41926df07974344c7d86f",
+      "diff": ["src/function/negate.spec.ts","src/function/negate.ts"],
+      "trial": {
+        "baseline": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":[],"failed":[],"passed":0,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      },
+      "plans": {
+        "broad": {
+          "directory": {
+            "sha256": "0a5dd5c0da1a3b1a9a92339b4e14fa2a36ca681270f8d0c5b7644a29fb925d30",
+            "matches": [
+              {
+                "rule": 1,
+                "test": "benchmarks/bundle-size/curry.spec.ts",
+                "files": ["src/function/negate.ts"]
+              }
+            ]
+          },
+          "remaining": ["benchmarks/bundle-size/curry.spec.ts"],
+          "status": "passed",
+          "run": {"exit":0,"files":["bundle-size/curry.spec.ts"],"failed":[],"passed":3,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+        },
+        "exact": {
+          "directory": {
+            "sha256": "6a7c64aa207970f428b6fd93f8ec3ab1b9cc4e36094544f398c7eb571b3e7edb",
+            "matches": []
+          },
+          "remaining": [],
+          "status": "no-match"
+        }
+      },
+      "timing": [
+        {
+          "producer": 462,
+          "direct": 1262,
+          "broad": 1094,
+          "repeat": 680,
+          "exact": 188
+        },
+        {
+          "producer": 448,
+          "exact": 167,
+          "repeat": 601,
+          "broad": 1061,
+          "direct": 1218
+        }
+      ],
+      "concurrentTiming": [
+        {
+          "producer": 539,
+          "direct": 1685,
+          "broad": 1371,
+          "repeat": 621,
+          "exact": 248
+        },
+        {
+          "producer": 564,
+          "exact": 211,
+          "repeat": 758,
+          "broad": 1258,
+          "direct": 1669
+        }
+      ]
+    },
+    {
+      "head": "c6e9b7c5f44d6584a15b693169772e709b123bfa",
+      "base": "bf3c97c51075aa1a70a8b4b5c8b77a057d87dc02",
+      "diff": ["src/function/after.spec.ts","src/function/after.ts","src/function/before.spec.ts","src/function/before.ts"],
+      "trial": {
+        "baseline": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":[],"failed":[],"passed":0,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      },
+      "plans": {
+        "broad": {
+          "directory": {
+            "sha256": "0a5dd5c0da1a3b1a9a92339b4e14fa2a36ca681270f8d0c5b7644a29fb925d30",
+            "matches": [
+              {
+                "rule": 1,
+                "test": "benchmarks/bundle-size/curry.spec.ts",
+                "files": ["src/function/after.ts","src/function/before.ts"]
+              }
+            ]
+          },
+          "remaining": ["benchmarks/bundle-size/curry.spec.ts"],
+          "status": "passed",
+          "run": {"exit":0,"files":["bundle-size/curry.spec.ts"],"failed":[],"passed":3,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+        },
+        "exact": {
+          "directory": {
+            "sha256": "6a7c64aa207970f428b6fd93f8ec3ab1b9cc4e36094544f398c7eb571b3e7edb",
+            "matches": []
+          },
+          "remaining": [],
+          "status": "no-match"
+        }
+      },
+      "timing": [
+        {
+          "producer": 445,
+          "direct": 1240,
+          "broad": 1078,
+          "repeat": 596,
+          "exact": 180
+        },
+        {
+          "producer": 463,
+          "exact": 228,
+          "repeat": 706,
+          "broad": 984,
+          "direct": 1444
+        }
+      ],
+      "concurrentTiming": [
+        {
+          "producer": 696,
+          "direct": 1525,
+          "broad": 1132,
+          "repeat": 587,
+          "exact": 184
+        },
+        {
+          "producer": 427,
+          "exact": 187,
+          "repeat": 799,
+          "broad": 1176,
+          "direct": 1557
+        }
+      ]
+    },
+    {
+      "head": "d9ff20c17ee4e9d66f9bc95a6062f871a59e0d19",
+      "base": "3fa33c95a942b9837f8940487a4ce0055015b09b",
+      "diff": ["benchmarks/bundle-size/debounce.spec.ts","benchmarks/bundle-size/throttle.spec.ts","benchmarks/performance/debounce.bench.ts","benchmarks/performance/throttle.bench.ts","docs/ja/reference/function/throttle.md","docs/ko/reference/function/throttle.md","docs/reference/function/throttle.md","docs/zh_hans/reference/function/throttle.md","src/compat/function/debounce.spec.ts","src/compat/function/debounce.ts","src/compat/function/throttle.spec.ts","src/function/debounce.spec.ts","src/function/throttle.spec.ts","src/function/throttle.ts"],
+      "trial": {
+        "baseline": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "full": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "repeat": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "selected": {"exit":0,"files":[],"failed":[],"passed":0,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"},
+        "restored": {"exit":0,"files":["bundle-size/clone.spec.ts","bundle-size/cloneDeep.spec.ts","bundle-size/curry.spec.ts"],"failed":[],"passed":9,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+      },
+      "plans": {
+        "broad": {
+          "directory": {
+            "sha256": "0a5dd5c0da1a3b1a9a92339b4e14fa2a36ca681270f8d0c5b7644a29fb925d30",
+            "matches": [
+              {
+                "rule": 1,
+                "test": "benchmarks/bundle-size/curry.spec.ts",
+                "files": ["src/function/throttle.ts"]
+              }
+            ]
+          },
+          "remaining": ["benchmarks/bundle-size/curry.spec.ts"],
+          "status": "passed",
+          "run": {"exit":0,"files":["bundle-size/curry.spec.ts"],"failed":[],"passed":3,"skipped":0,"failures":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"}
+        },
+        "exact": {
+          "directory": {
+            "sha256": "6a7c64aa207970f428b6fd93f8ec3ab1b9cc4e36094544f398c7eb571b3e7edb",
+            "matches": []
+          },
+          "remaining": [],
+          "status": "no-match"
+        }
+      },
+      "timing": [
+        {
+          "producer": 411,
+          "direct": 1229,
+          "broad": 1041,
+          "repeat": 628,
+          "exact": 161
+        },
+        {
+          "producer": 406,
+          "exact": 190,
+          "repeat": 578,
+          "broad": 1022,
+          "direct": 1255
+        }
+      ],
+      "concurrentTiming": [
+        {
+          "producer": 492,
+          "direct": 1413,
+          "broad": 1303,
+          "repeat": 693,
+          "exact": 202
+        },
+        {
+          "producer": 472,
+          "exact": 182,
+          "repeat": 811,
+          "broad": 1245,
+          "direct": 1602
+        }
+      ]
+    }
+  ]
+}

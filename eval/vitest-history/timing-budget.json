@@ -1,0 +1,304 @@
+{
+  "repo": "unjs/std-env",
+  "cases": [
+    {
+      "base": "99ba786711f4f2d1bb3fbf5bfd23c64c3cd432d7",
+      "head": "3d65628eabdfaf1a7f3cc31e5d2634f3566cb304",
+      "independent_ms": {
+        "baseline": 827,
+        "selected": 751,
+        "full": 702,
+        "repeat": 717,
+        "restored": 905
+      },
+      "costs_ms": [
+        {
+          "producer": 910,
+          "direct": 1008,
+          "repeat": 2129,
+          "reuse": 441
+        },
+        {
+          "producer": 801,
+          "reuse": 338,
+          "repeat": 1226,
+          "direct": 775
+        }
+      ],
+      "runs": {
+        "baseline": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 24,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "selected": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "full": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "repeat": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "restored": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 24,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "independent_sha256": "c73f33ca751800a5c6c3d17c959ae1b8479b0e96c6178b6302ee28f3b6d56f31",
+      "timing_ms": {
+        "runner": {
+          "baseline": 669,
+          "selected": 795,
+          "full": 719,
+          "repeat": 726,
+          "restored": 820
+        },
+        "audit": 3966,
+        "overhead": 441,
+        "headroom": {
+          "min": -517,
+          "max": -510
+        }
+      },
+      "wall": 4132
+    },
+    {
+      "base": "ed44007b78a936d98b04ee03f944dc23a81163c3",
+      "head": "0766ba3f391db510f40448ec7540e37d49cc5d28",
+      "independent_ms": {
+        "baseline": 796,
+        "selected": 761,
+        "full": 740,
+        "repeat": 754,
+        "restored": 732
+      },
+      "costs_ms": [
+        {
+          "producer": 676,
+          "direct": 777,
+          "repeat": 1150,
+          "reuse": 565
+        },
+        {
+          "producer": 658,
+          "reuse": 376,
+          "repeat": 1156,
+          "direct": 666
+        }
+      ],
+      "runs": {
+        "baseline": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "selected": {
+          "exit": 0,
+          "files": [
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 1,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "full": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "repeat": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "restored": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "independent_sha256": "5f7735c7959eec3e04c3c5d3ee1b15febe47cd9c1b570e97b9d0bdeaefa2e4aa",
+      "timing_ms": {
+        "runner": {
+          "baseline": 788,
+          "selected": 662,
+          "full": 726,
+          "repeat": 662,
+          "restored": 811
+        },
+        "audit": 3894,
+        "overhead": 565,
+        "headroom": {
+          "min": -565,
+          "max": -501
+        }
+      },
+      "wall": 4018
+    },
+    {
+      "base": "0766ba3f391db510f40448ec7540e37d49cc5d28",
+      "head": "bafddbc5eddeb8cba5f5f56d0a96384ad596cc9b",
+      "independent_ms": {
+        "baseline": 697,
+        "selected": 865,
+        "full": 807,
+        "repeat": 667,
+        "restored": 888
+      },
+      "costs_ms": [
+        {
+          "producer": 691,
+          "direct": 863,
+          "repeat": 1358,
+          "reuse": 412
+        },
+        {
+          "producer": 978,
+          "reuse": 396,
+          "repeat": 1168,
+          "direct": 750
+        }
+      ],
+      "runs": {
+        "baseline": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "selected": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 29,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "full": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 29,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "repeat": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 29,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "restored": {
+          "exit": 0,
+          "files": [
+            "test/agents.test.ts",
+            "test/index.test.ts"
+          ],
+          "failed": [],
+          "passed": 28,
+          "skipped": 0,
+          "failures": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      },
+      "independent_sha256": "1a5012ec0d3b52f51400dfaed051d4fea3f982ae61c14d0dce59a62017dc85f4",
+      "timing_ms": {
+        "runner": {
+          "baseline": 678,
+          "selected": 719,
+          "full": 693,
+          "repeat": 723,
+          "restored": 812
+        },
+        "audit": 3851,
+        "overhead": 412,
+        "headroom": {
+          "min": -438,
+          "max": -408
+        }
+      },
+      "wall": 3977
+    }
+  ],
+  "node": "v24.24.0",
+  "vitest": "4.1.12",
+  "installed_npm_lock_sha256": "db86426bafa30a8561d5b800555974f4538b95a00418e9e2aa104296321e9f06"
+}

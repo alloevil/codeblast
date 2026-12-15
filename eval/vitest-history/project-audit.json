@@ -1,0 +1,317 @@
+{
+  "zod": {
+    "head": "410dd2641e460c54f039d28460948a62adfcf00e",
+    "base": "4c2fdb5d3ece6b22f29054d899fd3386b4d226ef",
+    "scope": [
+      "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+      "packages/zod/src/v4/classic/tests/intersection.test.ts",
+      "packages/zod/src/v4/classic/tests/union.test.ts"
+    ],
+    "options": [
+      "--project",
+      "eager-jit"
+    ],
+    "trials": {
+      "baseline": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 2551,
+        "passed": 112,
+        "failed": 0,
+        "digest": "e913307bbbd9e22322aefe208b8fa390aa55cd2b7c583bbdfd2f4b2b8e9a8e01"
+      },
+      "selected": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 2293,
+        "passed": 110,
+        "failed": 0,
+        "digest": "1e50aef258667b2714fd9391057c4f0d4647537402d701dc5e66360afc5dc6bb"
+      },
+      "full": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 2311,
+        "passed": 110,
+        "failed": 0,
+        "digest": "1e50aef258667b2714fd9391057c4f0d4647537402d701dc5e66360afc5dc6bb"
+      },
+      "repeat": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 2438,
+        "passed": 110,
+        "failed": 0,
+        "digest": "1e50aef258667b2714fd9391057c4f0d4647537402d701dc5e66360afc5dc6bb"
+      },
+      "restored": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 2133,
+        "passed": 112,
+        "failed": 0,
+        "digest": "e913307bbbd9e22322aefe208b8fa390aa55cd2b7c583bbdfd2f4b2b8e9a8e01"
+      }
+    }
+  },
+  "valibot": {
+    "head": "530806645d1216e537baadf85b1986263e95d276",
+    "base": "cadada035c421878c3e88087b291ce642c91c06f",
+    "scope": [
+      "src/methods/assert/assert.test.ts",
+      "src/methods/is/is.test.ts"
+    ],
+    "options": [
+      "--environment",
+      "node"
+    ],
+    "trials": {
+      "baseline": {
+        "files": [
+          "src/methods/assert/assert.test.ts",
+          "src/methods/is/is.test.ts"
+        ],
+        "ms": 3023,
+        "passed": 4,
+        "failed": 0,
+        "digest": "5d1a0efa7ff1be8bbcede2e7270d7a68150c3f35af73122ae15e1b2ad99739e1"
+      },
+      "selected": {
+        "files": [
+          "src/methods/assert/assert.test.ts"
+        ],
+        "ms": 2744,
+        "passed": 3,
+        "failed": 0,
+        "digest": "d3676ed9564fa2834ba365c201d4df2c42a79dad7144606fc198ee31b8dac88d"
+      },
+      "full": {
+        "files": [
+          "src/methods/assert/assert.test.ts",
+          "src/methods/is/is.test.ts"
+        ],
+        "ms": 3755,
+        "passed": 5,
+        "failed": 0,
+        "digest": "c02a1764b69cae7c7b67be65e0b00b2292c20d5b7019d53c0def16069a5d43b5"
+      },
+      "repeat": {
+        "files": [
+          "src/methods/assert/assert.test.ts",
+          "src/methods/is/is.test.ts"
+        ],
+        "ms": 2816,
+        "passed": 5,
+        "failed": 0,
+        "digest": "c02a1764b69cae7c7b67be65e0b00b2292c20d5b7019d53c0def16069a5d43b5"
+      },
+      "restored": {
+        "files": [
+          "src/methods/assert/assert.test.ts",
+          "src/methods/is/is.test.ts"
+        ],
+        "ms": 2984,
+        "passed": 4,
+        "failed": 0,
+        "digest": "5d1a0efa7ff1be8bbcede2e7270d7a68150c3f35af73122ae15e1b2ad99739e1"
+      }
+    }
+  },
+  "project": "eager-jit",
+  "labels_missing": [
+    24,
+    24,
+    24
+  ],
+  "unfiltered": "baseline: Duplicate Vitest file results. If projects share files, use --vitest-project and generate reports for that project only.",
+  "controlled": {
+    "omitted": [
+      "packages/zod/src/v4/classic/tests/union.test.ts"
+    ],
+    "recovered": [
+      "packages/zod/src/v4/classic/tests/union.test.ts"
+    ],
+    "digest": "a64303258875ff7b112949382e5ca69f5e5a43b944a66be98dd62ddc6347ed99",
+    "trials": {
+      "baseline": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 3661,
+        "passed": 46,
+        "failed": 0,
+        "digest": "e1dc7f36a4c9ae255901e7a0cdfa8506bbb0e4f78b8d3a54b135d6ba244299f7"
+      },
+      "selected": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/intersection.test.ts"
+        ],
+        "ms": 2585,
+        "passed": 23,
+        "failed": 0,
+        "digest": "1b6e438229e11677ad59fdd44b4576e947a4f066624363d97f662d8ecfd523c2"
+      },
+      "full": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 3928,
+        "passed": 45,
+        "failed": 1,
+        "digest": "077733ffcec1c90d919f5141ca60521381b834207940c3186251220a2c73f2f7"
+      },
+      "repeat": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 4654,
+        "passed": 45,
+        "failed": 1,
+        "digest": "077733ffcec1c90d919f5141ca60521381b834207940c3186251220a2c73f2f7"
+      },
+      "restored": {
+        "files": [
+          "packages/zod/src/v4/classic/tests/intersection.test.ts",
+          "packages/zod/src/v4/classic/tests/union.test.ts"
+        ],
+        "ms": 3532,
+        "passed": 46,
+        "failed": 0,
+        "digest": "e1dc7f36a4c9ae255901e7a0cdfa8506bbb0e4f78b8d3a54b135d6ba244299f7"
+      }
+    }
+  },
+  "audit": {
+    "version": "4.1.11",
+    "node": "v24.24.0",
+    "scope": [
+      "packages/zod/src/v4/classic/tests/cyclic-data.test.ts",
+      "packages/zod/src/v4/classic/tests/intersection.test.ts",
+      "packages/zod/src/v4/classic/tests/union.test.ts"
+    ],
+    "verdict": "no-failure",
+    "counts": {
+      "baseline": 112,
+      "selected": 110,
+      "full": 110,
+      "repeat": 110,
+      "restored": 112
+    }
+  },
+  "concurrent": [
+    {
+      "direct": 3022,
+      "producer": 2803,
+      "repeat": 4262,
+      "copy_us": 1497,
+      "reuse": 492,
+      "raw_bytes": 27503,
+      "gzip_bytes": 4405
+    },
+    {
+      "producer": 3546,
+      "copy_us": 1274,
+      "reuse": 780,
+      "repeat": 5570,
+      "direct": 3060,
+      "raw_bytes": 27474,
+      "gzip_bytes": 4414
+    },
+    {
+      "direct": 3394,
+      "producer": 2639,
+      "repeat": 5560,
+      "copy_us": 1375,
+      "reuse": 1068,
+      "raw_bytes": 27488,
+      "gzip_bytes": 4398
+    },
+    {
+      "producer": 3140,
+      "copy_us": 2261,
+      "reuse": 484,
+      "repeat": 4087,
+      "direct": 3913,
+      "raw_bytes": 27493,
+      "gzip_bytes": 4441
+    }
+  ],
+  "serial": [
+    {
+      "direct": 3196,
+      "producer": 2375,
+      "repeat": 3600,
+      "copy_us": 1491,
+      "reuse": 617,
+      "raw_bytes": 27512,
+      "gzip_bytes": 4414
+    },
+    {
+      "producer": 2577,
+      "copy_us": 3965,
+      "reuse": 1375,
+      "repeat": 3691,
+      "direct": 3114,
+      "raw_bytes": 27497,
+      "gzip_bytes": 4408
+    },
+    {
+      "direct": 2851,
+      "producer": 2544,
+      "repeat": 2996,
+      "copy_us": 1429,
+      "reuse": 448,
+      "raw_bytes": 27492,
+      "gzip_bytes": 4389
+    },
+    {
+      "producer": 2067,
+      "copy_us": 1192,
+      "reuse": 469,
+      "repeat": 2957,
+      "direct": 2723,
+      "raw_bytes": 27507,
+      "gzip_bytes": 4420
+    }
+  ],
+  "upstream": [
+    {
+      "name": "CI",
+      "id": 49203155246,
+      "url": "https://github.com/open-circle/valibot/actions/runs/49203155246",
+      "status": "success",
+      "sha": "530806645d1216e537baadf85b1986263e95d276",
+      "start": "2026-12-14T03:07:57Z",
+      "end": "2026-12-14T03:09:21Z",
+      "event": "push"
+    },
+    {
+      "name": "test",
+      "id": 49434570409,
+      "url": "https://github.com/colinhacks/zod/actions/runs/49434570409",
+      "status": "success",
+      "sha": "410dd2641e460c54f039d28460948a62adfcf00e",
+      "start": "2026-12-15T01:02:02Z",
+      "end": "2026-12-15T01:05:10Z",
+      "event": "push"
+    }
+  ]
+}
