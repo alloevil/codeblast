@@ -91,7 +91,11 @@ export class Extractor {
   constructor(tsconfigPath: string, repoRoot?: string) {
     const configFile = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
     if (configFile.error) throw new Error(ts.flattenDiagnosticMessageText(configFile.error.messageText, "\n"));
-    const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, path.dirname(tsconfigPath));
+    // Preserve the config filename so TypeScript resolves implicit type roots
+    // from the analyzed project instead of the Codeblast process directory.
+    const parsed = ts.parseJsonConfigFileContent(
+      configFile.config, ts.sys, path.dirname(tsconfigPath), undefined, tsconfigPath,
+    );
     this.rootDir = repoRoot ?? path.dirname(path.resolve(tsconfigPath));
     this.workspacePkgs = discoverWorkspacePackages(this.rootDir);
     this.parsedConfig = parsed;
@@ -114,7 +118,9 @@ export class Extractor {
   /** 兜底：给未被任何 tsconfig include 的散落文件（如 tsconfig 外的 test）建 program。 */
   static forFiles(fileNames: string[], baseTsconfigPath: string, repoRoot: string): Extractor {
     const configFile = ts.readConfigFile(baseTsconfigPath, ts.sys.readFile);
-    const parsed = ts.parseJsonConfigFileContent(configFile.config ?? {}, ts.sys, path.dirname(baseTsconfigPath));
+    const parsed = ts.parseJsonConfigFileContent(
+      configFile.config ?? {}, ts.sys, path.dirname(baseTsconfigPath), undefined, baseTsconfigPath,
+    );
     const ex = Object.create(Extractor.prototype) as Extractor;
     ex.rootDir = repoRoot;
     ex.workspacePkgs = discoverWorkspacePackages(repoRoot);
