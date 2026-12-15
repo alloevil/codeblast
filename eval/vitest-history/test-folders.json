@@ -1,0 +1,454 @@
+{
+  "immer": {
+    "head": "ac0ce7b0ebfd54b147b09332ddc995b0df17c961",
+    "base": "257a0eebf9c2ff1ce57179f99b3dab612d890245",
+    "scope": [
+      "__tests__/array-methods-filter-length.js",
+      "__tests__/frozen-array-copy.js",
+      "__tests__/frozen-finalize.js",
+      "__tests__/set-finalization.js"
+    ],
+    "options": [],
+    "trials": {
+      "baseline": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 994,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "selected": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 860,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "full": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 817,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "repeat": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 1006,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "restored": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 982,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      }
+    },
+    "audit_ms": 5248,
+    "verdict": "no-failure",
+    "workflow": [
+      "Test",
+      "push",
+      "completed",
+      "success",
+      "2026-11-29T21:15:01Z",
+      "2026-11-29T21:15:51Z",
+      "https://github.com/immerjs/immer/actions/runs/46311076233",
+      "ac0ce7b0ebfd54b147b09332ddc995b0df17c961"
+    ],
+    "prior_pair": true
+  },
+  "proxy": {
+    "head": "257a0eebf9c2ff1ce57179f99b3dab612d890245",
+    "base": "c0660586cb2acab28fc978c1f186679b30c5ddad",
+    "scope": [
+      "__tests__/array-methods-filter-length.js",
+      "__tests__/current.js",
+      "__tests__/frozen-array-copy.js",
+      "__tests__/set-finalization.js"
+    ],
+    "options": [],
+    "trials": {
+      "baseline": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/current.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 1351,
+        "passed": 51,
+        "failed": 0,
+        "digest": "53cbf510b6d274fd2c981cd2e171c23198aa4f3265e970f2f74ca4119e72fb96"
+      },
+      "selected": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/current.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 1058,
+        "passed": 51,
+        "failed": 0,
+        "digest": "53cbf510b6d274fd2c981cd2e171c23198aa4f3265e970f2f74ca4119e72fb96"
+      },
+      "full": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/current.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 1191,
+        "passed": 51,
+        "failed": 0,
+        "digest": "53cbf510b6d274fd2c981cd2e171c23198aa4f3265e970f2f74ca4119e72fb96"
+      },
+      "repeat": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/current.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 1243,
+        "passed": 51,
+        "failed": 0,
+        "digest": "53cbf510b6d274fd2c981cd2e171c23198aa4f3265e970f2f74ca4119e72fb96"
+      },
+      "restored": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/current.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 1520,
+        "passed": 51,
+        "failed": 0,
+        "digest": "53cbf510b6d274fd2c981cd2e171c23198aa4f3265e970f2f74ca4119e72fb96"
+      }
+    },
+    "audit_ms": 9493,
+    "verdict": "no-failure",
+    "workflow": [
+      "Test",
+      "push",
+      "completed",
+      "success",
+      "2026-11-29T21:14:52Z",
+      "2026-11-29T21:15:42Z",
+      "https://github.com/immerjs/immer/actions/runs/46311062239",
+      "257a0eebf9c2ff1ce57179f99b3dab612d890245"
+    ],
+    "prior_pair": false
+  },
+  "rhf": {
+    "head": "9a17d9692aea38d6c7756338a86158f5f68395a5",
+    "base": "c6d78665fb23f3555f2aefab9de77cf6b41cdd3e",
+    "scope": [
+      "src/__tests__/utils/compact.test.ts",
+      "src/__tests__/utils/get.test.ts",
+      "src/__tests__/utils/unset.test.ts"
+    ],
+    "options": [
+      "--globals"
+    ],
+    "trials": {
+      "baseline": {
+        "exit": 0,
+        "files": [
+          "src/__tests__/utils/compact.test.ts",
+          "src/__tests__/utils/get.test.ts",
+          "src/__tests__/utils/unset.test.ts"
+        ],
+        "ms": 876,
+        "passed": 29,
+        "failed": 0,
+        "digest": "b63d7a976343c71cfcbb254e01db21448db23c52ef65a58f7735d86f981486b6"
+      },
+      "selected": {
+        "exit": 0,
+        "files": [
+          "src/__tests__/utils/unset.test.ts"
+        ],
+        "ms": 639,
+        "passed": 20,
+        "failed": 0,
+        "digest": "e279fe8f71a4e2dd35cc0fa8aee7133a647733b2f76c4fdd78d74a9e99f03613"
+      },
+      "full": {
+        "exit": 0,
+        "files": [
+          "src/__tests__/utils/compact.test.ts",
+          "src/__tests__/utils/get.test.ts",
+          "src/__tests__/utils/unset.test.ts"
+        ],
+        "ms": 764,
+        "passed": 30,
+        "failed": 0,
+        "digest": "ee0438290b2364fae3770018a86398de0c88a78521334161d196c079ff9f81e8"
+      },
+      "repeat": {
+        "exit": 0,
+        "files": [
+          "src/__tests__/utils/compact.test.ts",
+          "src/__tests__/utils/get.test.ts",
+          "src/__tests__/utils/unset.test.ts"
+        ],
+        "ms": 760,
+        "passed": 30,
+        "failed": 0,
+        "digest": "ee0438290b2364fae3770018a86398de0c88a78521334161d196c079ff9f81e8"
+      },
+      "restored": {
+        "exit": 0,
+        "files": [
+          "src/__tests__/utils/compact.test.ts",
+          "src/__tests__/utils/get.test.ts",
+          "src/__tests__/utils/unset.test.ts"
+        ],
+        "ms": 721,
+        "passed": 29,
+        "failed": 0,
+        "digest": "b63d7a976343c71cfcbb254e01db21448db23c52ef65a58f7735d86f981486b6"
+      }
+    },
+    "workflow": [
+      "Code Quality: Push on master",
+      "dynamic",
+      "completed",
+      "success",
+      "2026-11-08T22:22:17Z",
+      "2026-11-08T22:23:22Z",
+      "https://github.com/react-hook-form/react-hook-form/actions/runs/42529906477",
+      "9a17d9692aea38d6c7756338a86158f5f68395a5"
+    ],
+    "prior_pair": false
+  },
+  "mut": {
+    "scope": [
+      "__tests__/array-methods-filter-length.js",
+      "__tests__/frozen-array-copy.js"
+    ],
+    "options": [],
+    "trials": {
+      "baseline": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js"
+        ],
+        "ms": 1025,
+        "passed": 19,
+        "failed": 0,
+        "digest": "6b396c57f159d214fb9f3acbf7796bf6c671c7201c4231a4b8f73ce45fe959c5"
+      },
+      "selected": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js"
+        ],
+        "ms": 1372,
+        "passed": 4,
+        "failed": 0,
+        "digest": "752dee8408a35be5c012d83de8579e00bb886a2d147b3b43dc75ab0004fdabc7"
+      },
+      "full": {
+        "exit": 1,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js"
+        ],
+        "ms": 1339,
+        "passed": 18,
+        "failed": 1,
+        "digest": "4fbee4c3a137dfddb6a03888aaa8862d94b541b5b1bde7bc1d7161dd8dd4a06c"
+      },
+      "repeat": {
+        "exit": 1,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js"
+        ],
+        "ms": 1128,
+        "passed": 18,
+        "failed": 1,
+        "digest": "4fbee4c3a137dfddb6a03888aaa8862d94b541b5b1bde7bc1d7161dd8dd4a06c"
+      },
+      "restored": {
+        "exit": 0,
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js"
+        ],
+        "ms": 1235,
+        "passed": 19,
+        "failed": 0,
+        "digest": "6b396c57f159d214fb9f3acbf7796bf6c671c7201c4231a4b8f73ce45fe959c5"
+      }
+    },
+    "audit_ms": 6264,
+    "verdict": "missed",
+    "recovered": [
+      "__tests__/frozen-array-copy.js"
+    ],
+    "digest": "41b1ef76e8eec91eff33c2129f5d3326e129269eb7396b86a5740c6d4eee56ca"
+  },
+  "partial": [
+    {
+      "direct": 822,
+      "producer": 709,
+      "exit": 0,
+      "copy_us": 837,
+      "reuse": 1333,
+      "repeat": 1530,
+      "repeat_passed": 74,
+      "producer_passed": 18,
+      "reuse_passed": 56
+    },
+    {
+      "producer": 657,
+      "exit": 0,
+      "repeat": 1379,
+      "copy_us": 388,
+      "reuse": 1333,
+      "direct": 826,
+      "repeat_passed": 74,
+      "producer_passed": 18,
+      "reuse_passed": 56
+    },
+    {
+      "direct": 845,
+      "producer": 751,
+      "exit": 0,
+      "copy_us": 462,
+      "reuse": 1309,
+      "repeat": 1426,
+      "repeat_passed": 74,
+      "producer_passed": 18,
+      "reuse_passed": 56
+    },
+    {
+      "producer": 908,
+      "exit": 0,
+      "repeat": 1433,
+      "copy_us": 718,
+      "reuse": 1477,
+      "direct": 813,
+      "repeat_passed": 74,
+      "producer_passed": 18,
+      "reuse_passed": 56
+    }
+  ],
+  "complete": [
+    {
+      "direct": 847,
+      "producer": 903,
+      "exit": 0,
+      "copy_us": 1057,
+      "reuse": 470,
+      "repeat": 1631,
+      "repeat_passed": 74,
+      "producer_passed": 74,
+      "reuse_passed": 0
+    },
+    {
+      "producer": 923,
+      "exit": 0,
+      "repeat": 1432,
+      "copy_us": 864,
+      "reuse": 369,
+      "direct": 811,
+      "repeat_passed": 74,
+      "producer_passed": 74,
+      "reuse_passed": 0
+    },
+    {
+      "direct": 912,
+      "producer": 995,
+      "exit": 0,
+      "copy_us": 747,
+      "reuse": 422,
+      "repeat": 1289,
+      "repeat_passed": 74,
+      "producer_passed": 74,
+      "reuse_passed": 0
+    },
+    {
+      "producer": 963,
+      "exit": 0,
+      "repeat": 1484,
+      "copy_us": 649,
+      "reuse": 365,
+      "direct": 1429,
+      "repeat_passed": 74,
+      "producer_passed": 74,
+      "reuse_passed": 0
+    }
+  ],
+  "rules": [
+    {
+      "test": "__tests__/array-methods-filter-length.js",
+      "repoFiles": [
+        "src/core/finalize.ts"
+      ]
+    },
+    {
+      "test": "__tests__/frozen-array-copy.js",
+      "repoFiles": [
+        "src/core/finalize.ts"
+      ]
+    },
+    {
+      "test": "__tests__/frozen-finalize.js",
+      "repoFiles": [
+        "src/core/finalize.ts"
+      ]
+    },
+    {
+      "test": "__tests__/set-finalization.js",
+      "repoFiles": [
+        "src/core/finalize.ts"
+      ]
+    }
+  ]
+}

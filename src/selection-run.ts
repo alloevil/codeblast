@@ -1,9 +1,11 @@
+import { checkProjectLabels } from "./vitest-project.ts";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { runTimed } from "./proc.ts";
 import { checkoutReplay } from "./replay-checkout.ts";
 import { emptySelection, parseReport } from "./audit-result.ts";
+import { fullyPassed } from "./report-coverage.ts";
 import { instrument } from "./runtime-reads.ts";
 import { gitText } from "./git-tree.ts";
 
@@ -89,19 +91,27 @@ export async function execute(
     if (!fs.existsSync(report) || fs.statSync(report).size > 64 * 1024 * 1024)
       throw Error("Missing or oversized Vitest report");
     const raw = JSON.parse(fs.readFileSync(report, "utf8"));
+    checkProjectLabels(raw, options.vitestProject);
     const run = parseReport(raw, cwd, exit);
     if (requireAssertions && run.failure_evidence?.some(row => !row.failed_tests))
       throw Error("Suite failed without a failing assertion");
     const active = new Set<string>();
-    for (const f of raw.testResults)
-      if (f.status === "failed" || f.assertionResults.some((x: { status: string }) => x.status === "passed"))
-        active.add(path.relative(cwd, path.resolve(cwd, f.name)).split(path.sep).join("/"));
+    const partial: string[] = [];
+    for (const f of raw.testResults) {
+      if (f.status !== "failed" && !f.assertionResults.some((x: { status: string }) => x.status === "passed"))
+        continue;
+      const file = path.relative(cwd, path.resolve(cwd, f.name)).split(path.sep).join("/");
+      active.add(file);
+      // A known failure already fails the command. Never retry it into a pass.
+      if (changedBase && f.status !== "failed" && !fullyPassed(f)) partial.push(file);
+    }
     return {
       ...run,
       edges: tracing?.finish(),
       version,
       elapsed_ms: Math.round(performance.now() - started),
       active: [...active].sort(),
+      ...(partial.length ? { partial: partial.sort() } : {}),
       missing_or_inactive: names.filter((n) => !active.has(n)),
       additional: changedBase ? [] : run.files.filter((n) => !names.includes(n)),
     };

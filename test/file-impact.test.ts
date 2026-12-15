@@ -116,3 +116,25 @@ test("custom snapshots and escaped reads remain visible alongside unrelated defa
   expect(plan.evidence.map(e => e.file).sort()).toEqual([model, "web/result.txt"]);
   expect(plan.eligible).toEqual([a]);
 });
+
+test("a deleted native source still selects its local Vitest wrapper reader", () => {
+  const suite = "web/tests/ui.test.ts", asset = "web/src/tray.rs";
+  const code = [
+    'import { it } from "vitest";',
+    'import { readFileSync } from "node:fs";',
+    'import { resolve } from "node:path";',
+    'const read = (p: string) => readFileSync(resolve(process.cwd(), p), "utf8");',
+    'it("tray", () => read("src/tray.rs"));',
+  ].join("\n");
+  const index = {
+    files: (sha: string) => {
+      const files = new Map([[suite, "id"]]);
+      if (sha === "before") files.set(asset, "source");
+      return files;
+    },
+    sources: (ids: string[]) => ids.map(() => code),
+  };
+  const plan = fileImpact(".", "before", "after", [asset], "web", index);
+  expect(plan.eligible).toEqual([suite]);
+  expect(plan.evidence).toEqual([{ source: suite, file: asset, line: 5, kind: "file-read", revision: "base" }]);
+});

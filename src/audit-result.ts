@@ -17,6 +17,8 @@ export type Run = {
 export type Verdict = "missed" | "partial" | "detected" | "no-failure" | "inconclusive";
 export type Outcome = { verdict: Verdict; omitted: string[]; reason: string };
 export type Trial = { baseline: Run; selected: Run; full: Run; repeat: Run; restored: Run };
+// Kept outside Run so archived receipts and producer reports retain their format.
+export type Inventories = Record<keyof Trial, Map<string, string>>;
 
 function requireReport(condition: unknown): asserts condition {
   if (!condition) throw new Error("invalid, incomplete or inconsistent Vitest JSON");
@@ -36,17 +38,23 @@ export function failureSummary(rows: FailureEvidence[]): string {
 export function parseReport(
   data: unknown, root: string, exit: number,
   scope?: { files: ReadonlySet<string>; selected: boolean },
+  inventory?: Map<string, string>,
 ): Run {
   const report = data as {
     success: boolean;
     numTotalTests: number;
     numFailedTests: number;
     numPassedTests: number;
-    testResults: { name: string; status: string; assertionResults: { status: string; fullName: string }[] }[];
+    testResults: { name: string; status: string; message?: unknown; assertionResults: {
+      status: string; fullName: string; ancestorTitles?: unknown; title?: unknown;
+    }[] }[];
   };
-  requireReport(
-    report && [0, 1].includes(exit) && report.success === (exit === 0) && Array.isArray(report.testResults),
-  );
+  requireReport(report && typeof report.success === "boolean" && Array.isArray(report.testResults));
+  if (exit !== 0 && report.success)
+    throw Error("Vitest exited " + exit + " despite success=true. Check the runner log for unhandled errors before reusing results.");
+  if (exit === 0 && !report.success)
+    throw Error("Vitest exited zero despite success=false. Check the runner and JSON report.");
+  requireReport(exit === 0 || exit === 1);
   const files = new Set<string>(),
     evidence = new Map<string, FailureEvidence>(),
     ids: string[] = [];
@@ -56,7 +64,9 @@ export function parseReport(
   for (const file of report.testResults) {
     requireReport(file && typeof file.name === "string" && file.name && Array.isArray(file.assertionResults));
     const name = path.relative(root, path.resolve(root, file.name)).split(path.sep).join("/");
-    requireReport(name && name !== ".." && !name.startsWith("../") && !files.has(name));
+    requireReport(name && name !== ".." && !name.startsWith("../"));
+    if (files.has(name))
+      throw new Error("Duplicate Vitest file results. If projects share files, use --vitest-project and generate reports for that project only.");
     // Vitest file filters can match substrings. Check what actually ran.
     if (scope && !scope.files.has(name)) throw new Error("Vitest returned a file outside --test scope");
     files.add(name);
@@ -72,8 +82,28 @@ export function parseReport(
       else if (["skipped", "pending", "todo", "disabled"].includes(test.status)) skipped++;
       else requireReport(false);
     }
-    if (scope && passed === priorPassed && ids.length === start)
+    if (scope && passed === priorPassed && ids.length === start) {
+      if (file.status === "failed") {
+        // Runner messages can contain absolute paths, source snippets and secrets.
+        // Use only a fixed hint, never the imported specifier or the raw error.
+        const missing = typeof file.message === "string" &&
+          /^(?:Error: )?Cannot find (?:module|package) ['"]/.test(file.message);
+        const hint = missing
+          ? "module resolution failed, check installed dependencies, aliases and build outputs in the fresh checkout"
+          : "check test collection and suite setup";
+        throw new Error("scoped file failed before any active test in " + name + ". " + hint);
+      }
       throw new Error("no active tests in scoped file " + name);
+    }
+    // Vitest flattens nested suites with spaces. Preserve boundaries when
+    // present, keeping the public failure digest compatible with older runs.
+    inventory?.set(name, digest(file.assertionResults.map(test => {
+      const { ancestorTitles, title } = test;
+      requireReport(ancestorTitles === undefined ||
+        (Array.isArray(ancestorTitles) && ancestorTitles.every(part => typeof part === "string")));
+      requireReport(title === undefined || typeof title === "string");
+      return JSON.stringify([test.fullName, test.status, ancestorTitles, title]);
+    })));
     if (file.status === "failed") {
       const count = ids.length - start;
       evidence.set(name, { file: name, failed_tests: count, ...(count ? { digest: digest(ids.slice(start)) } : {}) });
@@ -105,7 +135,7 @@ export function inconclusive(reason: string): Outcome {
   return { verdict: "inconclusive", omitted: [], reason };
 }
 
-export function classify({ baseline, selected, full, repeat, restored }: Trial): Outcome {
+export function classify({ baseline, selected, full, repeat, restored }: Trial, inventories?: Inventories): Outcome {
   if (baseline.exit || restored.exit || !baseline.passed || !restored.passed)
     return inconclusive("baseline or restored suite failed or ran no assertions");
   if (JSON.stringify(baseline) !== JSON.stringify(restored)) return inconclusive("baseline did not reproduce");
@@ -125,6 +155,17 @@ export function classify({ baseline, selected, full, repeat, restored }: Trial):
     if (JSON.stringify(selected.failure_evidence) !== JSON.stringify(expected) ||
         (selected.failed.length === full.failed.length && selected.failures !== full.failures))
       return inconclusive("selected and full runs reported different failing tests");
+  }
+  if (inventories) {
+    const matches = (files: string[], left: keyof Trial, right: keyof Trial) =>
+      files.every(file => inventories[left].has(file) && inventories[left].get(file) === inventories[right].get(file));
+    // A commit can legitimately change tests. Compare only runs of the same revision.
+    if (!matches(baseline.files, "baseline", "restored"))
+      return inconclusive("baseline test names or statuses did not reproduce");
+    if (!matches(full.files, "full", "repeat"))
+      return inconclusive("full runs disagree on test names or statuses");
+    if (!matches(selected.files, "selected", "full"))
+      return inconclusive("selected and full runs disagree on test names or statuses in a selected file");
   }
   const omitted = full.failed.filter((f) => !chosen.has(f));
   if (!full.failed.length) return { verdict: "no-failure", omitted, reason: "no full-suite failure observed" };
@@ -154,16 +195,26 @@ export function auditTiming(
   verdict: Verdict, selected: Run, runner: RunnerTimes, audit: number, overhead?: number,
 ) {
   const cost = runner.selected + (overhead ?? 0);
-  const controls = [runner.full, runner.repeat];
+  const faster = Math.min(runner.full, runner.repeat);
+  const slower = Math.max(runner.full, runner.repeat);
+  const headroom = verdict === "no-failure" && selected.passed > 0 ? {
+    min: faster - cost,
+    max: slower - cost,
+  } : undefined;
+  // Do not infer a net win from a runner-only lead. A runner-only loss
+  // against both controls cannot be reversed by adding non-negative costs.
+  const comparison = headroom && {
+    overhead_limit_exclusive: faster - runner.selected,
+    outcome: headroom.max < 0 ? "direct-faster"
+      : overhead === undefined ? "overhead-needed"
+      : headroom.min > 0 ? "selection-faster"
+      : "mixed-or-tied",
+  };
   return {
     runner,
     audit,
     overhead,
-    // A failed or incomplete trial cannot justify an optimization. Signed
-    // bounds compare one selection to both observations, never to their sum.
-    headroom: verdict === "no-failure" && selected.passed > 0 ? {
-      min: Math.min(...controls) - cost,
-      max: Math.max(...controls) - cost,
-    } : undefined,
+    headroom,
+    comparison,
   };
 }

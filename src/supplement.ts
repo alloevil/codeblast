@@ -1,7 +1,8 @@
 import { execute } from "./selection-run.ts";
 import { failureSummary } from "./audit-result.ts";
 import { selectionIndex } from "./selection-index.ts";
-import { readReports } from "./report-coverage.ts";
+import { namedProject } from "./vitest-project.ts";
+import { producerExits, readReports } from "./report-coverage.ts";
 import { checkTests, applyReads, saveSnapshot } from "./runtime-reads.ts";
 import { trackedFiles } from "./audit-discover.ts";
 import { addAuto, directoryContribution } from "./auto-directories.ts";
@@ -13,7 +14,7 @@ import { fileImpact, gitText, history, revision } from "./file-impact.ts";
 import { assess } from "./read-scope.ts";
 import { changedPaths } from "./change-tests.ts";
 
-const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed] [--vitest-project NAME]] [--compare-list path.json | --compare-report result.json ... --report-head SHA [--report-root DIR]] [--json]
+const usage = `codeblast supplement [repo] --base REF [--head HEAD] [--project DIR] [--reads reads.json] [--auto-dirs] [--rules rules.json] [--narrow] [--run [--with-changed] [--vitest-project NAME]] [--compare-list path.json | --compare-report result.json [--report-exit CODE] ... --report-head SHA [--report-root DIR]] [--json]
 codeblast supplement [repo] --base REF --record-reads NEW_FILE [--record-dirs] --test PATH [--test PATH] --run [--project DIR] [--json]
 codeblast supplement [repo] --history N [--head HEAD] [--project DIR] [--json]
 Add direct file readers to your existing checks. Never use this to skip other tests.
@@ -27,6 +28,7 @@ Add direct file readers to your existing checks. Never use this to skip other te
 --report-project declares the named project of all trusted reports. Must match --vitest-project.
 --compare-list reads Vitest list --filesOnly --json for planning only.
 --compare-report uses only fully passing files from trusted Vitest JSON. Repeat for disjoint shards with one full run SHA.
+--report-exit passes the recorded Vitest exit per report. All supplied exits must be zero.
 --report-root specifies the absolute repository root on the reporting runner.
 --reuse-checkout with --compare-report --run executes remaining tests in a clean disposable checkout at the report SHA.
 With reports, --run executes only remaining readers. Do not use --with-changed.
@@ -88,6 +90,7 @@ async function main() {
       rules: { type: "string" },
       narrow: { type: "boolean" },
       "compare-list": { type: "string" },
+      "report-exit": { type: "string", multiple: true },
       "compare-report": { type: "string", multiple: true },
       "reuse-checkout": { type: "boolean" },
       "report-root": { type: "string", multiple: true },
@@ -109,17 +112,16 @@ async function main() {
     console.log(usage);
     return;
   }
-  const vitestProject = v["vitest-project"]?.[0];
-  if (vitestProject !== undefined && (
-    !v.run || v["record-reads"] !== undefined || v["vitest-project"]?.length !== 1 ||
-    !/^[A-Za-z0-9_@][A-Za-z0-9_@./-]*$/.test(vitestProject)
-  )) throw Error("--vitest-project requires --run and a single simple project name");
+  const vitestProject = namedProject(v["vitest-project"]);
+  if (vitestProject && (!v.run || v["record-reads"] !== undefined))
+    throw Error("--vitest-project requires --run without --record-reads");
   // A JSON reporter may omit the project even for multi-project runs.
   // Require an explicit declaration from the producer alongside its SHA.
   if (v["report-project"] || (v["compare-report"] && vitestProject)) {
     if (!v["compare-report"] || v["report-project"]?.length !== 1 || v["report-project"][0] !== vitestProject)
       throw Error("Named project reuse requires --report-project matching --vitest-project and --compare-report");
   }
+  const exits = producerExits(v["compare-report"], v["report-exit"]);
   const project = v.project ?? ".",
     timeout = Number(v.timeout ?? 120);
   if (
@@ -248,8 +250,11 @@ async function main() {
     ? listPaths(v["compare-list"], path.resolve(repo, project), repo, head, index)
     : undefined;
   const done = reported?.paths ?? list?.paths ?? new Set(selected?.active ?? []);
+  for (const file of selected?.partial ?? []) done.delete(file);
   const overlap = plan.eligible.filter((f) => done.has(path.posix.relative(project, f)));
   const unchanged = new Set(projections.filter((p) => p.unchanged).map((p) => p.source));
+  // An observed partial run takes precedence over projection-based deferral.
+  for (const file of selected?.partial ?? []) unchanged.delete(path.posix.join(project, file));
   for (const match of directory?.matches ?? []) unchanged.delete(match.test);
   for (const test of scans?.forced ?? []) unchanged.delete(test);
   for (const t of observed?.matched ?? []) unchanged.delete(t);
@@ -290,7 +295,7 @@ async function main() {
     ...(directory ? { scope: "direct-and-declared", directory } : {}),
     ...(inferred ? { scope: "with-inferred-directories", inferred } : {}),
     ...(observed ? { observed, scope: "with-observed-reads" } : {}),
-    ...(reported ? { report: reported.receipt } : {}),
+    ...(reported ? { report: { ...reported.receipt, producer_exits: exits } } : {}),
     ...(reuseCheckout ? { checkout: "current" } : {}),
     comparison: reported ? "reported" : list ? "listed" : selected ? "executed" : "none",
     compared_files: done.size,
@@ -338,6 +343,7 @@ async function main() {
     );
     if (reported)
       console.log("Vitest report " + reported.receipt.sha256 + " at " + head +
+        (exits ? " · declared successful exits: " + exits.length : " · verify producer success separately") +
         " · " + reported.receipt.inactive.length + " incomplete · " +
         reported.receipt.siblings.length + " outside the project." + (run ? "" : " No tests executed."));
     if (list?.siblings.length)

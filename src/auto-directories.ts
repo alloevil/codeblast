@@ -2,7 +2,7 @@ import { bindSource, fixtureExports } from "./fixture-reader.ts";
 import { snapshotGlob, snapshotHits } from "./snapshot-glob.ts";
 import { compilePatterns, globPatterns, globHit, walkerFilter } from "./scan-patterns.ts";
 import type ts from "typescript";
-import { compiler, mayEscapeAscii } from "./compiler.ts";
+import { compiler, isImportMetaDirname, mayEscapeAscii } from "./compiler.ts";
 import { posix as path } from "node:path";
 import { selectionIndex } from "./selection-index.ts";
 import type { fileImpact } from "./file-impact";
@@ -122,6 +122,7 @@ export function inferDirectories(file: string, code: string, project: string, lo
     if (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n))
       return values(n.expression);
     if (ts.isArrayLiteralExpression(n)) return n.elements.flatMap((x) => values(x));
+    if (isImportMetaDirname(n)) return [path.dirname(local)];
     if (ts.isIdentifier(n)) {
       const d = decl(n);
       if (d && ts.isImportSpecifier(d) && !d.isTypeOnly && !d.parent.parent.isTypeOnly) {

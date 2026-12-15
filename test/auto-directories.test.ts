@@ -252,3 +252,16 @@ test("escaped paths, dynamic names and unrelated literals cannot select a fixtur
     expect(fixturePlan(code).forced).toEqual([]);
   }
 });
+
+test("ESM directory scans anchor local joins at the test module", () => {
+  const result = scan(imports + `
+    const here = import.meta.dirname;
+    list(join(import.meta.dirname, "fixtures"), {recursive:true});
+    list(join(here, "..", "cases"));
+    list(join(other.import.meta.dirname, "fixtures"));
+    list(join(here, name));
+    list(join(here, "../../../outside"));`);
+  expect(result.scans.map(s => s.roots)).toEqual([
+    ["web/tests/fixtures"], ["web/cases"], [], [], [],
+  ]);
+});

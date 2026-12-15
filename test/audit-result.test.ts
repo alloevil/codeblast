@@ -58,6 +58,21 @@ for (const [message, changes] of Object.entries({
     expect(classify({ ...trial, ...changes }).verdict).toBe("inconclusive"),
   );
 
+test("scoped suite errors distinguish missing imports from inactive tests without exposing messages", () => {
+  const parse = (message: unknown, selected: boolean) => parseReport({
+    success: false, numFailedTests: 0, numPassedTests: 0, numTotalTests: 0,
+    testResults: [{ name: a, status: "failed", assertionResults: [], message }],
+  }, root, 1, { files: new Set([a]), selected });
+  for (const selected of [false, true]) {
+    for (const message of ["Cannot find package 'private' imported from /private", 'Error: Cannot find module "private"']) {
+      expect(() => parse(message, selected)).toThrow("module resolution failed");
+      expect(() => parse(message, selected)).toThrow(a);
+    }
+    for (const message of [undefined, { error: "private" }, "setup failed: Cannot find module 'private'"])
+      expect(() => parse(message, selected)).toThrow("check test collection");
+  }
+});
+
 test("collection failures have evidence without assertions", () => {
   const r = parseReport(
     {
@@ -160,6 +175,43 @@ test("scoped controls need exact file membership, changed runs may be a subset",
   expect(parseReport(report([b, a]), root, 0, { files, selected: false })).toEqual(clean);
 });
 
+function live(names: string[], skipped = -1) {
+  const inventory = new Map<string, string>();
+  const count = Number(skipped >= 0);
+  const result = parseReport({
+    success: true, numFailedTests: 0, numPassedTests: names.length - count, numTotalTests: names.length,
+    testResults: [{ name: a, status: "passed", assertionResults: names.map((fullName, i) =>
+      ({ fullName, status: i === skipped ? "pending" : "passed" })) }],
+  }, root, 0, undefined, inventory);
+  return { result, inventory };
+}
+
+test("live audits compare test identity at equal counts in each phase", () => {
+  const first = live(["one", "two"], 1);
+  const runs = { baseline: first.result, restored: first.result, full: first.result, repeat: first.result, selected: first.result };
+  const same = first.inventory;
+  const evidence = { baseline: same, restored: same, full: same, repeat: same, selected: same };
+  for (const other of [live(["one", "three"], 1), live(["one", "two"], 0)]) {
+    expect(other.result).toEqual(first.result);
+    for (const phase of Object.keys(evidence))
+      expect(classify(runs, { ...evidence, [phase]: other.inventory }).verdict).toBe("inconclusive");
+  }
+  expect(classify(runs, { ...evidence, selected: new Map() }).verdict).toBe("inconclusive");
+  expect(classify(runs, { ...evidence, selected: live(["two", "one"], 0).inventory }).verdict).toBe("no-failure");
+});
+
+test("live audits keep duplicates, allow revisions to differ and leave receipts unchanged", () => {
+  const old = live(["old"]);
+  const head = live(["private title", "x", "x"]);
+  const runs = { baseline: old.result, restored: old.result, full: head.result, repeat: head.result, selected: head.result };
+  const evidence = { baseline: old.inventory, restored: old.inventory, full: head.inventory,
+    repeat: head.inventory, selected: live(["x", "private title", "x"]).inventory };
+  expect(classify(runs, evidence).verdict).toBe("no-failure");
+  expect(JSON.stringify(runs)).not.toContain("private title");
+  expect(classify(runs, { ...evidence, selected: live(["x", "private title", "private title"]).inventory }).verdict)
+    .toBe("inconclusive");
+});
+
 test("timing shows signed headroom for both head controls without changing the verdict", () => {
   const runner = { baseline: 700, selected: 40, full: 60, repeat: 50, restored: 600 };
   const measure = (extra?: number) => auditTiming("no-failure", clean, runner, 1600, extra);
@@ -171,4 +223,87 @@ test("timing shows signed headroom for both head controls without changing the v
   expect(auditTiming("no-failure", run([]), runner, 1600).headroom).toBeUndefined();
   for (const verdict of ["detected", "partial", "missed", "inconclusive"] as const)
     expect(auditTiming(verdict, clean, runner, 1600).headroom).toBeUndefined();
+});
+
+test("break-even compares both controls and distinguishes measured zero from unknown overhead", () => {
+  const clocks = { baseline: 999, selected: 40, full: 60, repeat: 50, restored: 1 };
+  const compare = (extra?: number, runner = clocks) =>
+    auditTiming("no-failure", clean, runner, 3000, extra).comparison;
+  expect(compare()).toEqual({ overhead_limit_exclusive: 10, outcome: "overhead-needed" });
+  expect(compare(0)?.outcome).toBe("selection-faster");
+  expect(compare(9, { ...clocks, full: 50, repeat: 60 })?.outcome).toBe("selection-faster");
+  for (const extra of [10, 15, 20])
+    expect(compare(extra)?.outcome).toBe("mixed-or-tied");
+  expect(compare(21)).toEqual({ overhead_limit_exclusive: 10, outcome: "direct-faster" });
+  expect(compare(undefined, { ...clocks, selected: 65 })).toEqual({
+    overhead_limit_exclusive: -15, outcome: "direct-faster",
+  });
+  expect(compare(0, { ...clocks, selected: 50 })?.outcome).toBe("mixed-or-tied");
+  expect(auditTiming("no-failure", run([]), clocks, 3000, 0).comparison).toBeUndefined();
+  for (const verdict of ["detected", "partial", "missed", "inconclusive"] as const)
+    expect(auditTiming(verdict, clean, clocks, 3000, 0).comparison).toBeUndefined();
+});
+
+test("duplicate normalized files suggest project scoping without exposing paths", () => {
+  const rows = ["private.test.ts", "./private.test.ts"].map(name => ({
+    name, status: "passed", assertionResults: [{ fullName: "test", status: "passed" }],
+  }));
+  expect(() => parseReport({
+    success: true, testResults: rows, numTotalTests: 2, numPassedTests: 2, numFailedTests: 0,
+  }, root, 0)).toThrow(/^Duplicate Vitest file results\. If projects share files, use --vitest-project and generate reports for that project only\.$/);
+});
+
+test("runner exit conflicts are distinct from malformed JSON and never reveal test names", () => {
+  const report = {
+    success: true, numTotalTests: 1, numPassedTests: 1, numFailedTests: 0,
+    testResults: [{ name: a, status: "passed", assertionResults: [{ fullName: "private", status: "passed" }] }],
+  };
+  for (const code of [1, 2, 137])
+    expect(() => parseReport(report, root, code)).toThrow(
+      new RegExp("^Vitest exited " + code + " despite success=true.*unhandled errors before reusing results[.]$"));
+  expect(() => parseReport({ ...report, success: false }, root, 0)).toThrow("despite success=false");
+  expect(() => parseReport({ ...report, success: "true" }, root, 1)).toThrow("invalid, incomplete");
+  expect(() => parseReport({ ...report, success: false }, root, 2)).toThrow("invalid, incomplete");
+});
+
+function nested(ancestorTitles?: unknown, title?: unknown, failed = false) {
+  const inventory = new Map<string, string>();
+  const status = failed ? "failed" : "passed";
+  const result = parseReport({
+    success: !failed, numFailedTests: Number(failed), numPassedTests: Number(!failed), numTotalTests: 1,
+    testResults: [{ name: a, status, assertionResults: [
+      { fullName: "private api read record", status, ancestorTitles, title },
+    ] }],
+  }, root, Number(failed), undefined, inventory);
+  return { result, inventory };
+}
+
+for (const failed of [false, true]) {
+  test("suite boundaries distinguish identical flattened names on " + (failed ? "failure" : "success"), () => {
+    const parent = nested();
+    const head = nested(["private api", "read"], "record", failed);
+    const other = nested(["private api read"], "record", failed);
+    expect(other.result).toEqual(head.result);
+    const runs = { baseline: parent.result, restored: parent.result, full: head.result,
+      repeat: head.result, selected: other.result };
+    const checks = { baseline: parent.inventory, restored: parent.inventory, full: head.inventory,
+      repeat: head.inventory, selected: head.inventory };
+    expect(classify(runs, checks).verdict).toBe(failed ? "detected" : "no-failure");
+    for (const phase of ["selected", "repeat"]) {
+      const verdict = classify(runs, { ...checks, [phase]: other.inventory });
+      expect(verdict.verdict).toBe("inconclusive");
+      expect(JSON.stringify({ runs, verdict })).not.toContain("private api");
+    }
+  });
+}
+
+test("live identity preserves the leaf title and distinguishes absent metadata", () => {
+  expect(nested([], "leaf").inventory).not.toEqual(nested([], "other").inventory);
+  expect(nested().inventory).not.toEqual(nested([], "").inventory);
+  expect(nested().inventory).toEqual(nested().inventory);
+});
+
+test("malformed suite metadata cannot earn timing credit", () => {
+  for (const ancestors of [null, "api", [["read"]], ["a", 3]]) expect(() => nested(ancestors)).toThrow();
+  expect(() => nested([], {})).toThrow();
 });

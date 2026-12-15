@@ -3,10 +3,10 @@ import { posix as path } from "node:path";
 import { compiler, mayEscapeAscii } from "./compiler.ts";
 
 // Bind one virtual source only. No filesystem resolution or project execution.
-export function bindSource(file: string, code: string) {
+export function bindSource(file: string, code: string, parsed?: ts.SourceFile) {
   const ts = compiler();
   const opts = { noLib: true, noResolve: true, allowJs: true, target: ts.ScriptTarget.Latest };
-  const tree = ts.createSourceFile(file, code, opts.target, true);
+  const tree = parsed ?? ts.createSourceFile(file, code, opts.target, true);
   const checker = ts
     .createProgram([file], opts, {
       getSourceFile: (n) => (n === file ? tree : undefined),
@@ -69,4 +69,49 @@ export function fixtureExports(helper: string, code: string) {
     if (reads.length) readers.set(fn.name.text, reads);
   }
   return readers;
+}
+
+// Match a single-purpose local wrapper, e.g.
+// const read = p => readFileSync(resolve(process.cwd(), p), "utf8").
+// Bind only when the body has this shape. A name match alone is insufficient.
+export function localFileReaders(tree: ts.SourceFile) {
+  const ts = compiler();
+  if (!tree.text.includes("cwd") && !mayEscapeAscii(tree.text)) return;
+  let checker: ts.TypeChecker | undefined;
+  const readers = new Set<ts.Declaration>();
+  const decl = (node: ts.Node) => checker?.getSymbolAtLocation(node)?.declarations?.[0];
+  function imported(id: ts.Expression, module: string, name: string) {
+    if (!ts.isIdentifier(id)) return false;
+    const d = decl(id);
+    if (!d || !ts.isImportSpecifier(d) || d.isTypeOnly || d.parent.parent.isTypeOnly ||
+        (d.propertyName ?? d.name).text !== name) return false;
+    const imp = d.parent.parent.parent;
+    return ts.isImportDeclaration(imp) && ts.isStringLiteral(imp.moduleSpecifier) &&
+      [module, "node:" + module].includes(imp.moduleSpecifier.text);
+  }
+  for (const stmt of tree.statements) {
+    if (!ts.isVariableStatement(stmt) || !(stmt.declarationList.flags & ts.NodeFlags.Const)) continue;
+    for (const variable of stmt.declarationList.declarations) {
+      const fn = variable.initializer;
+      if (!ts.isIdentifier(variable.name) || !fn || !ts.isArrowFunction(fn) ||
+          fn.parameters.length !== 1 || !ts.isCallExpression(fn.body)) continue;
+      const param = fn.parameters[0];
+      const root = fn.body.arguments[0];
+      if (!ts.isIdentifier(param.name) || param.dotDotDotToken || !root ||
+          !ts.isCallExpression(root) || root.arguments.length !== 2) continue;
+      const [cwd, arg] = root.arguments;
+      if (!ts.isIdentifier(arg) || !ts.isCallExpression(cwd) || cwd.arguments.length ||
+          !ts.isPropertyAccessExpression(cwd.expression) || cwd.expression.name.text !== "cwd") continue;
+      const proc = cwd.expression.expression;
+      if (!ts.isIdentifier(proc) || proc.text !== "process") continue;
+      checker ??= bindSource(tree.fileName, tree.text, tree).checker;
+      if (!decl(proc) && decl(arg) === param && imported(root.expression, "path", "resolve") &&
+          imported(fn.body.expression, "fs", "readFileSync")) readers.add(variable);
+    }
+  }
+  if (!readers.size) return;
+  return (id: ts.Identifier) => {
+    const d = decl(id);
+    return !!d && readers.has(d) && d.end < id.getStart(tree);
+  };
 }

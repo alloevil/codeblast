@@ -1,7 +1,15 @@
+import { checkProjectLabels } from "./vitest-project.ts";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { parseReport } from "./audit-result.ts";
+
+// Use the same file-level reuse threshold for imported and live results.
+// parseReport validates the status values and reconciles totals first.
+export function fullyPassed(row: { status: string; assertionResults: { status: string }[] }): boolean {
+  return row.status === "passed" && row.assertionResults.length > 0 &&
+    row.assertionResults.every(a => a.status === "passed");
+}
 
 // Vitest JSON does not contain the checkout SHA. Compare the caller's provenance
 // with the plan and expose a digest of the exact artifact in the receipt.
@@ -13,15 +21,15 @@ export function reportCoverage(
   vitestProject?: string,
 ) {
   const data = raw as {
+    success?: boolean;
     numFailedTestSuites?: number;
     testResults: { projectName?: string; name: string; status: string; assertionResults: { status: string }[] }[];
   };
-  if (!Array.isArray(data?.testResults) || (data.numFailedTestSuites ?? 0) !== 0)
+  if (data?.success !== true || !Array.isArray(data.testResults) || (data.numFailedTestSuites ?? 0) !== 0)
     throw Error("Expected a successful Vitest JSON report");
+  checkProjectLabels(data, vitestProject);
   const rows = data.testResults.map((r) => {
     if (!r?.name || typeof r.name !== "string") throw Error("Missing Vitest report path");
-    if (vitestProject && r.projectName !== undefined && r.projectName !== vitestProject)
-      throw Error("Vitest report contains a different named project");
     return { ...r, name: path.resolve(root, project, r.name) };
   });
   const report = parseReport({ ...data, testResults: rows }, root, 0);
@@ -33,12 +41,24 @@ export function reportCoverage(
     if (!tracked.has(file) || /[\x00-\x1f\\]/.test(file)) throw Error("Untracked test in Vitest report");
     const rel = path.posix.relative(project, file);
     if (rel.startsWith("../") || rel === "..") siblings.push(file);
-    else if (row.status !== "passed" || !row.assertionResults.length ||
-             row.assertionResults.some((a) => a.status !== "passed"))
+    else if (!fullyPassed(row))
       inactive.push(file);
     else paths.add(rel);
   }
   return { paths, inactive: inactive.sort(), siblings: siblings.sort(), passed: report.passed, skipped: report.skipped };
+}
+
+// JSON success can coexist with a failed process. Validate the whole set
+// before reading any artifacts. Older callers gate the job separately.
+export function producerExits(files?: readonly string[], exits?: readonly string[]) {
+  if (!exits) return undefined;
+  if (!files?.length || exits.length !== files.length)
+    throw Error("Supply one --report-exit per --compare-report");
+  for (const [index, value] of exits.entries()) {
+    if (value !== "0")
+      throw Error("Expected a successful Vitest producer (exit 0) for report " + (index + 1));
+  }
+  return exits.map(Number);
 }
 
 // A shard can only remove work if the whole set is unambiguous. A retry or a

@@ -1,0 +1,393 @@
+{
+  "immer": {
+    "head": "ac0ce7b0ebfd54b147b09332ddc995b0df17c961",
+    "base": "257a0eebf9c2ff1ce57179f99b3dab612d890245",
+    "scope": [
+      "__tests__/array-methods-filter-length.js",
+      "__tests__/frozen-array-copy.js",
+      "__tests__/frozen-finalize.js",
+      "__tests__/set-finalization.js"
+    ],
+    "options": [],
+    "trials": {
+      "baseline": {
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 887,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "selected": {
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 729,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "full": {
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 742,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "repeat": {
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 714,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      },
+      "restored": {
+        "files": [
+          "__tests__/array-methods-filter-length.js",
+          "__tests__/frozen-array-copy.js",
+          "__tests__/frozen-finalize.js",
+          "__tests__/set-finalization.js"
+        ],
+        "ms": 694,
+        "passed": 74,
+        "failed": 0,
+        "digest": "bb8791926594f5a061e0d75e9044a1b377777d18f4f5b05168b249e1169f6cd6"
+      }
+    },
+    "audit_ms": 6052,
+    "version": "4.1.11",
+    "node": "v24.24.0",
+    "workflow": [
+      "Test",
+      "push",
+      "completed",
+      "success",
+      "2026-11-29T21:15:01Z",
+      "2026-11-29T21:15:51Z",
+      "https://github.com/immerjs/immer/actions/runs/46311076233",
+      "ac0ce7b0ebfd54b147b09332ddc995b0df17c961"
+    ],
+    "rules": [
+      {
+        "test": "__tests__/array-methods-filter-length.js",
+        "repoFiles": [
+          "src/core/finalize.ts"
+        ]
+      },
+      {
+        "test": "__tests__/frozen-array-copy.js",
+        "repoFiles": [
+          "src/core/finalize.ts"
+        ]
+      },
+      {
+        "test": "__tests__/frozen-finalize.js",
+        "repoFiles": [
+          "src/core/finalize.ts"
+        ]
+      },
+      {
+        "test": "__tests__/set-finalization.js",
+        "repoFiles": [
+          "src/core/finalize.ts"
+        ]
+      }
+    ],
+    "excluded": "Invalid directory rules. Expected a nonempty JSON array of rules with a project-relative test and roots, repoRoots or repoFiles."
+  },
+  "untyped": {
+    "head": "4f7c839d92077a1ebde9b2495d892ec28f32eee4",
+    "base": "3a54d640f3f3132fb88aace789dfc586a0c898a9",
+    "scope": [
+      "test/utils.test.ts"
+    ],
+    "options": [],
+    "trials": {
+      "baseline": {
+        "files": [
+          "test/utils.test.ts"
+        ],
+        "ms": 578,
+        "passed": 2,
+        "failed": 0,
+        "digest": "6db2834ae969b53766118cbb3a7097e927611c828c1315e02227eb6a1d833adb"
+      },
+      "selected": {
+        "files": [
+          "test/utils.test.ts"
+        ],
+        "ms": 686,
+        "passed": 2,
+        "failed": 0,
+        "digest": "6db2834ae969b53766118cbb3a7097e927611c828c1315e02227eb6a1d833adb"
+      },
+      "full": {
+        "files": [
+          "test/utils.test.ts"
+        ],
+        "ms": 648,
+        "passed": 2,
+        "failed": 0,
+        "digest": "6db2834ae969b53766118cbb3a7097e927611c828c1315e02227eb6a1d833adb"
+      },
+      "repeat": {
+        "files": [
+          "test/utils.test.ts"
+        ],
+        "ms": 632,
+        "passed": 2,
+        "failed": 0,
+        "digest": "6db2834ae969b53766118cbb3a7097e927611c828c1315e02227eb6a1d833adb"
+      },
+      "restored": {
+        "files": [
+          "test/utils.test.ts"
+        ],
+        "ms": 718,
+        "passed": 2,
+        "failed": 0,
+        "digest": "6db2834ae969b53766118cbb3a7097e927611c828c1315e02227eb6a1d833adb"
+      }
+    },
+    "audit_ms": 4533,
+    "version": "4.1.11",
+    "node": "v24.24.0",
+    "workflow": null,
+    "rules": [
+      {
+        "test": "test/utils.test.ts",
+        "repoFiles": [
+          "src/utils.ts"
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "direct": 611,
+        "producer": 650,
+        "exit": 0,
+        "copy_us": 473,
+        "reuse": 110,
+        "repeat": 930,
+        "producer_passed": 2,
+        "reuse_passed": 0,
+        "repeat_passed": 2
+      },
+      {
+        "producer": 604,
+        "exit": 0,
+        "repeat": 998,
+        "copy_us": 390,
+        "reuse": 141,
+        "direct": 531,
+        "producer_passed": 2,
+        "reuse_passed": 0,
+        "repeat_passed": 2
+      },
+      {
+        "direct": 593,
+        "producer": 692,
+        "exit": 0,
+        "copy_us": 420,
+        "reuse": 111,
+        "repeat": 793,
+        "producer_passed": 2,
+        "reuse_passed": 0,
+        "repeat_passed": 2
+      },
+      {
+        "producer": 588,
+        "exit": 0,
+        "repeat": 872,
+        "copy_us": 492,
+        "reuse": 133,
+        "direct": 579,
+        "producer_passed": 2,
+        "reuse_passed": 0,
+        "repeat_passed": 2
+      }
+    ],
+    "producer_scope": [
+      "test/utils.test.ts"
+    ]
+  },
+  "rou3": {
+    "head": "700894cda5275b27f9def148a84f1222a8929eed",
+    "base": "9cf551e589f9a9ba5dd12e4751c62cbe8e8e23fb",
+    "scope": [
+      "test/method-agnostic.test.ts",
+      "test/route-node-keys.test.ts",
+      "test/router.test.ts",
+      "test/star.test.ts"
+    ],
+    "options": [],
+    "trials": {
+      "baseline": {
+        "files": [
+          "test/method-agnostic.test.ts",
+          "test/route-node-keys.test.ts",
+          "test/router.test.ts",
+          "test/star.test.ts"
+        ],
+        "ms": 4292,
+        "passed": 571,
+        "failed": 0,
+        "digest": "fef9543ff146af9f6088a71fbd163cfaba4762b1c014712701f25b61787b3b45"
+      },
+      "selected": {
+        "files": [
+          "test/method-agnostic.test.ts",
+          "test/route-node-keys.test.ts",
+          "test/router.test.ts",
+          "test/star.test.ts"
+        ],
+        "ms": 3798,
+        "passed": 571,
+        "failed": 0,
+        "digest": "fef9543ff146af9f6088a71fbd163cfaba4762b1c014712701f25b61787b3b45"
+      },
+      "full": {
+        "files": [
+          "test/method-agnostic.test.ts",
+          "test/route-node-keys.test.ts",
+          "test/router.test.ts",
+          "test/star.test.ts"
+        ],
+        "ms": 4408,
+        "passed": 571,
+        "failed": 0,
+        "digest": "fef9543ff146af9f6088a71fbd163cfaba4762b1c014712701f25b61787b3b45"
+      },
+      "repeat": {
+        "files": [
+          "test/method-agnostic.test.ts",
+          "test/route-node-keys.test.ts",
+          "test/router.test.ts",
+          "test/star.test.ts"
+        ],
+        "ms": 2978,
+        "passed": 571,
+        "failed": 0,
+        "digest": "fef9543ff146af9f6088a71fbd163cfaba4762b1c014712701f25b61787b3b45"
+      },
+      "restored": {
+        "files": [
+          "test/method-agnostic.test.ts",
+          "test/route-node-keys.test.ts",
+          "test/router.test.ts",
+          "test/star.test.ts"
+        ],
+        "ms": 4118,
+        "passed": 571,
+        "failed": 0,
+        "digest": "fef9543ff146af9f6088a71fbd163cfaba4762b1c014712701f25b61787b3b45"
+      }
+    },
+    "audit_ms": 21524,
+    "version": "4.1.11",
+    "node": "v24.24.0",
+    "workflow": [
+      "ci",
+      "push",
+      "completed",
+      "success",
+      "2026-10-02T21:25:12Z",
+      "2026-10-02T21:27:05Z",
+      "https://github.com/h3js/rou3/actions/runs/37066721826",
+      "700894cda5275b27f9def148a84f1222a8929eed"
+    ],
+    "rules": [
+      {
+        "test": "test/method-agnostic.test.ts",
+        "repoFiles": [
+          "src/regexp/_determinize.ts"
+        ]
+      },
+      {
+        "test": "test/route-node-keys.test.ts",
+        "repoFiles": [
+          "src/regexp/_determinize.ts"
+        ]
+      },
+      {
+        "test": "test/router.test.ts",
+        "repoFiles": [
+          "src/regexp/_determinize.ts"
+        ]
+      },
+      {
+        "test": "test/star.test.ts",
+        "repoFiles": [
+          "src/regexp/_determinize.ts"
+        ]
+      }
+    ],
+    "costs": [
+      {
+        "direct": 4591,
+        "producer": 4297,
+        "exit": 0,
+        "copy_us": 1062,
+        "reuse": 2777,
+        "repeat": 4004,
+        "producer_passed": 71,
+        "reuse_passed": 500,
+        "repeat_passed": 571
+      },
+      {
+        "producer": 3116,
+        "exit": 0,
+        "repeat": 3640,
+        "copy_us": 698,
+        "reuse": 2649,
+        "direct": 3721,
+        "producer_passed": 71,
+        "reuse_passed": 500,
+        "repeat_passed": 571
+      },
+      {
+        "direct": 3333,
+        "producer": 2878,
+        "exit": 0,
+        "copy_us": 1130,
+        "reuse": 2412,
+        "repeat": 3905,
+        "producer_passed": 71,
+        "reuse_passed": 500,
+        "repeat_passed": 571
+      },
+      {
+        "producer": 2797,
+        "exit": 0,
+        "repeat": 3982,
+        "copy_us": 1241,
+        "reuse": 2454,
+        "direct": 3246,
+        "producer_passed": 71,
+        "reuse_passed": 500,
+        "repeat_passed": 571
+      }
+    ],
+    "producer_scope": [
+      "test/method-agnostic.test.ts",
+      "test/route-node-keys.test.ts"
+    ]
+  }
+}
