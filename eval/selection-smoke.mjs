@@ -432,6 +432,16 @@ try {
   assert.equal(local.checkout, "current");
   assert.deepEqual(local.overlap, partial.overlap);
   assert.deepEqual(local.run.files, partial.run.files);
+  // Git status alone cannot see ignored settings that filter out failed assertions.
+  fs.appendFileSync(path.join(repo, ".git/info/exclude"), "\n/vitest.config.mjs\n/vite.config.cts\n");
+  for (const config of ["vitest.config.mjs", "vite.config.cts"]) {
+    save(config, 'export default { test: { testNamePattern: /smoke/ } }');
+    assert.equal(git("status", "--porcelain"), "");
+    const rejected = extra(2, ...current);
+    assert.match(rejected.error, /tracked regular runner config/);
+    assert.ok(rejected.error.includes(config));
+    fs.unlinkSync(path.join(repo, config));
+  }
   save("sharded.txt", "dirty");
   assert.match(extra(2, ...current).error, /clean/);
   save("sharded.txt", "after");

@@ -526,7 +526,7 @@ codeblast supplement . --base "$base" --compare-report "$result" \
   --report-head "$tested_sha" --run --reuse-checkout --json
 ```
 
-This opt-in mode sets `checkout` to `current` and requires a validated report. It checks the exact HEAD, index and worktree before execution and again after a supplemental run. Untracked changes, skip-worktree or assume-unchanged entries and visible test writes cause an error. Codeblast does not undo writes. Git ignores some files, including many build products and dependencies, so discard the workspace afterwards. Use the default fresh checkout when generated files could affect results. Measure both modes on your runners. Cleanliness checks also take time.
+This opt-in mode sets `checkout` to `current` and requires a validated report. It checks the exact HEAD, index and worktree before execution and again after a supplemental run. Untracked changes, skip-worktree or assume-unchanged entries and visible test writes cause an error. Codeblast does not undo writes. Vitest can load a local config even when Git ignores it. In the test working directory (`--project` or repository root), any `vitest.config` or `vite.config` with a standard JS or TS extension (`.ts`, `.mts`, `.cts`, `.js`, `.mjs`, `.cjs`) must be a tracked regular file. A generated config or symlink there stops checkout reuse. Other ignored inputs, imported helpers and nested project settings can still affect tests. Discard the workspace afterwards. Use the default fresh checkout when generated files could affect results. Measure both modes on your runners. Cleanliness checks also take time.
 
 Reports work with `--reads`, directory rules and inference. They exclude `--compare-list`, `--with-changed`, `--record-reads`, `--history` and `--narrow`.
 
