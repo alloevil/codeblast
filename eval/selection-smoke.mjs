@@ -536,6 +536,13 @@ test.skipIf(process.env.IS_CHANGED === 'true')('reader', () => expect(readFileSy
   assert.equal(all.report.artifacts.length, 2);
   assert.deepEqual(all.overlap, ["left.test.ts", "right.test.ts"]);
   assert.equal(extra(0, ...both, "--reuse-checkout").status, "covered");
+  save("untracked.txt", "does not affect a covered result");
+  const dirtyCovered = extra(0, ...both, "--reuse-checkout");
+  assert.equal(dirtyCovered.status, "covered");
+  assert.equal(dirtyCovered.executed, false);
+  assert.equal(dirtyCovered.checkout, "current");
+  assert.match(extra(2, ...current).error, /clean/);
+  fs.unlinkSync(path.join(repo, "untracked.txt"));
   const conflicting = JSON.parse(fs.readFileSync(right, "utf8"));
   conflicting.testResults[0].name = "./left.test.ts";
   fs.writeFileSync(right, JSON.stringify(conflicting));

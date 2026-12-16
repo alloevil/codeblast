@@ -31,6 +31,7 @@ Add direct file readers to your existing checks. Never use this to skip other te
 --report-exit passes the recorded Vitest exit per report. All supplied exits must be zero.
 --report-root specifies the absolute repository root on the reporting runner.
 --reuse-checkout with --compare-report --run executes remaining tests in a clean disposable checkout at the report SHA.
+When the reports already cover every eligible test, no checkout validation or test process is needed.
 With reports, --run executes only remaining readers. Do not use --with-changed.
 Only --run executes tests. By default it uses a fresh checkout sharing installed dependencies.
 Use trusted repositories and a disposable environment. Keep generated files and reports outside a reused checkout.
@@ -267,7 +268,10 @@ async function main() {
     ? { ...scans, ...directoryContribution(scans.evidence, remaining, otherReaders) }
     : undefined;
   const reuseCheckout = v["reuse-checkout"];
-  if (reuseCheckout) requireCleanHead(repo, head, project, index.files(head));
+  // The worktree cannot affect a fully covered result: reports and planning are
+  // verified against Git objects, and no test process will read the checkout.
+  // Keep the strict checks immediately around every actual reused execution.
+  if (reuseCheckout && remaining.length) requireCleanHead(repo, head, project, index.files(head));
   const run = v.run && remaining.length
     ? await execute(repo, head, project, remaining, timeout, { supplement: true, reuseCheckout, vitestProject })
     : undefined;

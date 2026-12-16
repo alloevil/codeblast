@@ -176,7 +176,7 @@ Record `vitest_exit` from the producer process. Vitest can report passing assert
 
 When a supplement fails, inspect `run.failure_evidence` in the JSON receipt. A file with `failed_tests: 0` failed without a failed test entry. Check fixture generation, imports and hooks before counting a detection. [How audits compare failures](docs/audit-selection.md#interpret-the-report)
 
-On a clean, disposable CI runner at the tested commit, add `--run --reuse-checkout` to avoid another clone. The [Vitest Action](actions/vitest/README.md#run-in-a-disposable-checkout) accepts `reuse-checkout: "true"` with `mode: run`. The [checkout requirements](docs/audit-selection.md#reuse-a-disposable-ci-checkout) matter because tests run in that directory and can write to it. The opt-in receipt shows `checkout: current`.
+On a clean, disposable CI runner at the tested commit, add `--run --reuse-checkout` to avoid another clone. The [Vitest Action](actions/vitest/README.md#run-in-a-disposable-checkout) accepts `reuse-checkout: "true"` with `mode: run`. The [checkout requirements](docs/audit-selection.md#reuse-a-disposable-ci-checkout) apply whenever remaining tests run in that directory and can write to it. If no tests remain, the CLI skips its checkout cleanliness checks. The opt-in receipt shows `checkout: current`.
 
 To keep the Vitest command and its normal options, add the [experimental Node reporter](docs/audit-selection.md#vitest-reporter) to a trusted non-watch job. Choose a new output file for each job. Keep existing reporters when adding it.
 

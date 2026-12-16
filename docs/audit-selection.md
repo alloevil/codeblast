@@ -564,7 +564,7 @@ Omit `--report-root` when checkout locations agree. Otherwise supply the absolut
 
 Each entry in `report.artifacts` is the SHA-256 digest of a raw input in argument order. For a single input `report.sha256` remains its digest. For multiple inputs it hashes the UTF-8 bytes of `JSON.stringify(report.artifacts)`. Counts span all inputs. Duplicate digests, repeated normalized files (including skipped or sibling files), invalid shards and oversized sets stop execution with exit code 2. The limits are 64 reports and 64 MiB total.
 
-With `--run`, Codeblast passes only `remaining` to Vitest in a fresh checkout by default. Check `run.additional` for extra matches from Vitest file filters. If every eligible reader is covered and none needs manual review, `status: covered` and `executed: false` indicate no new run. An empty selection remains `no-match`. Review `manual` and `run.missing_or_inactive`. Neither reuse nor a successful supplement establishes the overall CI verdict. Keep independent checks enabled.
+With `--run`, Codeblast passes only `remaining` to Vitest in a fresh checkout by default. Check `run.additional` for extra matches from Vitest file filters. If every eligible reader is covered and none needs manual review, `status: covered` and `executed: false` indicate no new run. When no tests remain, the CLI skips the `--reuse-checkout` cleanliness checks. Report validation and manual review requirements still apply. An empty selection remains `no-match`. Review `manual` and `run.missing_or_inactive`. Neither reuse nor a successful supplement establishes the overall CI verdict. Keep independent checks enabled.
 
 ### Reuse a disposable CI checkout
 
