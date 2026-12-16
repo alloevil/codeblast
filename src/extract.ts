@@ -12,6 +12,7 @@ import path from "node:path";
 import fs from "node:fs";
 import type { Confidence, EdgeRow, NodeRow, BlindSpotRow } from "./schema";
 import type { ImportBindingRow } from "./schema";
+import { readDirentsSorted } from "./fs-order";
 
 export interface ExtractResult {
   nodes: NodeRow[];
@@ -62,13 +63,13 @@ function discoverWorkspacePackages(repoRoot: string): Map<string, string> {
     const base = path.join(repoRoot, star ? g.slice(0, -2) : g);
     if (!fs.existsSync(base)) continue;
     if (!star) { tryAdd(base); continue; }
-    for (const sub of fs.readdirSync(base, { withFileTypes: true })) if (sub.isDirectory()) tryAdd(path.join(base, sub.name));
+    for (const sub of readDirentsSorted(base)) if (sub.isDirectory()) tryAdd(path.join(base, sub.name));
   }
-  for (const entry of fs.readdirSync(repoRoot, { withFileTypes: true })) {
+  for (const entry of readDirentsSorted(repoRoot)) {
     if (!entry.isDirectory() || entry.name === "node_modules" || entry.name.startsWith(".")) continue;
     const dir = path.join(repoRoot, entry.name);
     tryAdd(dir);
-    for (const sub of ["packages", "apps", "libs"].includes(entry.name) ? fs.readdirSync(dir, { withFileTypes: true }) : []) {
+    for (const sub of ["packages", "apps", "libs"].includes(entry.name) ? readDirentsSorted(dir) : []) {
       if (sub.isDirectory()) tryAdd(path.join(dir, sub.name));
     }
   }
@@ -589,7 +590,7 @@ export class Extractor {
     const recursive = rawSuffix.includes("/") || rawSuffix.includes("**");
     const out: string[] = [];
     const walk = (dir: string) => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      for (const entry of readDirentsSorted(dir)) {
         const file = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           if (recursive) walk(file);

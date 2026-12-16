@@ -14,6 +14,7 @@ import type { ImportBindingRow } from "./schema";
 import { Extractor } from "./extract";
 import { transaction } from "./db";
 import { spawnSync } from "./proc";
+import { readDirentsSorted } from "./fs-order";
 
 const args = process.argv.slice(2);
 if (args.length === 0) {
@@ -33,7 +34,7 @@ function discoverTsconfigs(repoRoot: string): string[] {
   const SKIP: Record<string, true> = { node_modules: true, ".git": true, dist: true, build: true, coverage: true };
   const walk = (dir: string, depth: number): void => {
     if (depth > 3) return;
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    for (const entry of readDirentsSorted(dir)) {
       const p = path.join(dir, entry.name);
       if (entry.isDirectory() && !SKIP[entry.name] && !entry.name.startsWith(".")) walk(p, depth + 1);
       else if (entry.name === "tsconfig.json" && p !== rootConfig) found.push(p);
@@ -170,7 +171,7 @@ for (const tsconfigPath of tsconfigs) {
 const orphans: string[] = [];
 const SKIP_DIRS: Record<string, true> = { node_modules: true, ".git": true, dist: true, build: true, coverage: true, ".next": true };
 function sweep(dir: string): void {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of readDirentsSorted(dir)) {
     if (entry.isDirectory()) {
       if (!SKIP_DIRS[entry.name]) sweep(path.join(dir, entry.name));
     } else if (/\.[cm]?tsx?$/.test(entry.name) && !entry.name.endsWith(".d.ts")) {
