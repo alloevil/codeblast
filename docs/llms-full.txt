@@ -26,8 +26,8 @@ npx skills add alloevil/codeblast   # install as an agent skill
 
 Requirements, from `package.json` and SKILL.md: Node >= 22.13.0 (for built-in SQLite) or Bun, plus
 `python3` if the target repo contains Python. The target repository's own dependencies must be
-installed — a missing `node_modules` turns external calls into blind spots. Current version is 0.3.0,
-licensed MIT.
+installed — a missing `node_modules` turns external calls into blind spots. Earlier MIT material keeps its original terms.
+See LICENSE for MITNC-1.0 on covered new work.
 
 ## Quickstart
 

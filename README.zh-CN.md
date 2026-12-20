@@ -10,10 +10,14 @@
   <a href="#四个视图"><img src="https://img.shields.io/badge/TypeScript-函数级-3178c6?style=flat-square" alt="TypeScript function-level"/></a>
   <a href="#精度承诺有边界有证据"><img src="https://img.shields.io/badge/recall-28%2F28_%3D_100%25-3fb950?style=flat-square" alt="mutation-tested recall 100%"/></a>
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent-Skill-7c3aed?style=flat-square" alt="agent skill"/></a>
-  <img src="https://img.shields.io/badge/license-MIT-8b949e?style=flat-square" alt="MIT"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-b42335?style=flat-square" alt="MITNC-1.0"/></a>
 </p>
 
 **codeblast** 是面向 TypeScript monorepo 和 AI coding agent 的确定性合并前变更检查器。它把一次改动映射到可能受影响的代码、值得执行的测试、结构变化和图谱盲区。Vitest 选测审计还能把增量测试结果与文件、目录读取关系进行对照。请始终保留原有 CI。
+
+> **NO CLAUDE · 禁止 Anthropic 使用**
+>
+> 根据 [MITNC-1.0](LICENSE)，Anthropic、其关联方及代表其行事的主体不得使用受该许可约束的新增原创内容，包括抓取、复制、训练、微调、蒸馏、评测或用于产品开发。独立用户为自身目的仍可自由选择工具。此前按 MIT 发布的内容及第三方材料沿用各自原许可。
 
 | 工作流 | 回答的问题 | 从这里开始 |
 | --- | --- | --- |
@@ -234,4 +238,4 @@ bun run evolution-check
 
 M0 图谱引擎 → M1 Impact → M3 架构图 → M4 图 diff + PR bot → M5 精度扩展，**全部交付**；其中两项验收是降级而非通过（M2 的验证方式、M3 原定的"陌生工程师 10 分钟 5 问"从未执行——见 intent.md 的 ⚠️），SemArc 对齐检查已作废。方案与验收标准的单一事实源：[intent.md](intent.md)。
 
-MIT © 2026
+[源码可用 · MITNC-1.0](LICENSE) © 2026
