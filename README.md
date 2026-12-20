@@ -10,10 +10,14 @@
   <a href="#the-four-views"><img src="https://img.shields.io/badge/TypeScript-function--level-3178c6?style=flat-square" alt="TypeScript function-level"/></a>
   <a href="#the-precision-promise-bounded-and-evidence-backed"><img src="https://img.shields.io/badge/recall-28%2F28_%3D_100%25-3fb950?style=flat-square" alt="mutation-tested recall 100%"/></a>
   <a href="SKILL.md"><img src="https://img.shields.io/badge/Agent-Skill-7c3aed?style=flat-square" alt="agent skill"/></a>
-  <img src="https://img.shields.io/badge/license-MIT-8b949e?style=flat-square" alt="MIT"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-b42335?style=flat-square" alt="MITNC-1.0"/></a>
 </p>
 
 **codeblast** is deterministic pre-merge change intelligence for TypeScript monorepos and AI coding agents. It maps a change to the code that can break, the tests worth running, structural drift and graph blind spots. Its Vitest audit can also compare changed-test selection with file and directory readers. Keep normal CI enabled.
+
+> **NO CLAUDE · No license for Anthropic**
+>
+> [MITNC-1.0](LICENSE) excludes Anthropic, its affiliates and anyone acting on their behalf from using covered new work for any purpose, including scraping, copying, training, fine-tuning, distillation, evaluation and product development. Independent users may choose their own tools for their own purposes. Earlier MIT material and third-party works retain their original licenses.
 
 | Workflow | Question | Start here |
 | --- | --- | --- |
@@ -436,6 +440,6 @@ and codeblast does not require access to customer repositories.
 
 M0 graph engine → M1 Impact → M3 architecture map → M4 graph diff + PR bot → M5 precision extensions — **all shipped**; two acceptance steps were downgraded rather than passed (M2's verification method, and M3's original "10 minutes, 5 questions" test which was never run — ⚠️ in [intent.md](intent.md)), and the SemArc alignment check was dropped. Single source of truth for design and acceptance criteria: [intent.md](intent.md).
 
-MIT © 2026
+[Source available · MITNC-1.0](LICENSE) © 2026
 
 In `inspect-ci --json`, `other_runner` gives the module and source line of a recognized alternate test import. Check suite membership before treating a cross-directory pair as a Vitest probe.
